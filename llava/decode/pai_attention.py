@@ -98,6 +98,12 @@ def llama_new_forward(
         use_cfg = False
 
     if use_attn and not use_cfg:
+        # Debug: Print once per forward to verify PAI is active
+        if not hasattr(self, '_pai_debug_printed'):
+            self._pai_debug_printed = True
+            print(f"[PAI] Attention modification active: layer={self.layer_idx}, "
+                  f"img_range=[{img_start_idx}:{img_end_idx}], alpha={self.alpha}")
+
         attn_weights[:, :, -1, img_start_idx:img_end_idx] = (
             attn_weights[:, :, -1, img_start_idx:img_end_idx].abs() * self.alpha
             + attn_weights[:, :, -1, img_start_idx:img_end_idx]

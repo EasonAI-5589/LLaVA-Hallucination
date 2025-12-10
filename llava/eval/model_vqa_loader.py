@@ -83,10 +83,16 @@ def eval_model(args):
     model_path = os.path.expanduser(args.model_path)
     model_name = get_model_name_from_path(model_path)
 
+    # PAI requires eager attention (not SDPA/Flash) to modify attention weights
+    attn_impl = "eager" if args.decode == "pai" else None
+    if attn_impl:
+        print(f"[PAI] Using {attn_impl} attention implementation for PAI decoding")
+
     tokenizer, model, image_processor, context_len = load_pretrained_model(
         model_path, args.model_base, model_name,
         pruning_method=args.pruning_method,
         visual_token_num=args.visual_token_num,
+        attn_implementation=attn_impl,
     )
 
     # Data
