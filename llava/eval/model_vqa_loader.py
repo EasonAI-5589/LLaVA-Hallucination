@@ -6,6 +6,7 @@ from tqdm import tqdm
 import shortuuid
 
 from llava.constants import IMAGE_TOKEN_INDEX, DEFAULT_IMAGE_TOKEN, DEFAULT_IM_START_TOKEN, DEFAULT_IM_END_TOKEN
+from llava.decode import PAIConfig, apply_pai_decode
 from llava.conversation import conv_templates, SeparatorStyle
 from llava.model.builder import load_pretrained_model
 from llava.utils import disable_torch_init
@@ -101,6 +102,18 @@ def eval_model(args):
 
     data_loader = create_data_loader(questions, args.image_folder, tokenizer, image_processor, model.config)
 
+    # PAI configuration (only used when --decode pai)
+    pai_config = None
+    if args.decode == 'pai':
+        pai_config = PAIConfig(
+            use_attn=args.pai_use_attn,
+            alpha=args.pai_alpha,
+            use_cfg=args.pai_use_cfg,
+            gamma=args.pai_gamma,
+            start_layer=args.pai_start_layer,
+            end_layer=args.pai_end_layer,
+        )
+
     data_bar = tqdm(zip(data_loader, questions), total=len(questions))
     for (input_ids, image_tensors, image_sizes), line in data_bar:
         idx = line["question_id"]
@@ -109,17 +122,31 @@ def eval_model(args):
         input_ids = input_ids.to(device='cuda', non_blocking=True)
         image_tensors = image_tensors.to(dtype=torch.float16, device='cuda', non_blocking=True)
 
+        # Apply PAI decoding if enabled
+        logits_processor = None
+        if pai_config is not None:
+            logits_processor = apply_pai_decode(
+                model, input_ids, args.visual_token_num, pai_config
+            )
+
         with torch.inference_mode():
+            # Build generate kwargs
+            generate_kwargs = {
+                'do_sample': True if args.temperature > 0 else False,
+                'temperature': args.temperature,
+                'top_p': args.top_p,
+                'num_beams': args.num_beams,
+                'max_new_tokens': args.max_new_tokens,
+                'use_cache': True,
+            }
+            if logits_processor is not None:
+                generate_kwargs['logits_processor'] = logits_processor
+
             output_ids, visual_token_num = model.generate(
                 input_ids,
                 images=image_tensors,
                 image_sizes=image_sizes,
-                do_sample=True if args.temperature > 0 else False,
-                temperature=args.temperature,
-                top_p=args.top_p,
-                num_beams=args.num_beams,
-                max_new_tokens=args.max_new_tokens,
-                use_cache=True)
+                **generate_kwargs)
             if hasattr(model.model, 'visual_token_num'):
                 visual_token_num = model.model.visual_token_num
             data_bar.set_postfix(vtn=f"{visual_token_num}")
@@ -152,6 +179,23 @@ if __name__ == "__main__":
     parser.add_argument("--max_new_tokens", type=int, default=128)
     parser.add_argument("--pruning_method", type=str, default=None)
     parser.add_argument("--visual_token_num", type=int, default=576)
+    # Decoding strategy
+    parser.add_argument("--decode", type=str, default="greedy",
+                        choices=["greedy", "sampling", "beam", "pai"],
+                        help="Decoding strategy: greedy, sampling, beam, or pai")
+    # PAI-specific arguments (only used when --decode pai)
+    parser.add_argument("--pai-use-attn", action="store_true", default=True,
+                        help="PAI: Enable attention intervention")
+    parser.add_argument("--pai-alpha", type=float, default=0.2,
+                        help="PAI: Attention amplification coefficient")
+    parser.add_argument("--pai-use-cfg", action="store_true", default=True,
+                        help="PAI: Enable CFG logits refinement")
+    parser.add_argument("--pai-gamma", type=float, default=1.1,
+                        help="PAI: CFG guidance scale (gamma)")
+    parser.add_argument("--pai-start-layer", type=int, default=2,
+                        help="PAI: Starting layer for modification")
+    parser.add_argument("--pai-end-layer", type=int, default=32,
+                        help="PAI: Ending layer for modification")
     args = parser.parse_args()
 
     eval_model(args)
