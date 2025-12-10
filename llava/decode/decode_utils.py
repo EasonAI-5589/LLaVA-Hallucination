@@ -38,7 +38,7 @@ class PAIConfig:
     use_attn: bool = True
     alpha: float = 0.2
     use_cfg: bool = False  # Changed default to False - CFG is optional
-    gamma: float = 1.1
+    gamma: float = 2.0  # Official PAI default
     start_layer: int = 2
     end_layer: int = 32
 

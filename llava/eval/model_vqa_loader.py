@@ -203,8 +203,8 @@ if __name__ == "__main__":
                         help="PAI: Attention amplification coefficient")
     parser.add_argument("--pai-use-cfg", action="store_true", default=False,
                         help="PAI: Enable CFG logits refinement (doubles inference time)")
-    parser.add_argument("--pai-gamma", type=float, default=1.1,
-                        help="PAI: CFG guidance scale (gamma)")
+    parser.add_argument("--pai-gamma", type=float, default=2.0,
+                        help="PAI: CFG guidance scale (gamma, official default=2.0)")
     parser.add_argument("--pai-start-layer", type=int, default=2,
                         help="PAI: Starting layer for modification")
     parser.add_argument("--pai-end-layer", type=int, default=32,

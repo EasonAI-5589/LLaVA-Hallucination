@@ -22,7 +22,7 @@ DECODE="greedy"
 DATASET="gqa"
 TOKEN=576
 ALPHA=0.2
-GAMMA=1.1
+GAMMA=2.0
 
 while [[ $# -gt 0 ]]; do
     case $1 in
