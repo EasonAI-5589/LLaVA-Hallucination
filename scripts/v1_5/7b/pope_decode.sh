@@ -8,12 +8,13 @@ usage() {
     echo "  --dataset  Dataset: coco, gqa, aokvqa (default: gqa)"
     echo "  --token    Visual token number (default: 576)"
     echo "  --alpha    PAI alpha, attention amplification (default: 0.2)"
-    echo "  --gamma    PAI gamma, CFG guidance scale (default: 1.1)"
+    echo "  --cfg      Enable CFG (doubles inference time)"
+    echo "  --gamma    PAI gamma, CFG guidance scale (default: 2.0)"
     echo ""
     echo "Examples:"
-    echo "  $0 --decode greedy --dataset coco"
-    echo "  $0 --decode pai --dataset gqa --alpha 0.2"
-    echo "  $0 --decode pai --dataset aokvqa --token 576 --alpha 0.2 --gamma 1.1"
+    echo "  $0 --decode pai --dataset gqa                    # Attention only"
+    echo "  $0 --decode pai --dataset gqa --cfg              # Attention + CFG"
+    echo "  $0 --decode pai --dataset gqa --cfg --gamma 2.0  # Attention + CFG with gamma"
     exit 1
 }
 
@@ -22,6 +23,7 @@ DECODE="greedy"
 DATASET="gqa"
 TOKEN=576
 ALPHA=0.2
+USE_CFG=false
 GAMMA=2.0
 
 while [[ $# -gt 0 ]]; do
@@ -30,6 +32,7 @@ while [[ $# -gt 0 ]]; do
         --dataset) DATASET="$2"; shift 2 ;;
         --token)   TOKEN="$2"; shift 2 ;;
         --alpha)   ALPHA="$2"; shift 2 ;;
+        --cfg)     USE_CFG=true; shift ;;
         --gamma)   GAMMA="$2"; shift 2 ;;
         -h|--help) usage ;;
         *) echo "Unknown option: $1"; usage ;;
@@ -68,9 +71,14 @@ case $DATASET in
 esac
 
 PARAM="${DECODE}_vtn${TOKEN}"
-[ "$DECODE" == "pai" ] && PARAM="${PARAM}_a${ALPHA}_g${GAMMA}"
+[ "$DECODE" == "pai" ] && PARAM="${PARAM}_a${ALPHA}"
+[ "$USE_CFG" == "true" ] && PARAM="${PARAM}_cfg_g${GAMMA}"
 
-echo "Dataset: ${DATASET}, Decode: ${DECODE}, Token: ${TOKEN}"
+echo "Dataset: ${DATASET}, Decode: ${DECODE}, Token: ${TOKEN}, CFG: ${USE_CFG}"
+
+# Build CFG flag
+CFG_FLAG=""
+[ "$USE_CFG" == "true" ] && CFG_FLAG="--pai-use-cfg"
 
 for IDX in $(seq 0 $((CHUNKS-1))); do
     CUDA_VISIBLE_DEVICES=${GPULIST[$IDX]} python -m llava.eval.model_vqa_loader \
@@ -85,7 +93,8 @@ for IDX in $(seq 0 $((CHUNKS-1))); do
         --conv-mode vicuna_v1 \
         --decode ${DECODE} \
         --pai-alpha ${ALPHA} \
-        --pai-gamma ${GAMMA} &
+        --pai-gamma ${GAMMA} \
+        ${CFG_FLAG} &
 done
 
 wait
