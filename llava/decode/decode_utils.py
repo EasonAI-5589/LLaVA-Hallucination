@@ -21,11 +21,15 @@ class PAIConfig:
     """
     Configuration for PAI (Paying More Attention to Image) decoding method.
 
+    Note: use_attn and use_cfg are mutually exclusive in the attention modification.
+    When use_cfg=True, attention modification is disabled during CFG forward pass.
+
     Attributes:
         use_attn: Whether to enable attention intervention (default: True)
         alpha: Attention amplification coefficient (default: 0.2)
                 Higher values = stronger image attention enhancement
-        use_cfg: Whether to enable CFG logits refinement (default: True)
+        use_cfg: Whether to enable CFG logits refinement (default: False)
+                 Note: CFG doubles inference time
         gamma: CFG guidance scale (default: 1.1)
                Values > 1 enhance conditional logits, recommended: 1.1-2.0
         start_layer: Starting layer for modification (default: 2)
@@ -33,7 +37,7 @@ class PAIConfig:
     """
     use_attn: bool = True
     alpha: float = 0.2
-    use_cfg: bool = True
+    use_cfg: bool = False  # Changed default to False - CFG is optional
     gamma: float = 1.1
     start_layer: int = 2
     end_layer: int = 32

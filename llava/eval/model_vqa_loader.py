@@ -188,8 +188,8 @@ if __name__ == "__main__":
                         help="PAI: Enable attention intervention")
     parser.add_argument("--pai-alpha", type=float, default=0.2,
                         help="PAI: Attention amplification coefficient")
-    parser.add_argument("--pai-use-cfg", action="store_true", default=True,
-                        help="PAI: Enable CFG logits refinement")
+    parser.add_argument("--pai-use-cfg", action="store_true", default=False,
+                        help="PAI: Enable CFG logits refinement (doubles inference time)")
     parser.add_argument("--pai-gamma", type=float, default=1.1,
                         help="PAI: CFG guidance scale (gamma)")
     parser.add_argument("--pai-start-layer", type=int, default=2,
