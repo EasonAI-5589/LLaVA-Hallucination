@@ -8,7 +8,6 @@ def eval_pope(answers, label_file):
     for answer in answers:
         text = answer['text']
 
-        # Only keep the first sentence
         if text.find('.') != -1:
             text = text.split('.')[0]
 
@@ -61,7 +60,6 @@ def eval_pope(answers, label_file):
     print('Yes ratio: {}'.format(yes_ratio))
     print('%.3f, %.3f, %.3f, %.3f, %.3f' % (f1, acc, precision, recall, yes_ratio))
     return f1
-
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--annotation-dir", type=str)
@@ -74,10 +72,17 @@ if __name__ == "__main__":
     answers = [json.loads(q) for q in open(args.result_file)]
     f1_scores = []
     for file in os.listdir(args.annotation_dir):
-        assert file.startswith('coco_pope_')
         assert file.endswith('.json')
-        category = file[10:-5]
+        if file.startswith('coco_pope_'):
+            category = file[10:-5]
+        elif file.startswith('gqa_pope_'):
+            category = file[9:-5]
+        elif file.startswith('aokvqa_pope_'):
+            category = file[12:-5]
+        else:
+            category = file.split('_')[-1].replace('.json', '')
         cur_answers = [x for x in answers if questions[x['question_id']]['category'] == category]
+        cur_answers.sort(key=lambda x: x['question_id'])  # 按 question_id 排序，确保与 label_file 顺序一致
         print('Category: {}, # samples: {}'.format(category, len(cur_answers)))
         f1_scores.append(eval_pope(cur_answers, os.path.join(args.annotation_dir, file)))
         print("====================================")
