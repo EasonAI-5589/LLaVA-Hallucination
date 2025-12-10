@@ -83,10 +83,13 @@ def eval_model(args):
     model_path = os.path.expanduser(args.model_path)
     model_name = get_model_name_from_path(model_path)
 
+    # Determine attention implementation
     # PAI requires eager attention (not SDPA/Flash) to modify attention weights
-    attn_impl = "eager" if args.decode == "pai" else None
+    attn_impl = args.attn_implementation
+    if attn_impl is None and args.decode == "pai":
+        attn_impl = "eager"  # PAI requires eager attention
     if attn_impl:
-        print(f"[PAI] Using {attn_impl} attention implementation for PAI decoding")
+        print(f"[INFO] Using {attn_impl} attention implementation")
 
     tokenizer, model, image_processor, context_len = load_pretrained_model(
         model_path, args.model_base, model_name,
@@ -185,6 +188,10 @@ if __name__ == "__main__":
     parser.add_argument("--max_new_tokens", type=int, default=128)
     parser.add_argument("--pruning_method", type=str, default=None)
     parser.add_argument("--visual_token_num", type=int, default=576)
+    parser.add_argument("--attn-implementation", type=str, default=None,
+                        choices=["eager", "sdpa", "flash_attention_2"],
+                        help="Attention implementation: eager, sdpa, or flash_attention_2. "
+                             "PAI requires 'eager'. If not set, defaults to 'eager' for PAI.")
     # Decoding strategy
     parser.add_argument("--decode", type=str, default="greedy",
                         choices=["greedy", "sampling", "beam", "pai"],
