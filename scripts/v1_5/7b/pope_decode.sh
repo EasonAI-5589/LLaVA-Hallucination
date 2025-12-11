@@ -2,6 +2,7 @@
 # POPE evaluation with decoding strategies
 # Usage: bash pope_decode.sh --decode pai --dataset gqa [--cfg] [--alpha 0.2] [--gamma 2.0]
 #        bash pope_decode.sh --decode vista --dataset gqa --vsv [--vsv-lambda 0.1] [--sla]
+#        bash pope_decode.sh --decode vti --dataset gqa [--alpha-visual 0.9] [--alpha-textual 0.9]
 
 # Default arguments
 DECODE="greedy"
@@ -20,6 +21,16 @@ USE_SLA=""
 SLA_LAYERS="25,30"
 SLA_ALPHA=0.3
 
+# VTI parameters
+USE_VTI_VISUAL="--vti-visual"
+USE_VTI_TEXTUAL="--vti-textual"
+ALPHA_VISUAL=0.9
+ALPHA_TEXTUAL=0.9
+NUM_DEMOS=50
+VTI_DATA_DIR=""
+VTI_VISUAL_PATH=""
+VTI_TEXTUAL_PATH=""
+
 # Parse arguments
 while [[ $# -gt 0 ]]; do
     case $1 in
@@ -36,8 +47,19 @@ while [[ $# -gt 0 ]]; do
         --sla)        USE_SLA="--vista-sla"; shift ;;
         --sla-layers) SLA_LAYERS="$2"; shift 2 ;;
         --sla-alpha)  SLA_ALPHA="$2"; shift 2 ;;
+        # VTI options
+        --vti-visual)      USE_VTI_VISUAL="--vti-visual"; shift ;;
+        --no-vti-visual)   USE_VTI_VISUAL="--no-vti-visual"; shift ;;
+        --vti-textual)     USE_VTI_TEXTUAL="--vti-textual"; shift ;;
+        --no-vti-textual)  USE_VTI_TEXTUAL="--no-vti-textual"; shift ;;
+        --alpha-visual)    ALPHA_VISUAL="$2"; shift 2 ;;
+        --alpha-textual)   ALPHA_TEXTUAL="$2"; shift 2 ;;
+        --num-demos)       NUM_DEMOS="$2"; shift 2 ;;
+        --vti-data-dir)    VTI_DATA_DIR="$2"; shift 2 ;;
+        --vti-visual-path) VTI_VISUAL_PATH="$2"; shift 2 ;;
+        --vti-textual-path) VTI_TEXTUAL_PATH="$2"; shift 2 ;;
         -h|--help)
-            echo "Usage: $0 --decode <greedy|pai|vista> --dataset <gqa|coco|aokvqa>"
+            echo "Usage: $0 --decode <greedy|pai|vista|vti> --dataset <gqa|coco|aokvqa>"
             echo ""
             echo "PAI options:"
             echo "  --alpha       Attention amplification (default: 0.2)"
@@ -50,6 +72,18 @@ while [[ $# -gt 0 ]]; do
             echo "  --sla         Enable Self-Logits Augmentation"
             echo "  --sla-layers  SLA layers (default: 25,30)"
             echo "  --sla-alpha   SLA mix weight (default: 0.3)"
+            echo ""
+            echo "VTI options:"
+            echo "  --vti-visual       Enable Visual direction (default: on)"
+            echo "  --no-vti-visual    Disable Visual direction"
+            echo "  --vti-textual      Enable Textual direction (default: on)"
+            echo "  --no-vti-textual   Disable Textual direction"
+            echo "  --alpha-visual     Visual direction strength (default: 0.9)"
+            echo "  --alpha-textual    Textual direction strength (default: 0.9)"
+            echo "  --num-demos        Number of demos for direction computation (default: 50)"
+            echo "  --vti-data-dir     COCO data directory for VTI demos"
+            echo "  --vti-visual-path  Pre-computed visual direction file"
+            echo "  --vti-textual-path Pre-computed textual direction file"
             exit 0 ;;
         *) echo "Unknown option: $1"; exit 1 ;;
     esac
@@ -91,11 +125,16 @@ if [ "$DECODE" == "pai" ]; then
 elif [ "$DECODE" == "vista" ]; then
     [ -n "$USE_VSV" ] && PARAM="${PARAM}_vsv${VSV_LAMBDA}"
     [ -n "$USE_SLA" ] && PARAM="${PARAM}_sla${SLA_ALPHA}"
+elif [ "$DECODE" == "vti" ]; then
+    PARAM="${PARAM}_av${ALPHA_VISUAL}_at${ALPHA_TEXTUAL}"
+    [ "$USE_VTI_VISUAL" == "--no-vti-visual" ] && PARAM="${PARAM}_novis"
+    [ "$USE_VTI_TEXTUAL" == "--no-vti-textual" ] && PARAM="${PARAM}_notxt"
 fi
 
 echo "==> Dataset: $DATASET, Decode: $DECODE, Token: $TOKEN"
 [ "$DECODE" == "pai" ] && echo "    PAI: alpha=${ALPHA}, CFG=${USE_CFG:-off}, gamma=${GAMMA}"
 [ "$DECODE" == "vista" ] && echo "    VISTA: VSV=${USE_VSV:-off}(lambda=${VSV_LAMBDA}), SLA=${USE_SLA:-off}(alpha=${SLA_ALPHA})"
+[ "$DECODE" == "vti" ] && echo "    VTI: visual=${USE_VTI_VISUAL}(alpha=${ALPHA_VISUAL}), textual=${USE_VTI_TEXTUAL}(alpha=${ALPHA_TEXTUAL})"
 
 # Build decode-specific arguments
 DECODE_ARGS=""
@@ -103,6 +142,11 @@ if [ "$DECODE" == "pai" ]; then
     DECODE_ARGS="--pai-alpha ${ALPHA} --pai-gamma ${GAMMA} ${USE_CFG}"
 elif [ "$DECODE" == "vista" ]; then
     DECODE_ARGS="${USE_VSV} --vista-vsv-lambda ${VSV_LAMBDA} ${USE_SLA} --vista-sla-layers ${SLA_LAYERS} --vista-sla-alpha ${SLA_ALPHA}"
+elif [ "$DECODE" == "vti" ]; then
+    DECODE_ARGS="${USE_VTI_VISUAL} ${USE_VTI_TEXTUAL} --vti-alpha-visual ${ALPHA_VISUAL} --vti-alpha-textual ${ALPHA_TEXTUAL} --vti-num-demos ${NUM_DEMOS}"
+    [ -n "$VTI_DATA_DIR" ] && DECODE_ARGS="${DECODE_ARGS} --vti-data-dir ${VTI_DATA_DIR}"
+    [ -n "$VTI_VISUAL_PATH" ] && DECODE_ARGS="${DECODE_ARGS} --vti-visual-path ${VTI_VISUAL_PATH}"
+    [ -n "$VTI_TEXTUAL_PATH" ] && DECODE_ARGS="${DECODE_ARGS} --vti-textual-path ${VTI_TEXTUAL_PATH}"
 fi
 
 # Run inference

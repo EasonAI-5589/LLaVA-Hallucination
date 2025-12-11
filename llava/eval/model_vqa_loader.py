@@ -8,6 +8,7 @@ import shortuuid
 from llava.constants import IMAGE_TOKEN_INDEX, DEFAULT_IMAGE_TOKEN, DEFAULT_IM_START_TOKEN, DEFAULT_IM_END_TOKEN
 from llava.decode import PAIConfig, apply_pai_decode
 from llava.decode import VISTAConfig, obtain_vsv, add_vsv_layers, remove_vsv_layers, add_logits_flag, remove_logits_flag
+from llava.decode import VTIConfig, compute_vti_directions, apply_vti_decode
 from llava.conversation import conv_templates, SeparatorStyle
 from llava.model.builder import load_pretrained_model
 from llava.utils import disable_torch_init
@@ -136,6 +137,38 @@ def eval_model(args):
             sla_alpha=args.vista_sla_alpha,
         )
 
+    # VTI configuration (only used when --decode vti)
+    vti_config = None
+    vti_cleanup = None
+    if args.decode == 'vti':
+        vti_config = VTIConfig(
+            use_visual=args.vti_visual,
+            use_textual=args.vti_textual,
+            alpha_visual=args.vti_alpha_visual,
+            alpha_textual=args.vti_alpha_textual,
+            num_demos=args.vti_num_demos,
+            num_trials=args.vti_num_trials,
+            mask_ratio=args.vti_mask_ratio,
+            visual_direction_path=args.vti_visual_path,
+            textual_direction_path=args.vti_textual_path,
+        )
+
+        # Pre-compute or load VTI directions (done once for all samples)
+        print("[VTI] Computing/loading VTI directions...")
+        visual_direction, textual_direction = compute_vti_directions(
+            model, tokenizer, image_processor,
+            demo_file=args.vti_demo_file,
+            data_dir=args.vti_data_dir,
+            vti_config=vti_config,
+            conv_mode=args.conv_mode,
+        )
+        print(f"[VTI] Visual direction: {visual_direction.shape if visual_direction is not None else None}")
+        print(f"[VTI] Textual direction: {textual_direction.shape if textual_direction is not None else None}")
+
+        # Apply VTI (inject directions into model)
+        vti_cleanup = apply_vti_decode(model, visual_direction, textual_direction, vti_config)
+        print("[VTI] VTI directions injected into model")
+
     data_bar = tqdm(zip(data_loader, questions), total=len(questions))
     for (input_ids, image_tensors, image_sizes), line in data_bar:
         idx = line["question_id"]
@@ -223,6 +256,11 @@ def eval_model(args):
         ans_file.flush()
     ans_file.close()
 
+    # Cleanup VTI (remove injected directions)
+    if vti_cleanup is not None:
+        vti_cleanup()
+        print("[VTI] VTI directions removed from model")
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--model-path", type=str, default="facebook/opt-350m")
@@ -245,8 +283,8 @@ if __name__ == "__main__":
                              "PAI requires 'eager'. If not set, defaults to 'eager' for PAI.")
     # Decoding strategy
     parser.add_argument("--decode", type=str, default="greedy",
-                        choices=["greedy", "sampling", "beam", "pai", "vista"],
-                        help="Decoding strategy: greedy, sampling, beam, pai, or vista")
+                        choices=["greedy", "sampling", "beam", "pai", "vista", "vti"],
+                        help="Decoding strategy: greedy, sampling, beam, pai, vista, or vti")
     # PAI-specific arguments (only used when --decode pai)
     parser.add_argument("--pai-use-attn", action="store_true", default=True,
                         help="PAI: Enable attention intervention")
@@ -273,6 +311,39 @@ if __name__ == "__main__":
                         help="VISTA: Early layers for SLA")
     parser.add_argument("--vista-sla-alpha", type=float, default=0.3,
                         help="VISTA: SLA mix weight")
+    # VTI-specific arguments (only used when --decode vti)
+    parser.add_argument("--vti-visual", action="store_true", default=True,
+                        help="VTI: Enable Visual direction injection")
+    parser.add_argument("--no-vti-visual", action="store_false", dest="vti_visual",
+                        help="VTI: Disable Visual direction injection")
+    parser.add_argument("--vti-textual", action="store_true", default=True,
+                        help="VTI: Enable Textual direction injection")
+    parser.add_argument("--no-vti-textual", action="store_false", dest="vti_textual",
+                        help="VTI: Disable Textual direction injection")
+    parser.add_argument("--vti-alpha-visual", type=float, default=0.9,
+                        help="VTI: Visual direction injection strength")
+    parser.add_argument("--vti-alpha-textual", type=float, default=0.9,
+                        help="VTI: Textual direction injection strength")
+    parser.add_argument("--vti-num-demos", type=int, default=50,
+                        help="VTI: Number of demos for direction computation")
+    parser.add_argument("--vti-num-trials", type=int, default=50,
+                        help="VTI: Number of corrupted versions per image")
+    parser.add_argument("--vti-mask-ratio", type=float, default=0.99,
+                        help="VTI: Image patch mask ratio")
+    parser.add_argument("--vti-demo-file", type=str,
+                        default="llava/decode/vti_demos.jsonl",
+                        help="VTI: Demo file path")
+    parser.add_argument("--vti-data-dir", type=str, default=None,
+                        help="VTI: COCO data directory (default: same as --image-folder parent)")
+    parser.add_argument("--vti-visual-path", type=str, default=None,
+                        help="VTI: Pre-computed visual direction file path")
+    parser.add_argument("--vti-textual-path", type=str, default=None,
+                        help="VTI: Pre-computed textual direction file path")
     args = parser.parse_args()
+
+    # Set default VTI data dir if not specified
+    if args.vti_data_dir is None and args.image_folder:
+        # Default to parent of image_folder (e.g., /path/to/coco)
+        args.vti_data_dir = os.path.dirname(args.image_folder.rstrip('/'))
 
     eval_model(args)
