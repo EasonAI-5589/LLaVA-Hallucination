@@ -30,31 +30,34 @@ pip install -e .
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/pope_decode.sh \
     --decode greedy --dataset gqa
 
-# PAI - Attention Only (recommended)
+# ========== PAI ==========
+# PAI - Attention Only (faster, no CFG overhead)
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/pope_decode.sh \
     --decode pai --dataset gqa
 
-# PAI - Attention + CFG (official)
+# PAI - Attention + CFG [OFFICIAL: alpha=0.2, gamma=2.0]
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/pope_decode.sh \
-    --decode pai --dataset gqa --cfg
+    --decode pai --dataset gqa --cfg --alpha 0.2 --gamma 2.0
 
-# VISTA - VSV Only
+# ========== VISTA ==========
+# VISTA - VSV Only (faster, no SLA overhead)
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/pope_decode.sh \
-    --decode vista --dataset gqa --vsv
+    --decode vista --dataset gqa --vsv --vsv-lambda 0.1
 
-# VISTA - VSV + SLA (official)
+# VISTA - VSV + SLA [OFFICIAL: lambda=0.1, sla_alpha=0.3]
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/pope_decode.sh \
-    --decode vista --dataset gqa --vsv --sla
+    --decode vista --dataset gqa --vsv --vsv-lambda 0.1 --sla --sla-alpha 0.3
 
-# VTI - Visual + Textual (official, recommended)
+# ========== VTI ==========
+# VTI - Visual + Textual [OFFICIAL: alpha_visual=0.9, alpha_textual=0.9]
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/pope_decode.sh \
-    --decode vti --dataset gqa
+    --decode vti --dataset gqa --alpha-visual 0.9 --alpha-textual 0.9
 
-# VTI - Visual Only
+# VTI - Visual Only (disable Textual)
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/pope_decode.sh \
     --decode vti --dataset gqa --no-vti-textual
 
-# VTI - Custom alpha
+# VTI - Custom alpha (non-official)
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/pope_decode.sh \
     --decode vti --dataset gqa --alpha-visual 0.8 --alpha-textual 0.7
 ```
