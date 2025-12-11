@@ -26,19 +26,24 @@ pip install -e .
 
 ```bash
 # Greedy baseline
-bash scripts/v1_5/7b/pope_decode.sh --decode greedy --dataset gqa
+CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/pope_decode.sh \
+    --decode greedy --dataset gqa
 
-# PAI - Attention Only
-bash scripts/v1_5/7b/pope_decode.sh --decode pai --dataset gqa
+# PAI - Attention Only (recommended)
+CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/pope_decode.sh \
+    --decode pai --dataset gqa
 
-# PAI - Attention + CFG
-bash scripts/v1_5/7b/pope_decode.sh --decode pai --dataset gqa --cfg
+# PAI - Attention + CFG (official)
+CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/pope_decode.sh \
+    --decode pai --dataset gqa --cfg
 
 # VISTA - VSV Only
-bash scripts/v1_5/7b/pope_decode.sh --decode vista --dataset gqa --vsv
+CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/pope_decode.sh \
+    --decode vista --dataset gqa --vsv
 
-# VISTA - VSV + SLA
-bash scripts/v1_5/7b/pope_decode.sh --decode vista --dataset gqa --vsv --sla
+# VISTA - VSV + SLA (official)
+CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/pope_decode.sh \
+    --decode vista --dataset gqa --vsv --sla
 ```
 
 ### Script Options
@@ -90,11 +95,21 @@ attn_weights = softmax(attn_weights)
 | `start_layer` | 2 | Start layer for modification |
 | `end_layer` | 32 | End layer for modification |
 
+### Files
+
+```
+llava/decode/
+├── __init__.py
+├── pai_attention.py    # Attention modification
+├── pai_cfg.py          # CFG logits processor
+└── decode_utils.py     # PAI config and utilities
+```
+
 ---
 
 ## VISTA Method
 
-**VISTA (Visual Information Steering for Reducing VLM Hallucination)** injects visual steering vectors into MLP layers.
+**VISTA (Visual Information Steering for Reducing VLM Hallucination)** injects visual steering vectors into MLP layers to reinforce visual information.
 
 ### Two Mechanisms
 
@@ -104,44 +119,45 @@ attn_weights = softmax(attn_weights)
 ### Core Implementation
 
 ```python
-# VSV: Compute steering vector
-hidden_with_image - hidden_without_image -> PCA -> visual_direction
+# VSV: Compute steering vector from hidden states difference
+h_with_image = model(input_ids, images=image)
+h_without_image = model(input_ids, images=None)
+diff = h_with_image - h_without_image
+visual_direction = PCA(diff).components_[0]
 
-# Inject into MLP output
-x_out = normalize(normalize(x) + lambda * vsv) * original_norm
+# Inject VSV into MLP output
+x_normalized = normalize(x, dim=-1)
+x_out = normalize(x_normalized + lambda * vsv, dim=-1) * original_norm
 ```
 
 ### Parameters
 
 | Parameter | Default | Description |
 |-----------|---------|-------------|
-| `vsv_lambda` | 0.1 | VSV injection strength |
-| `sla_layers` | "25,30" | Early layers for SLA |
+| `vsv_lambda` | 0.1 | VSV injection strength (paper: 0.1-0.17) |
+| `sla_layers` | "25,30" | Early layers for SLA logits |
 | `sla_alpha` | 0.3 | SLA mix weight |
 
----
-
-## Files Structure
+### Files
 
 ```
 llava/decode/
 ├── __init__.py
-├── pai_attention.py    # PAI attention modification
-├── pai_cfg.py          # PAI CFG logits processor
-├── decode_utils.py     # PAI config
-├── vista_layers.py     # VISTA VSV layer injection
-├── vista_steering.py   # VISTA VSV computation
-└── vista_utils.py      # VISTA config
+├── vista_layers.py     # VSVLayer, add/remove_vsv_layers
+├── vista_steering.py   # ForwardTracer, obtain_vsv, PCA
+└── vista_utils.py      # VISTAConfig
 ```
+
+---
 
 ## Visual Token Pruning
 
 ```bash
 # FastV
-bash scripts/v1_5/7b/pope.sh fastv 128
+CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/pope.sh fastv 128
 
 # PDrop
-bash scripts/v1_5/7b/pope.sh pdrop 128
+CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/pope.sh pdrop 128
 ```
 
 ## Citation
@@ -154,9 +170,9 @@ bash scripts/v1_5/7b/pope.sh pdrop 128
   year={2024}
 }
 
-@article{wu2024vista,
-  title={VISTA: Visual Integrated System for Tailored Assistance},
-  author={Wu, et al.},
+@article{huang2024vista,
+  title={VISTA: A Visual and Textual Attention Dataset for Interpreting Multimodal Models},
+  author={Huang, et al.},
   journal={CVPR},
   year={2025}
 }
