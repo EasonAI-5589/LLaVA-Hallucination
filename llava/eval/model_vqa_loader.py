@@ -330,8 +330,7 @@ if __name__ == "__main__":
                         help="VTI: Number of corrupted versions per image")
     parser.add_argument("--vti-mask-ratio", type=float, default=0.99,
                         help="VTI: Image patch mask ratio")
-    parser.add_argument("--vti-demo-file", type=str,
-                        default="llava/decode/vti_demos.jsonl",
+    parser.add_argument("--vti-demo-file", type=str, default="llava/decode/vti_demos.jsonl",
                         help="VTI: Demo file path")
     parser.add_argument("--vti-data-dir", type=str, default=None,
                         help="VTI: COCO data directory (default: same as --image-folder parent)")
