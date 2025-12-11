@@ -46,7 +46,7 @@ CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/pope_decode.sh \
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/pope_decode.sh \
     --decode vista --dataset gqa --vsv --sla
 
-# VTI - Visual + Textual (default, recommended)
+# VTI - Visual + Textual (official, recommended)
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/pope_decode.sh \
     --decode vti --dataset gqa
 
@@ -110,12 +110,12 @@ attn_weights = softmax(attn_weights)
 
 ### Parameters
 
-| Parameter | Default | Description |
-|-----------|---------|-------------|
-| `alpha` | 0.2 | Attention amplification coefficient |
-| `gamma` | 2.0 | CFG guidance scale (only when `--cfg`) |
-| `start_layer` | 2 | Start layer for modification |
-| `end_layer` | 32 | End layer for modification |
+| Parameter | Default | Official | Description |
+|-----------|---------|----------|-------------|
+| `alpha` | 0.2 | 0.2 | Attention amplification coefficient |
+| `gamma` | 2.0 | 2.0 | CFG guidance scale (only when `--cfg`) |
+| `start_layer` | 2 | 2 | Start layer for modification |
+| `end_layer` | 32 | 32 | End layer for modification |
 
 ### Files
 
@@ -154,11 +154,11 @@ x_out = normalize(x_normalized + lambda * vsv, dim=-1) * original_norm
 
 ### Parameters
 
-| Parameter | Default | Description |
-|-----------|---------|-------------|
-| `vsv_lambda` | 0.1 | VSV injection strength (paper: 0.1-0.17) |
-| `sla_layers` | "25,30" | Early layers for SLA logits |
-| `sla_alpha` | 0.3 | SLA mix weight |
+| Parameter | Default | Official | Description |
+|-----------|---------|----------|-------------|
+| `vsv_lambda` | 0.1 | 0.1-0.17 | VSV injection strength |
+| `sla_layers` | "25,30" | "25,30" | Early layers for SLA logits |
+| `sla_alpha` | 0.3 | 0.3 | SLA mix weight |
 
 ### Files
 
@@ -210,13 +210,13 @@ x_out = normalize(x_normalized + 0.1 * alpha * direction, dim=-1) * original_nor
 
 ### Parameters
 
-| Parameter | Default | Description |
-|-----------|---------|-------------|
-| `alpha_visual` | 0.9 | Visual direction injection strength |
-| `alpha_textual` | 0.9 | Textual direction injection strength |
-| `num_demos` | 50 | Number of demo samples for direction computation |
-| `num_trials` | 50 | Number of corrupted versions per image |
-| `mask_ratio` | 0.99 | Patch mask ratio for corrupted images |
+| Parameter | Default | Official | Description |
+|-----------|---------|----------|-------------|
+| `alpha_visual` | 0.9 | 0.9 | Visual direction injection strength |
+| `alpha_textual` | 0.9 | 0.9 | Textual direction injection strength |
+| `num_demos` | 50 | 50 | Number of demo samples for direction computation |
+| `num_trials` | 50 | 50 | Number of corrupted versions per image |
+| `mask_ratio` | 0.99 | 0.99 | Patch mask ratio for corrupted images |
 
 ### Files
 
