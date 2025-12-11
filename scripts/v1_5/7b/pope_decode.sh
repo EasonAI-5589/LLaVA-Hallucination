@@ -30,6 +30,7 @@ NUM_DEMOS=50
 VTI_DATA_DIR=""
 VTI_VISUAL_PATH=""
 VTI_TEXTUAL_PATH=""
+DEFAULT_COCO_DIR="/mnt/bn/bes-mllm-shared/data/coco"  # Default COCO directory for VTI
 
 # Parse arguments
 while [[ $# -gt 0 ]]; do
@@ -81,7 +82,7 @@ while [[ $# -gt 0 ]]; do
             echo "  --alpha-visual     Visual direction strength (default: 0.9)"
             echo "  --alpha-textual    Textual direction strength (default: 0.9)"
             echo "  --num-demos        Number of demos for direction computation (default: 50)"
-            echo "  --vti-data-dir     COCO data directory for VTI demos"
+            echo "  --vti-data-dir     COCO data directory for VTI demos (default: ${DEFAULT_COCO_DIR})"
             echo "  --vti-visual-path  Pre-computed visual direction file"
             echo "  --vti-textual-path Pre-computed textual direction file"
             exit 0 ;;
@@ -135,6 +136,12 @@ echo "==> Dataset: $DATASET, Decode: $DECODE, Token: $TOKEN"
 [ "$DECODE" == "pai" ] && echo "    PAI: alpha=${ALPHA}, CFG=${USE_CFG:-off}, gamma=${GAMMA}"
 [ "$DECODE" == "vista" ] && echo "    VISTA: VSV=${USE_VSV:-off}(lambda=${VSV_LAMBDA}), SLA=${USE_SLA:-off}(alpha=${SLA_ALPHA})"
 [ "$DECODE" == "vti" ] && echo "    VTI: visual=${USE_VTI_VISUAL}(alpha=${ALPHA_VISUAL}), textual=${USE_VTI_TEXTUAL}(alpha=${ALPHA_TEXTUAL})"
+
+# Set default VTI data dir to COCO if not specified
+if [ "$DECODE" == "vti" ] && [ -z "$VTI_DATA_DIR" ]; then
+    VTI_DATA_DIR="${DEFAULT_COCO_DIR}"
+    echo "    VTI: Using default COCO directory: ${VTI_DATA_DIR}"
+fi
 
 # Build decode-specific arguments
 DECODE_ARGS=""
