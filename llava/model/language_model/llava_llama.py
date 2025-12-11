@@ -125,7 +125,8 @@ class LlavaLlamaForCausalLM(LlamaForCausalLM, LlavaMetaForCausalLM):
                 attention_mask,
                 past_key_values,
                 inputs_embeds,
-                labels
+                labels,
+                _visual_token_num
             ) = self.prepare_inputs_labels_for_multimodal(
                 input_ids,
                 position_ids,
