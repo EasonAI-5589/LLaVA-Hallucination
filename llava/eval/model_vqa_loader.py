@@ -7,6 +7,7 @@ import shortuuid
 
 from llava.constants import IMAGE_TOKEN_INDEX, DEFAULT_IMAGE_TOKEN, DEFAULT_IM_START_TOKEN, DEFAULT_IM_END_TOKEN
 from llava.decode import PAIConfig, apply_pai_decode
+from llava.decode import VISTAConfig, obtain_vsv, add_vsv_layers, remove_vsv_layers, add_logits_flag, remove_logits_flag
 from llava.conversation import conv_templates, SeparatorStyle
 from llava.model.builder import load_pretrained_model
 from llava.utils import disable_torch_init
@@ -123,6 +124,18 @@ def eval_model(args):
             end_layer=args.pai_end_layer,
         )
 
+    # VISTA configuration (only used when --decode vista)
+    vista_config = None
+    if args.decode == 'vista':
+        vista_config = VISTAConfig(
+            use_vsv=args.vista_vsv,
+            vsv_lambda=args.vista_vsv_lambda,
+            vsv_layers=args.vista_vsv_layers,
+            use_sla=args.vista_sla,
+            sla_layers=args.vista_sla_layers,
+            sla_alpha=args.vista_sla_alpha,
+        )
+
     data_bar = tqdm(zip(data_loader, questions), total=len(questions))
     for (input_ids, image_tensors, image_sizes), line in data_bar:
         idx = line["question_id"]
@@ -137,6 +150,38 @@ def eval_model(args):
             logits_processor = apply_pai_decode(
                 model, input_ids, args.visual_token_num, pai_config
             )
+
+        # Apply VISTA decoding if enabled
+        vista_cleanup = None
+        if vista_config is not None and vista_config.use_vsv:
+            # Prepare negative prompt (without image)
+            img_positions = (input_ids[0] == IMAGE_TOKEN_INDEX).nonzero(as_tuple=True)[0]
+            if len(img_positions) > 0:
+                img_idx = img_positions[0].item()
+                # Remove image token for negative prompt
+                neg_input_ids = torch.cat([
+                    input_ids[:, :img_idx],
+                    input_ids[:, img_idx + 1:]
+                ], dim=1)
+
+                neg_kwargs = {"input_ids": neg_input_ids, "images": None}
+                pos_kwargs = {"input_ids": input_ids, "images": image_tensors}
+
+                # Compute VSV
+                visual_vector, _ = obtain_vsv(model, [[neg_kwargs, pos_kwargs]])
+
+                # Add VSV layers
+                add_vsv_layers(
+                    model,
+                    torch.stack([visual_vector], dim=1).cuda(),
+                    [vista_config.vsv_lambda],
+                    tar_layers=vista_config.vsv_layers
+                )
+                vista_cleanup = True
+
+        # Apply SLA flags if enabled
+        if vista_config is not None and vista_config.use_sla:
+            add_logits_flag(model, True, vista_config.sla_layers, vista_config.sla_alpha)
 
         with torch.inference_mode():
             # Build generate kwargs
@@ -159,6 +204,12 @@ def eval_model(args):
             if hasattr(model.model, 'visual_token_num'):
                 visual_token_num = model.model.visual_token_num
             data_bar.set_postfix(vtn=f"{visual_token_num}")
+
+        # Cleanup VISTA
+        if vista_cleanup:
+            remove_vsv_layers(model)
+        if vista_config is not None and vista_config.use_sla:
+            remove_logits_flag(model)
 
         outputs = tokenizer.batch_decode(output_ids, skip_special_tokens=True)[0].strip()
 
@@ -194,8 +245,8 @@ if __name__ == "__main__":
                              "PAI requires 'eager'. If not set, defaults to 'eager' for PAI.")
     # Decoding strategy
     parser.add_argument("--decode", type=str, default="greedy",
-                        choices=["greedy", "sampling", "beam", "pai"],
-                        help="Decoding strategy: greedy, sampling, beam, or pai")
+                        choices=["greedy", "sampling", "beam", "pai", "vista"],
+                        help="Decoding strategy: greedy, sampling, beam, pai, or vista")
     # PAI-specific arguments (only used when --decode pai)
     parser.add_argument("--pai-use-attn", action="store_true", default=True,
                         help="PAI: Enable attention intervention")
@@ -209,6 +260,19 @@ if __name__ == "__main__":
                         help="PAI: Starting layer for modification")
     parser.add_argument("--pai-end-layer", type=int, default=32,
                         help="PAI: Ending layer for modification")
+    # VISTA-specific arguments (only used when --decode vista)
+    parser.add_argument("--vista-vsv", action="store_true", default=False,
+                        help="VISTA: Enable Visual Steering Vector")
+    parser.add_argument("--vista-vsv-lambda", type=float, default=0.1,
+                        help="VISTA: VSV injection strength")
+    parser.add_argument("--vista-vsv-layers", type=str, default=None,
+                        help="VISTA: Target layers for VSV, e.g., '2,32' (default: all)")
+    parser.add_argument("--vista-sla", action="store_true", default=False,
+                        help="VISTA: Enable Self-Logits Augmentation")
+    parser.add_argument("--vista-sla-layers", type=str, default="25,30",
+                        help="VISTA: Early layers for SLA")
+    parser.add_argument("--vista-sla-alpha", type=float, default=0.3,
+                        help="VISTA: SLA mix weight")
     args = parser.parse_args()
 
     eval_model(args)
