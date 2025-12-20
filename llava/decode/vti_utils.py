@@ -9,6 +9,10 @@ import json
 import os
 from PIL import Image
 
+# Get the directory where this module is located
+_MODULE_DIR = os.path.dirname(os.path.abspath(__file__))
+DEFAULT_VTI_DEMO_FILE = os.path.join(_MODULE_DIR, "vti_demos.jsonl")
+
 from .vti_steering import (
     obtain_visual_vti, obtain_textual_vti,
     create_corrupted_image

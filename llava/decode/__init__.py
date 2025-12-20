@@ -13,6 +13,13 @@ from .vti_steering import obtain_visual_vti, obtain_textual_vti, create_corrupte
 from .vti_layers import VTILayer, add_vti_layers, remove_vti_layers
 from .vti_utils import VTIConfig, compute_vti_directions, apply_vti_decode, save_vti_directions
 
+# OPERA
+from .opera_utils import (
+    OPERAConfig, apply_opera_decode, compute_key_position,
+    get_opera_generate_kwargs, run_opera_generate, check_opera_availability
+)
+from .opera_beamsearch import opera_beam_search, opera_generate
+
 __all__ = [
     # PAI
     'llama_modify', 'CFGLogits', 'PAIConfig', 'apply_pai_decode',
@@ -24,4 +31,7 @@ __all__ = [
     'obtain_visual_vti', 'obtain_textual_vti', 'create_corrupted_image',
     'VTILayer', 'add_vti_layers', 'remove_vti_layers',
     'VTIConfig', 'compute_vti_directions', 'apply_vti_decode', 'save_vti_directions',
+    # OPERA
+    'OPERAConfig', 'apply_opera_decode', 'compute_key_position', 'get_opera_generate_kwargs',
+    'run_opera_generate', 'check_opera_availability', 'opera_beam_search', 'opera_generate',
 ]

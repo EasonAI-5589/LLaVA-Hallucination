@@ -9,6 +9,7 @@ from llava.constants import IMAGE_TOKEN_INDEX, DEFAULT_IMAGE_TOKEN, DEFAULT_IM_S
 from llava.decode import PAIConfig, apply_pai_decode
 from llava.decode import VISTAConfig, obtain_vsv, add_vsv_layers, remove_vsv_layers, add_logits_flag, remove_logits_flag
 from llava.decode import VTIConfig, compute_vti_directions, apply_vti_decode
+from llava.decode import OPERAConfig, compute_key_position, run_opera_generate
 from llava.conversation import conv_templates, SeparatorStyle
 from llava.model.builder import load_pretrained_model
 from llava.utils import disable_torch_init
@@ -169,6 +170,21 @@ def eval_model(args):
         vti_cleanup = apply_vti_decode(model, visual_direction, textual_direction, vti_config)
         print("[VTI] VTI directions injected into model")
 
+    # OPERA configuration (only used when --decode opera)
+    opera_config = None
+    opera_cleanup = None
+    if args.decode == 'opera':
+        opera_config = OPERAConfig(
+            scale_factor=args.opera_scale_factor,
+            threshold=args.opera_threshold,
+            num_attn_candidates=args.opera_num_attn_candidates,
+            penalty_weights=args.opera_penalty_weights,
+            num_beams=args.opera_num_beams,
+            max_new_tokens=args.max_new_tokens,
+        )
+        print(f"[OPERA] Config: scale_factor={opera_config.scale_factor}, threshold={opera_config.threshold}, "
+              f"num_attn_candidates={opera_config.num_attn_candidates}, num_beams={opera_config.num_beams}")
+
     data_bar = tqdm(zip(data_loader, questions), total=len(questions))
     for (input_ids, image_tensors, image_sizes), line in data_bar:
         idx = line["question_id"]
@@ -217,23 +233,43 @@ def eval_model(args):
             add_logits_flag(model, True, vista_config.sla_layers, vista_config.sla_alpha)
 
         with torch.inference_mode():
-            # Build generate kwargs
-            generate_kwargs = {
-                'do_sample': True if args.temperature > 0 else False,
-                'temperature': args.temperature,
-                'top_p': args.top_p,
-                'num_beams': args.num_beams,
-                'max_new_tokens': args.max_new_tokens,
-                'use_cache': True,
-            }
-            if logits_processor is not None:
-                generate_kwargs['logits_processor'] = logits_processor
+            # OPERA decoding (standalone implementation)
+            if opera_config is not None:
+                # Compute key positions for OPERA
+                key_position = compute_key_position(
+                    input_ids, IMAGE_TOKEN_INDEX, args.visual_token_num
+                )
 
-            output_ids, visual_token_num = model.generate(
-                input_ids,
-                images=image_tensors,
-                image_sizes=image_sizes,
-                **generate_kwargs)
+                # Use standalone OPERA implementation
+                output_ids = run_opera_generate(
+                    model,
+                    input_ids,
+                    key_position,
+                    opera_config,
+                    images=image_tensors,
+                    image_sizes=image_sizes,
+                )
+                visual_token_num = args.visual_token_num
+            else:
+                # Standard decoding (greedy, sampling, beam, pai, vista, vti)
+                # Build generate kwargs
+                generate_kwargs = {
+                    'do_sample': True if args.temperature > 0 else False,
+                    'temperature': args.temperature,
+                    'top_p': args.top_p,
+                    'num_beams': args.num_beams,
+                    'max_new_tokens': args.max_new_tokens,
+                    'use_cache': True,
+                }
+                if logits_processor is not None:
+                    generate_kwargs['logits_processor'] = logits_processor
+
+                output_ids, visual_token_num = model.generate(
+                    input_ids,
+                    images=image_tensors,
+                    image_sizes=image_sizes,
+                    **generate_kwargs)
+
             if hasattr(model.model, 'visual_token_num'):
                 visual_token_num = model.model.visual_token_num
             data_bar.set_postfix(vtn=f"{visual_token_num}")
@@ -283,8 +319,8 @@ if __name__ == "__main__":
                              "PAI requires 'eager'. If not set, defaults to 'eager' for PAI.")
     # Decoding strategy
     parser.add_argument("--decode", type=str, default="greedy",
-                        choices=["greedy", "sampling", "beam", "pai", "vista", "vti"],
-                        help="Decoding strategy: greedy, sampling, beam, pai, vista, or vti")
+                        choices=["greedy", "sampling", "beam", "pai", "vista", "vti", "opera"],
+                        help="Decoding strategy: greedy, sampling, beam, pai, vista, vti, or opera")
     # PAI-specific arguments (only used when --decode pai)
     parser.add_argument("--pai-use-attn", action="store_true", default=True,
                         help="PAI: Enable attention intervention")
@@ -338,6 +374,17 @@ if __name__ == "__main__":
                         help="VTI: Pre-computed visual direction file path")
     parser.add_argument("--vti-textual-path", type=str, default=None,
                         help="VTI: Pre-computed textual direction file path")
+    # OPERA-specific arguments (only used when --decode opera)
+    parser.add_argument("--opera-scale-factor", type=float, default=50.0,
+                        help="OPERA: Scale factor for attention weights")
+    parser.add_argument("--opera-threshold", type=int, default=15,
+                        help="OPERA: Threshold for triggering retrospection")
+    parser.add_argument("--opera-num-attn-candidates", type=int, default=5,
+                        help="OPERA: Number of candidates to evaluate per step")
+    parser.add_argument("--opera-penalty-weights", type=float, default=1.0,
+                        help="OPERA: Weight for penalty scores")
+    parser.add_argument("--opera-num-beams", type=int, default=5,
+                        help="OPERA: Number of beams for beam search (must be >= 2)")
     args = parser.parse_args()
 
     # Set default VTI data dir if not specified

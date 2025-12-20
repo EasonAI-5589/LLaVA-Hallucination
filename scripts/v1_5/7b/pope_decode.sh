@@ -30,7 +30,7 @@ NUM_DEMOS=50
 VTI_DATA_DIR=""
 VTI_VISUAL_PATH=""
 VTI_TEXTUAL_PATH=""
-DEFAULT_COCO_DIR="/mnt/bn/bes-mllm-shared/data/coco"  # Default COCO directory for VTI
+DEFAULT_COCO_DIR="/mnt/bn/bes-mllm-shared/data/LLaVA/LLaVA-Eval/pope"  # Default COCO directory for VTI
 
 # Parse arguments
 while [[ $# -gt 0 ]]; do
