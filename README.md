@@ -9,7 +9,7 @@ Hallucination mitigation methods for Large Vision-Language Models (LVLMs), based
 | **PAI** | [ECCV 2024](https://arxiv.org/abs/2407.21771) | [GitHub](https://github.com/LALBJ/PAI) | Paying More Attention to Image |
 | **VISTA** | [ICML 2025](https://arxiv.org/abs/2502.03628) | [GitHub](https://github.com/LzVv123456/VISTA) | Visual Information Steering |
 | **VTI** | [ICLR 2025 Spotlight](https://arxiv.org/abs/2410.15778) | [GitHub](https://github.com/shengliu66/VTI) | Visual and Textual Intervention |
-| OPERA | [CVPR 2024](https://arxiv.org/abs/2311.17911) | [GitHub](https://github.com/shikiw/OPERA) | *Coming soon* |
+| OPERA | [CVPR 2024](https://arxiv.org/abs/2311.17911) | [GitHub](https://github.com/shikiw/OPERA) | *Implemented, results pending* |
 | ICD | [CVPR 2024](https://arxiv.org/abs/2403.18930) | [GitHub](https://github.com/foundation-multimodal-models/ICD) | *Coming soon* |
 
 ## POPE Benchmark Results
@@ -299,6 +299,67 @@ save_vti_directions(visual_dir, textual_dir, save_dir="./vti_directions")
 
 ---
 
+## OPERA Method
+
+> **Status**: *Implemented, benchmark results pending*
+
+**OPERA (Over-Trust Penalty and Retrospection-Allocation)** reduces hallucination by modifying the beam search decoding process.
+
+### Standalone Implementation
+
+This repository includes a **standalone OPERA implementation** that does not require the modified transformers library from the original OPERA repository. The implementation is in `llava/decode/opera_beamsearch.py`.
+
+### Key Insight
+
+MLLMs tend to over-rely on a few "summary tokens" during generation, ignoring image information. OPERA addresses this by:
+1. **Over-Trust Penalty**: Penalizes candidates that have low attention on image tokens
+2. **Retrospection-Allocation**: Detects repeated attention patterns and rolls back to regenerate
+
+### Parameters
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| `scale_factor` | 50 | Attention weight amplification |
+| `threshold` | 15 | Retrospection trigger threshold |
+| `num_attn_candidates` | 5 | Candidates to evaluate per step |
+| `penalty_weights` | 1.0 | Penalty weight |
+| `num_beams` | 5 | Beam search width (must be >= 2) |
+
+### Files
+
+```
+llava/decode/
+├── __init__.py
+├── opera_beamsearch.py  # Standalone OPERA beam search implementation
+└── opera_utils.py       # OPERAConfig, run_opera_generate, compute_key_position
+```
+
+### Usage
+
+```python
+from llava.decode import OPERAConfig, compute_key_position, run_opera_generate
+
+# Configure OPERA
+opera_config = OPERAConfig(
+    scale_factor=50.0,
+    threshold=15,
+    num_attn_candidates=5,
+    num_beams=5,
+    max_new_tokens=512,
+)
+
+# Compute key positions
+key_position = compute_key_position(input_ids, IMAGE_TOKEN_INDEX, visual_token_num=576)
+
+# Generate with OPERA
+output_ids = run_opera_generate(
+    model, input_ids, key_position, opera_config,
+    images=image_tensor, image_sizes=image_sizes
+)
+```
+
+---
+
 ## Citation
 
 ```bibtex
@@ -323,6 +384,13 @@ save_vti_directions(visual_dir, textual_dir, save_dir="./vti_directions")
   year={2025}
 }
 
+@inproceedings{huang2024opera,
+  title={Opera: Alleviating hallucination in multi-modal large language models via over-trust penalty and retrospection-allocation},
+  author={Huang, Qidong and Dong, Xiaoyi and Zhang, Pan and others},
+  booktitle={CVPR},
+  year={2024}
+}
+
 @article{liu2023llava,
   title={Visual Instruction Tuning},
   author={Liu, Haotian and Li, Chunyuan and Wu, Qingyang and Lee, Yong Jae},
@@ -337,3 +405,4 @@ save_vti_directions(visual_dir, textual_dir, save_dir="./vti_directions")
 - [PAI](https://github.com/LALBJ/PAI)
 - [VISTA](https://github.com/LzVv123456/VISTA)
 - [VTI](https://github.com/shengliu66/VTI)
+- [OPERA](https://github.com/shikiw/OPERA)
