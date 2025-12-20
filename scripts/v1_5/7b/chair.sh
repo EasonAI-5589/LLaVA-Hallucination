@@ -24,9 +24,9 @@
 set -e
 
 # Default paths - modify these for your environment
-MODEL_PATH="${MODEL_PATH:-liuhaotian/llava-v1.5-7b}"
-IMAGE_FOLDER="${IMAGE_FOLDER:-/path/to/COCO/val2014}"
-COCO_ANNOTATION="${COCO_ANNOTATION:-/path/to/COCO/annotations}"
+MODEL_PATH="${MODEL_PATH:-/mnt/bn/bes-mllm-shared/checkpoint/LLaVA/llava-v1.5-7b}"
+IMAGE_FOLDER="${IMAGE_FOLDER:-/mnt/bn/bes-mllm-shared/data/LLaVA/LLaVA-Eval/pope/val2014}"
+COCO_ANNOTATION="${COCO_ANNOTATION:-/mnt/bn/bes-mllm-shared/data/LLaVA/LLaVA-Eval/pope/annotations}"
 OUTPUT_DIR="${OUTPUT_DIR:-./playground/data/eval/chair}"
 CHAIR_CACHE="${CHAIR_CACHE:-./chair.pkl}"
 
