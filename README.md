@@ -52,7 +52,7 @@ Hallucination mitigation methods for Large Vision-Language Models (LVLMs), based
 |  | VCD (CVPR24) | - | - | - | - |
 |  | DAMO (ICLR25) | - | - | - | - |
 |  | VISTA (ICML25) | 45.0 | 13.4 | 79.9 | 87.8 |
-|  | VTI (ICLR25) | - | - | - | - |
+|  | VTI (ICLR25) | 19.2 | 6.6 | 61.9 | 47.5 |
 
 *CHAIR_s: sentence-level hallucination rate, CHAIR_i: instance-level hallucination rate. Lower is better.*
 
