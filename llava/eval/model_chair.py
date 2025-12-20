@@ -74,7 +74,16 @@ def eval_model(args):
     if args.subset_size > 0 and args.subset_size < len(image_files):
         random.seed(args.seed)
         image_files = random.sample(image_files, args.subset_size)
+        image_files.sort()  # Sort again after sampling for reproducibility
         print(f"[INFO] Sampled {args.subset_size} images with seed {args.seed}")
+
+    # Split into chunks for parallel processing
+    if args.num_chunks > 1:
+        chunk_size = len(image_files) // args.num_chunks
+        start_idx = args.chunk_idx * chunk_size
+        end_idx = start_idx + chunk_size if args.chunk_idx < args.num_chunks - 1 else len(image_files)
+        image_files = image_files[start_idx:end_idx]
+        print(f"[INFO] Processing chunk {args.chunk_idx}/{args.num_chunks}: images {start_idx}-{end_idx}")
 
     # Output file
     answers_file = os.path.expanduser(args.answers_file)
@@ -273,6 +282,10 @@ if __name__ == "__main__":
     parser.add_argument("--subset-size", type=int, default=500,
                         help="Number of images to evaluate (default: 500)")
     parser.add_argument("--seed", type=int, default=1994)
+    parser.add_argument("--num-chunks", type=int, default=1,
+                        help="Number of chunks for parallel processing")
+    parser.add_argument("--chunk-idx", type=int, default=0,
+                        help="Index of current chunk")
 
     # Generation arguments
     parser.add_argument("--temperature", type=float, default=0.0)
