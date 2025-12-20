@@ -180,6 +180,9 @@ def opera_beam_search(
             # Don't reprocess images - they're already in the KV cache
             if "images" in model_kwargs_tmp:
                 model_kwargs_tmp["images"] = None
+            # Remove position-related keys to let model recompute for candidate
+            for key in ["position_ids", "cache_position"]:
+                model_kwargs_tmp.pop(key, None)
 
             model_inputs_tmp = model.prepare_inputs_for_generation(input_ids_tmp, **model_kwargs_tmp)
 
@@ -329,6 +332,9 @@ def opera_beam_search(
                 # Images are now in KV cache, don't reprocess
                 if "images" in model_kwargs:
                     model_kwargs["images"] = None
+                # Remove position-related keys to let model recompute
+                for key in ["position_ids", "cache_position"]:
+                    model_kwargs.pop(key, None)
 
                 # Another inference
                 model_inputs_tmp = model.prepare_inputs_for_generation(input_ids, **model_kwargs)
@@ -410,6 +416,9 @@ def opera_beam_search(
             # Images are now in KV cache, don't reprocess in subsequent iterations
             if "images" in model_kwargs:
                 model_kwargs["images"] = None
+        # Remove position-related keys to let model recompute in next iteration
+        for key in ["position_ids", "cache_position"]:
+            model_kwargs.pop(key, None)
 
         cur_len = cur_len + 1
 
