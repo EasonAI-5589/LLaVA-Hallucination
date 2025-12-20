@@ -26,6 +26,75 @@ from transformers.generation.stopping_criteria import (
 )
 
 
+def _get_cache_length(past_key_values) -> int:
+    """
+    Get the current length of the KV cache.
+
+    Args:
+        past_key_values: KV cache (can be DynamicCache or legacy format)
+
+    Returns:
+        Cache sequence length
+    """
+    if past_key_values is None:
+        return 0
+
+    # DynamicCache (transformers 4.36+)
+    if hasattr(past_key_values, 'get_seq_length'):
+        return past_key_values.get_seq_length()
+
+    # Legacy cache format: list of (key, value) tuples
+    if isinstance(past_key_values, (list, tuple)) and len(past_key_values) > 0:
+        first_layer = past_key_values[0]
+        if isinstance(first_layer, (list, tuple)) and len(first_layer) >= 1:
+            return first_layer[0].shape[2]  # [batch, heads, seq_len, head_dim]
+
+    return 0
+
+
+def _compute_position_ids_for_inputs(
+    model_inputs: dict,
+    past_key_values
+) -> torch.Tensor:
+    """
+    Compute position_ids explicitly based on model_inputs and KV cache state.
+
+    This provides robust position_ids computation that works with
+    modified transformers environments (e.g., FastV).
+
+    Args:
+        model_inputs: Dict from prepare_inputs_for_generation
+        past_key_values: KV cache from previous forward pass
+
+    Returns:
+        position_ids tensor
+    """
+    # Get actual input_ids that will be used (may be truncated by prepare_inputs_for_generation)
+    input_ids = model_inputs.get("input_ids")
+    if input_ids is None:
+        # Using inputs_embeds instead
+        inputs_embeds = model_inputs.get("inputs_embeds")
+        if inputs_embeds is not None:
+            batch_size, seq_len = inputs_embeds.shape[:2]
+            device = inputs_embeds.device
+        else:
+            return None
+    else:
+        batch_size, seq_len = input_ids.shape
+        device = input_ids.device
+
+    cache_len = _get_cache_length(past_key_values)
+
+    # Compute position_ids based on cache length
+    position_ids = torch.arange(
+        cache_len, cache_len + seq_len,
+        dtype=torch.long, device=device
+    )
+    position_ids = position_ids.unsqueeze(0).expand(batch_size, -1)
+
+    return position_ids
+
+
 def opera_beam_search(
     model,
     input_ids: torch.LongTensor,
@@ -135,6 +204,12 @@ def opera_beam_search(
         # Prepare model inputs
         model_inputs = model.prepare_inputs_for_generation(input_ids, **model_kwargs)
 
+        # Explicitly compute position_ids to ensure compatibility with modified transformers
+        past_kv = model_kwargs.get("past_key_values")
+        position_ids = _compute_position_ids_for_inputs(model_inputs, past_kv)
+        if position_ids is not None:
+            model_inputs["position_ids"] = position_ids
+
         # Forward pass
         outputs = model(
             **model_inputs,
@@ -185,6 +260,12 @@ def opera_beam_search(
                 model_kwargs_tmp.pop(key, None)
 
             model_inputs_tmp = model.prepare_inputs_for_generation(input_ids_tmp, **model_kwargs_tmp)
+
+            # Explicitly compute position_ids for candidate forward
+            past_kv_tmp = model_kwargs_tmp.get("past_key_values")
+            position_ids_tmp = _compute_position_ids_for_inputs(model_inputs_tmp, past_kv_tmp)
+            if position_ids_tmp is not None:
+                model_inputs_tmp["position_ids"] = position_ids_tmp
 
             # Forward pass for candidate
             outputs_tmp = model(
@@ -321,6 +402,11 @@ def opera_beam_search(
 
                     model_inputs_tmp = model.prepare_inputs_for_generation(input_ids[:, 1:-1], **model_kwargs)
 
+                # Compute position_ids for rollback rebuild (no cache - fresh start)
+                position_ids_rollback = _compute_position_ids_for_inputs(model_inputs_tmp, None)
+                if position_ids_rollback is not None:
+                    model_inputs_tmp["position_ids"] = position_ids_rollback
+
                 outputs_tmp = model(
                     **model_inputs_tmp,
                     return_dict=True,
@@ -332,12 +418,18 @@ def opera_beam_search(
                 # Images are now in KV cache, don't reprocess
                 if "images" in model_kwargs:
                     model_kwargs["images"] = None
-                # Remove position-related keys to let model recompute
+                # Remove position-related keys to let us recompute explicitly
                 for key in ["position_ids", "cache_position"]:
                     model_kwargs.pop(key, None)
 
-                # Another inference
+                # Another inference (for the last token only, using cache)
                 model_inputs_tmp = model.prepare_inputs_for_generation(input_ids, **model_kwargs)
+
+                # Compute position_ids for second inference (with cache)
+                past_kv_after_rollback = model_kwargs.get("past_key_values")
+                position_ids_after_rollback = _compute_position_ids_for_inputs(model_inputs_tmp, past_kv_after_rollback)
+                if position_ids_after_rollback is not None:
+                    model_inputs_tmp["position_ids"] = position_ids_after_rollback
 
                 outputs = model(
                     **model_inputs_tmp,
