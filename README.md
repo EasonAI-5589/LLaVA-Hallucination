@@ -40,6 +40,22 @@ Hallucination mitigation methods for Large Vision-Language Models (LVLMs), based
 |  | Latent | VISTA (ICML25) | 84.8 | 83.5 | 81.7 | 82.6 | 81.7 | 82.1 |
 |  | Latent | VTI (ICLR25) | - | - | - | - | - | - |
 
+## CHAIR Benchmark Results
+
+### LLaVA-1.5-7B
+
+| Model | Method | CHAIR_s ↓ | CHAIR_i ↓ | Recall ↑ | Avg. Len |
+|-------|--------|-----------|-----------|----------|----------|
+| LLaVA-1.5-7B | Greedy | 49.8 | 14.8 | 80.6 | 101.2 |
+|  | PAI (ECCV24) | 50.6 | 13.9 | 80.4 | 101.3 |
+|  | OPERA (CVPR24) | - | - | - | - |
+|  | VCD (CVPR24) | - | - | - | - |
+|  | DAMO (ICLR25) | - | - | - | - |
+|  | VISTA (ICML25) | 45.0 | 13.4 | 79.9 | 87.8 |
+|  | VTI (ICLR25) | - | - | - | - |
+
+*CHAIR_s: sentence-level hallucination rate, CHAIR_i: instance-level hallucination rate. Lower is better.*
+
 ## Quick Start
 
 ### Installation

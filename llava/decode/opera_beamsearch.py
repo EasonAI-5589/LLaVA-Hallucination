@@ -177,6 +177,9 @@ def opera_beam_search(
             model_kwargs_tmp = model._update_model_kwargs_for_generation(
                 outputs, model_kwargs_tmp, is_encoder_decoder=model.config.is_encoder_decoder
             )
+            # Don't reprocess images - they're already in the KV cache
+            if "images" in model_kwargs_tmp:
+                model_kwargs_tmp["images"] = None
 
             model_inputs_tmp = model.prepare_inputs_for_generation(input_ids_tmp, **model_kwargs_tmp)
 
@@ -323,6 +326,9 @@ def opera_beam_search(
                 model_kwargs = model._update_model_kwargs_for_generation(
                     outputs_tmp, model_kwargs, is_encoder_decoder=model.config.is_encoder_decoder
                 )
+                # Images are now in KV cache, don't reprocess
+                if "images" in model_kwargs:
+                    model_kwargs["images"] = None
 
                 # Another inference
                 model_inputs_tmp = model.prepare_inputs_for_generation(input_ids, **model_kwargs)
@@ -401,6 +407,9 @@ def opera_beam_search(
         )
         if model_kwargs.get("past_key_values") is not None:
             model_kwargs["past_key_values"] = model._reorder_cache(model_kwargs["past_key_values"], beam_idx)
+            # Images are now in KV cache, don't reprocess in subsequent iterations
+            if "images" in model_kwargs:
+                model_kwargs["images"] = None
 
         cur_len = cur_len + 1
 
