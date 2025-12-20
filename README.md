@@ -9,7 +9,8 @@ Hallucination mitigation methods for Large Vision-Language Models (LVLMs), based
 | **PAI** | [ECCV 2024](https://arxiv.org/abs/2407.21771) | [GitHub](https://github.com/LALBJ/PAI) | Paying More Attention to Image |
 | **VISTA** | [ICML 2025](https://arxiv.org/abs/2502.03628) | [GitHub](https://github.com/LzVv123456/VISTA) | Visual Information Steering |
 | **VTI** | [ICLR 2025 Spotlight](https://arxiv.org/abs/2410.15778) | [GitHub](https://github.com/shengliu66/VTI) | Visual and Textual Intervention |
-| **OPERA** | [CVPR 2024 Highlight](https://arxiv.org/abs/2311.17911) | [GitHub](https://github.com/shikiw/OPERA) | Over-Trust Penalty and Retrospection-Allocation |
+| OPERA | [CVPR 2024](https://arxiv.org/abs/2311.17911) | [GitHub](https://github.com/shikiw/OPERA) | *Coming soon* |
+| ICD | [CVPR 2024](https://arxiv.org/abs/2403.18930) | [GitHub](https://github.com/foundation-multimodal-models/ICD) | *Coming soon* |
 
 ## POPE Benchmark Results
 
@@ -20,25 +21,19 @@ Hallucination mitigation methods for Large Vision-Language Models (LVLMs), based
 |  |  |  | Acc | F1 | Acc | F1 | Acc | F1 |
 | **Random** | Regular | Greedy | 88.5 | 87.3 | 91.0 | 90.7 | 89.3 | 89.0 |
 |  | Attention | PAI (ECCV24) | 88.3 | 87.0 | 90.9 | 90.5 | 89.3 | 88.8 |
-|  | Attention | OPERA (CVPR24) | - | - | - | - | - | - |
 |  | Contrastive | VCD (CVPR24) | 85.9 | 84.4 | 86.6 | 86.1 | 86.5 | 86.1 |
 |  | Layer-Wise | DAMO (ICLR25) | 86.4 | 84.6 | 89.0 | 88.2 | 86.4 | 85.2 |
 |  | Latent | VISTA (ICML25) | 87.7 | 86.2 | 91.1 | 90.7 | 89.0 | 88.4 |
-|  | Latent | VTI (ICLR25) | - | - | - | - | - | - |
 | **Popular** | Regular | Greedy | 87.2 | 86.1 | 87.6 | 87.6 | 84.5 | 84.7 |
 |  | Attention | PAI (ECCV24) | 87.0 | 85.8 | 88.4 | 88.2 | 85.4 | 85.4 |
-|  | Attention | OPERA (CVPR24) | - | - | - | - | - | - |
 |  | Contrastive | VCD (CVPR24) | 84.6 | 83.3 | 81.4 | 81.6 | 79.5 | 80.2 |
 |  | Layer-Wise | DAMO (ICLR25) | 85.4 | 83.7 | 87.2 | 86.5 | 84.1 | 83.1 |
 |  | Latent | VISTA (ICML25) | 86.4 | 85.1 | 88.3 | 88.1 | 84.7 | 84.6 |
-|  | Latent | VTI (ICLR25) | - | - | - | - | - | - |
 | **Adversarial** | Regular | Greedy | 85.1 | 84.2 | 80.4 | 81.8 | 81.5 | 82.3 |
 |  | Attention | PAI (ECCV24) | 85.0 | 84.0 | 81.4 | 82.4 | 82.0 | 82.5 |
-|  | Attention | OPERA (CVPR24) | - | - | - | - | - | - |
 |  | Contrastive | VCD (CVPR24) | 81.2 | 80.1 | 76.6 | 78.0 | 76.5 | 77.9 |
 |  | Layer-Wise | DAMO (ICLR25) | 83.9 | 82.3 | 82.0 | 82.1 | 81.3 | 80.7 |
 |  | Latent | VISTA (ICML25) | 84.8 | 83.5 | 81.7 | 82.6 | 81.7 | 82.1 |
-|  | Latent | VTI (ICLR25) | - | - | - | - | - | - |
 
 ## CHAIR Benchmark Results
 
@@ -48,9 +43,6 @@ Hallucination mitigation methods for Large Vision-Language Models (LVLMs), based
 |-------|--------|-----------|-----------|----------|----------|
 | LLaVA-1.5-7B | Greedy | 49.8 | 14.8 | 80.6 | 101.2 |
 |  | PAI (ECCV24) | 50.6 | 13.9 | 80.4 | 101.3 |
-|  | OPERA (CVPR24) | - | - | - | - |
-|  | VCD (CVPR24) | - | - | - | - |
-|  | DAMO (ICLR25) | - | - | - | - |
 |  | VISTA (ICML25) | 45.0 | 13.4 | 79.9 | 87.8 |
 |  | VTI (ICLR25) | 19.2 | 6.6 | 61.9 | 47.5 |
 
@@ -96,16 +88,6 @@ CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/pope_decode.sh \
 # Note: VTI directions are computed from COCO train2014
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/pope_decode.sh \
     --decode vti --dataset coco --alpha-visual 0.9 --alpha-textual 0.9
-
-# ========== OPERA ==========
-# OPERA - Standard configuration [OFFICIAL: scale_factor=50, threshold=15]
-CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/pope_decode.sh \
-    --decode opera --dataset gqa
-
-# OPERA - Custom parameters
-CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/pope_decode.sh \
-    --decode opera --dataset gqa \
-    --opera-scale-factor 50 --opera-threshold 15 --opera-num-beams 5
 ```
 
 ### CHAIR Evaluation
@@ -122,9 +104,6 @@ CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/chair.sh --decode vist
 
 # VTI [OFFICIAL]
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/chair.sh --decode vti --alpha-visual 0.9 --alpha-textual 0.9
-
-# OPERA
-CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/chair.sh --decode opera
 ```
 
 ### Script Options
@@ -133,7 +112,7 @@ CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/chair.sh --decode oper
 bash scripts/v1_5/7b/pope_decode.sh --help
 
 Common:
-  --decode     Decoding strategy: greedy, pai, vista, vti, opera (default: greedy)
+  --decode     Decoding strategy: greedy, pai, vista, vti (default: greedy)
   --dataset    Dataset: coco, gqa, aokvqa (default: gqa)
   --token      Visual token number (default: 576)
 
@@ -157,13 +136,6 @@ VTI options:
   --alpha-visual     Visual direction strength (default: 0.9)
   --alpha-textual    Textual direction strength (default: 0.9)
   --num-demos        Number of demos for direction computation (default: 50)
-
-OPERA options:
-  --opera-scale-factor       Scale factor for attention (default: 50.0)
-  --opera-threshold          Retrospection threshold (default: 15)
-  --opera-num-attn-candidates Number of candidates per step (default: 5)
-  --opera-penalty-weights    Penalty weight (default: 1.0)
-  --opera-num-beams          Number of beams (default: 5, must be >= 2)
 ```
 
 ---
@@ -327,93 +299,6 @@ save_vti_directions(visual_dir, textual_dir, save_dir="./vti_directions")
 
 ---
 
-## OPERA Method
-
-**OPERA (Over-Trust Penalty and Retrospection-Allocation)** reduces hallucination by modifying the beam search decoding process.
-
-### Standalone Implementation
-
-This repository includes a **standalone OPERA implementation** that does not require the modified transformers library from the original OPERA repository. The implementation is in `llava/decode/opera_beamsearch.py`.
-
-### Key Insight
-
-MLLMs tend to over-rely on a few "summary tokens" during generation, ignoring image information. OPERA addresses this by:
-1. **Over-Trust Penalty**: Penalizes candidates that have low attention on image tokens
-2. **Retrospection-Allocation**: Detects repeated attention patterns and rolls back to regenerate
-
-### Two Mechanisms
-
-1. **Over-Trust Penalty**: During the first 10 tokens, penalizes candidates based on their attention to image tokens. For subsequent tokens, uses rollback scores.
-2. **Retrospection-Allocation**: Tracks attention positions over time. When the same position is attended to repeatedly (more than `threshold` times), triggers rollback to that position and regenerates with the failed tokens penalized.
-
-### Core Implementation
-
-```python
-# For each candidate token, compute attention to image region
-attn_to_image = attn_weights[:, :, -1, image_start:image_end].sum(-1)
-penalty = -attn_to_image  # Low attention = high penalty
-
-# Track attention patterns for rollback
-if repeated_attention_count > threshold:
-    # Rollback to earlier position
-    # Penalize failed tokens with -999
-    # Regenerate
-```
-
-### Parameters
-
-| Parameter | Default | Efficient | Description |
-|-----------|---------|-----------|-------------|
-| `scale_factor` | 50 | 50 | Attention weight amplification |
-| `threshold` | 15 | **25** | Retrospection trigger threshold (higher = fewer rollbacks) |
-| `num_attn_candidates` | 5 | **1** | Candidates to evaluate per step (lower = faster) |
-| `penalty_weights` | 1.0 | 1.0 | Penalty weight |
-| `num_beams` | 5 | 5 | Beam search width (must be >= 2) |
-
-**Efficient mode** (`threshold=25, num_attn_candidates=1`) is faster but slightly less accurate.
-
-### Files
-
-```
-llava/decode/
-├── __init__.py
-├── opera_beamsearch.py  # Standalone OPERA beam search implementation
-└── opera_utils.py       # OPERAConfig, run_opera_generate, compute_key_position
-```
-
-### Usage
-
-```python
-from llava.decode import OPERAConfig, compute_key_position, run_opera_generate
-
-# Configure OPERA
-opera_config = OPERAConfig(
-    scale_factor=50.0,
-    threshold=15,
-    num_attn_candidates=5,
-    num_beams=5,
-    max_new_tokens=512,
-)
-
-# Compute key positions
-key_position = compute_key_position(input_ids, IMAGE_TOKEN_INDEX, visual_token_num=576)
-
-# Generate with OPERA
-output_ids = run_opera_generate(
-    model, input_ids, key_position, opera_config,
-    images=image_tensor, image_sizes=image_sizes
-)
-```
-
-### Notes
-
-- OPERA requires **beam search** (`num_beams >= 2`)
-- Standalone implementation - **no modified transformers required**
-- Inference is slower due to multiple forward passes per step
-- Higher `num_attn_candidates` = more accurate but slower
-
----
-
 ## Citation
 
 ```bibtex
@@ -438,13 +323,6 @@ output_ids = run_opera_generate(
   year={2025}
 }
 
-@inproceedings{huang2024opera,
-  title={Opera: Alleviating hallucination in multi-modal large language models via over-trust penalty and retrospection-allocation},
-  author={Huang, Qidong and Dong, Xiaoyi and Zhang, Pan and others},
-  booktitle={CVPR},
-  year={2024}
-}
-
 @article{liu2023llava,
   title={Visual Instruction Tuning},
   author={Liu, Haotian and Li, Chunyuan and Wu, Qingyang and Lee, Yong Jae},
@@ -459,4 +337,3 @@ output_ids = run_opera_generate(
 - [PAI](https://github.com/LALBJ/PAI)
 - [VISTA](https://github.com/LzVv123456/VISTA)
 - [VTI](https://github.com/shengliu66/VTI)
-- [OPERA](https://github.com/shikiw/OPERA)
