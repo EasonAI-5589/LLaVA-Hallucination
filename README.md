@@ -89,26 +89,20 @@ CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/pope_decode.sh \
 ### CHAIR Evaluation
 
 ```bash
-# Greedy baseline
-bash scripts/v1_5/7b/chair.sh --decode greedy
+# Greedy baseline (8 GPUs)
+CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/chair.sh --decode greedy
 
 # PAI
-bash scripts/v1_5/7b/chair.sh --decode pai --alpha 0.2
+CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/chair.sh --decode pai --alpha 0.2
 
 # VISTA
-bash scripts/v1_5/7b/chair.sh --decode vista --vsv --vsv-lambda 0.1
+CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/chair.sh --decode vista --vsv --vsv-lambda 0.1
 
-# VTI
-bash scripts/v1_5/7b/chair.sh --decode vti --alpha-visual 0.9 --alpha-textual 0.9
+# VTI [OFFICIAL]
+CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/chair.sh --decode vti --alpha-visual 0.9 --alpha-textual 0.9
 
 # OPERA
-bash scripts/v1_5/7b/chair.sh --decode opera
-```
-
-**Setup**: Set environment variables before running:
-```bash
-export IMAGE_FOLDER=/path/to/COCO/val2014
-export COCO_ANNOTATION=/path/to/COCO/annotations
+CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/chair.sh --decode opera
 ```
 
 ### Script Options
