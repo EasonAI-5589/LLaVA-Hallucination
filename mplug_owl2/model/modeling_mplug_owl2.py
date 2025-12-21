@@ -359,6 +359,13 @@ class MPLUGOwl2LlamaForCausalLM(LlamaForCausalLM, MPLUGOwl2MetaForCausalLM):
         return_dict: Optional[bool] = None,
         **kwargs,
     ) -> Union[Tuple, CausalLMOutputWithPast]:
+        # Check if SLA (Self-Logits Augmentation) is enabled
+        use_sla = hasattr(self, 'logits_aug') and self.logits_aug
+
+        if use_sla:
+            # Force output_hidden_states=True for SLA
+            output_hidden_states = True
+
         output_attentions = output_attentions if output_attentions is not None else self.config.output_attentions
         output_hidden_states = (
             output_hidden_states if output_hidden_states is not None else self.config.output_hidden_states
@@ -366,7 +373,7 @@ class MPLUGOwl2LlamaForCausalLM(LlamaForCausalLM, MPLUGOwl2MetaForCausalLM):
         return_dict = return_dict if return_dict is not None else self.config.use_return_dict
         input_ids, modality_indicators, attention_mask, past_key_values, inputs_embeds, labels = \
             self.prepare_inputs_labels_for_multimodal(input_ids, attention_mask, past_key_values, labels, images)
-        
+
         # decoder outputs consists of (dec_features, layer_state, dec_hidden, dec_attn)
         outputs = self.model(
             input_ids=input_ids,
@@ -379,10 +386,31 @@ class MPLUGOwl2LlamaForCausalLM(LlamaForCausalLM, MPLUGOwl2MetaForCausalLM):
             output_hidden_states=output_hidden_states,
             return_dict=return_dict,
         )
-        
+
         hidden_states = outputs[0]
         logits = self.lm_head(hidden_states)
-            
+
+        # ============== SLA (Self-Logits Augmentation) ==============
+        # VISTA: Mix early layer logits with final layer logits
+        # Reference: https://github.com/LzVv123456/VISTA
+        if use_sla:
+            all_hidden_states = outputs.hidden_states
+            # Ignore embedding layer (index 0)
+            all_hidden_states = all_hidden_states[1:]
+
+            # Parse layer range from logits_layers (e.g., "25,30")
+            s_idx, e_idx = tuple(self.logits_layers.split(','))
+            tar_layers = list(range(int(s_idx), int(e_idx) + 1))
+
+            # Compute logits from early layers
+            aug_logits = [self.lm_head(all_hidden_states[idx]) for idx in tar_layers]
+            # Average logits from target layers
+            aug_logits = torch.stack(aug_logits).mean(dim=0)
+
+            # Mix with final logits: alpha * early + (1-alpha) * final
+            logits = self.logits_alpha * aug_logits + (1 - self.logits_alpha) * logits
+        # ============================================================
+
         loss = None
         if labels is not None:
             # Shift so that tokens < n predict n

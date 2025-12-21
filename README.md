@@ -4,66 +4,66 @@ Hallucination mitigation methods for Large Vision-Language Models (LVLMs), based
 
 ## Supported Models
 
-| Model | Base Model | Visual Tokens |
-|-------|------------|---------------|
-| **LLaVA-1.5-7B** | Vicuna-7B | 576 |
-| **mPLUG-Owl2** | LLaMA-2-7B | 65 |
+| Model                  | Base Model | Visual Tokens |
+| ---------------------- | ---------- | ------------- |
+| **LLaVA-1.5-7B** | Vicuna-7B  | 576           |
+| **mPLUG-Owl2**   | LLaMA-2-7B | 65            |
 
 ## Supported Methods
 
-| Method | Paper | Code | Description |
-|--------|-------|------|-------------|
-| **PAI** | [ECCV 2024](https://arxiv.org/abs/2407.21771) | [GitHub](https://github.com/LALBJ/PAI) | Paying More Attention to Image |
-| **VISTA** | [ICML 2025](https://arxiv.org/abs/2502.03628) | [GitHub](https://github.com/LzVv123456/VISTA) | Visual Information Steering |
-| **DAMO** | [ICLR 2025](https://openreview.net/forum?id=JUr0YOMvZA) | [GitHub](https://github.com/tunantu/DAMO) | Momentum Accumulation Decoding |
-| **VCD** | [CVPR 2024 Highlight](https://arxiv.org/abs/2311.16922) | [GitHub](https://github.com/DAMO-NLP-SG/VCD) | Visual Contrastive Decoding |
-| VTI | [ICLR 2025](https://arxiv.org/abs/2410.15778) | [GitHub](https://github.com/shengliu66/VTI) | *To be Completed* |
-| OPERA | [CVPR 2024](https://arxiv.org/abs/2311.17911) | [GitHub](https://github.com/shikiw/OPERA) | *To be Completed* |
-| ICD | [ACL 2024](https://arxiv.org/abs/2403.18715) | [GitHub](https://github.com/p1k0pan/ICD) | *To be Completed* |
+| Method          | Paper                                                | Code                                       | Description                    |
+| --------------- | ---------------------------------------------------- | ------------------------------------------ | ------------------------------ |
+| **PAI**   | [ECCV 2024](https://arxiv.org/abs/2407.21771)           | [GitHub](https://github.com/LALBJ/PAI)        | Paying More Attention to Image |
+| **VISTA** | [ICML 2025](https://arxiv.org/abs/2502.03628)           | [GitHub](https://github.com/LzVv123456/VISTA) | Visual Information Steering    |
+| **DAMO**  | [ICLR 2025](https://openreview.net/forum?id=JUr0YOMvZA) | [GitHub](https://github.com/tunantu/DAMO)     | Momentum Accumulation Decoding |
+| **VCD**   | [CVPR 2024 Highlight](https://arxiv.org/abs/2311.16922) | [GitHub](https://github.com/DAMO-NLP-SG/VCD)  | Visual Contrastive Decoding    |
+| VTI             | [ICLR 2025](https://arxiv.org/abs/2410.15778)           | [GitHub](https://github.com/shengliu66/VTI)   | *To be Completed*            |
+| OPERA           | [CVPR 2024](https://arxiv.org/abs/2311.17911)           | [GitHub](https://github.com/shikiw/OPERA)     | *To be Completed*            |
+| ICD             | [ACL 2024](https://arxiv.org/abs/2403.18715)            | [GitHub](https://github.com/p1k0pan/ICD)      | *To be Completed*            |
 
 ## POPE Benchmark Results
 
 ### LLaVA-1.5-7B
 
-| Setting | Paradigm | Decoding | MSCOCO |  | A-OKVQA |  | GQA |  |
-|---------|----------|----------|--------|------|---------|------|-----|------|
-|  |  |  | Acc | F1 | Acc | F1 | Acc | F1 |
-| **Random** | Regular | Greedy | 88.5 | 87.3 | 91.0 | 90.7 | 89.3 | 89.0 |
-|  | Attention | PAI (ECCV24) | 88.5 | 87.4 | 91.0 | 90.7 | 89.2 | 88.8 |
-|  | Contrastive | VCD (CVPR24) | - | - | - | - | - | - |
-|  | Layer-Wise | DAMO (ICLR25) | - | - | - | - | - | - |
-|  | Latent | VISTA (ICML25) | - | - | - | - | - | - |
-| **Popular** | Regular | Greedy | 87.2 | 86.1 | 87.6 | 87.6 | 84.5 | 84.7 |
-|  | Attention | PAI (ECCV24) | 87.4 | 86.3 | 87.8 | 87.8 | 84.5 | 84.7 |
-|  | Contrastive | VCD (CVPR24) | - | - | - | - | - | - |
-|  | Layer-Wise | DAMO (ICLR25) | - | - | - | - | - | - |
-|  | Latent | VISTA (ICML25) | - | - | - | - | - | - |
-| **Adversarial** | Regular | Greedy | 85.1 | 84.2 | 80.4 | 81.8 | 81.5 | 82.3 |
-|  | Attention | PAI (ECCV24) | 85.3 | 84.3 | 80.7 | 81.9 | 81.5 | 82.2 |
-|  | Contrastive | VCD (CVPR24) | - | - | - | - | - | - |
-|  | Layer-Wise | DAMO (ICLR25) | - | - | - | - | - | - |
-|  | Latent | VISTA (ICML25) | - | - | - | - | - | - |
+| Setting               | Paradigm    | Decoding       | MSCOCO |      | A-OKVQA |      | GQA  |      |
+| --------------------- | ----------- | -------------- | ------ | ---- | ------- | ---- | ---- | ---- |
+|                       |             |                | Acc    | F1   | Acc     | F1   | Acc  | F1   |
+| **Random**      | Regular     | Greedy         | 88.5   | 87.3 | 91.0    | 90.7 | 89.3 | 89.0 |
+|                       | Attention   | PAI (ECCV24)   | 88.5   | 87.4 | 91.0    | 90.7 | 89.2 | 88.8 |
+|                       | Contrastive | VCD (CVPR24)   | -      | -    | -       | -    | -    | -    |
+|                       | Layer-Wise  | DAMO (ICLR25)  | -      | -    | -       | -    | -    | -    |
+|                       | Latent      | VISTA (ICML25) | 88.3   | 87.1 | 91.1    | 90.8 | 89.3 | 88.9 |
+| **Popular**     | Regular     | Greedy         | 87.2   | 86.1 | 87.6    | 87.6 | 84.5 | 84.7 |
+|                       | Attention   | PAI (ECCV24)   | 87.4   | 86.3 | 87.8    | 87.8 | 84.5 | 84.7 |
+|                       | Contrastive | VCD (CVPR24)   | -      | -    | -       | -    | -    | -    |
+|                       | Layer-Wise  | DAMO (ICLR25)  | -      | -    | -       | -    | -    | -    |
+|                       | Latent      | VISTA (ICML25) | 87.1   | 86.0 | 87.8    | 87.8 | 84.6 | 84.8 |
+| **Adversarial** | Regular     | Greedy         | 85.1   | 84.2 | 80.4    | 81.8 | 81.5 | 82.3 |
+|                       | Attention   | PAI (ECCV24)   | 85.3   | 84.3 | 80.7    | 81.9 | 81.5 | 82.2 |
+|                       | Contrastive | VCD (CVPR24)   | -      | -    | -       | -    | -    | -    |
+|                       | Layer-Wise  | DAMO (ICLR25)  | -      | -    | -       | -    | -    | -    |
+|                       | Latent      | VISTA (ICML25) | 85.1   | 84.1 | 80.8    | 82.1 | 81.5 | 82.3 |
 
 ### mPLUG-Owl2-7B
 
-| Setting | Paradigm | Decoding | MSCOCO |  | A-OKVQA |  | GQA |  |
-|---------|----------|----------|--------|------|---------|------|-----|------|
-|  |  |  | Acc | F1 | Acc | F1 | Acc | F1 |
-| **Random** | Regular | Greedy | 88.2 | 87.4 | 88.5 | 88.4 | 86.9 | 86.1 |
-|  | Attention | PAI (ECCV24) | 88.5 | 87.8 | 88.4 | 88.2 | 86.6 | 85.7 |
-|  | Contrastive | VCD (CVPR24) | - | - | - | - | - | - |
-|  | Layer-Wise | DAMO (ICLR25) | - | - | - | - | - | - |
-|  | Latent | VISTA (ICML25)* | 88.2 | 87.4 | 88.5 | 88.4 | 86.7 | 85.8 |
-| **Popular** | Regular | Greedy | 86.2 | 85.5 | 84.6 | 85.0 | 80.0 | 80.2 |
-|  | Attention | PAI (ECCV24) | 86.4 | 85.9 | 84.6 | 85.0 | 79.9 | 80.0 |
-|  | Contrastive | VCD (CVPR24) | - | - | - | - | - | - |
-|  | Layer-Wise | DAMO (ICLR25) | - | - | - | - | - | - |
-|  | Latent | VISTA (ICML25)* | 86.2 | 85.6 | 84.7 | 85.1 | 80.0 | 80.1 |
-| **Adversarial** | Regular | Greedy | 84.0 | 83.6 | 77.6 | 79.7 | 78.5 | 79.0 |
-|  | Attention | PAI (ECCV24) | 84.2 | 83.9 | 77.7 | 79.7 | 78.4 | 78.8 |
-|  | Contrastive | VCD (CVPR24) | - | - | - | - | - | - |
-|  | Layer-Wise | DAMO (ICLR25) | - | - | - | - | - | - |
-|  | Latent | VISTA (ICML25)* | 84.0 | 83.6 | 77.7 | 79.7 | 78.5 | 78.9 |
+| Setting               | Paradigm    | Decoding        | MSCOCO |      | A-OKVQA |      | GQA  |      |
+| --------------------- | ----------- | --------------- | ------ | ---- | ------- | ---- | ---- | ---- |
+|                       |             |                 | Acc    | F1   | Acc     | F1   | Acc  | F1   |
+| **Random**      | Regular     | Greedy          | 88.2   | 87.4 | 88.5    | 88.4 | 86.9 | 86.1 |
+|                       | Attention   | PAI (ECCV24)    | 88.5   | 87.8 | 88.4    | 88.2 | 86.6 | 85.7 |
+|                       | Contrastive | VCD (CVPR24)    | -      | -    | -       | -    | -    | -    |
+|                       | Layer-Wise  | DAMO (ICLR25)   | -      | -    | -       | -    | -    | -    |
+|                       | Latent      | VISTA (ICML25)* | 88.2   | 87.4 | 88.5    | 88.4 | 86.7 | 85.8 |
+| **Popular**     | Regular     | Greedy          | 86.2   | 85.5 | 84.6    | 85.0 | 80.0 | 80.2 |
+|                       | Attention   | PAI (ECCV24)    | 86.4   | 85.9 | 84.6    | 85.0 | 79.9 | 80.0 |
+|                       | Contrastive | VCD (CVPR24)    | -      | -    | -       | -    | -    | -    |
+|                       | Layer-Wise  | DAMO (ICLR25)   | -      | -    | -       | -    | -    | -    |
+|                       | Latent      | VISTA (ICML25)* | 86.2   | 85.6 | 84.7    | 85.1 | 80.0 | 80.1 |
+| **Adversarial** | Regular     | Greedy          | 84.0   | 83.6 | 77.6    | 79.7 | 78.5 | 79.0 |
+|                       | Attention   | PAI (ECCV24)    | 84.2   | 83.9 | 77.7    | 79.7 | 78.4 | 78.8 |
+|                       | Contrastive | VCD (CVPR24)    | -      | -    | -       | -    | -    | -    |
+|                       | Layer-Wise  | DAMO (ICLR25)   | -      | -    | -       | -    | -    | -    |
+|                       | Latent      | VISTA (ICML25)* | 84.0   | 83.6 | 77.7    | 79.7 | 78.5 | 78.9 |
 
 *\*VISTA shows no improvement on mPLUG-Owl2 (official repo only supports LLaVA, InstructBLIP, Shikra, MiniGPT-4). Hyperparameters require tuning for unsupported architectures.*
 
@@ -71,23 +71,23 @@ Hallucination mitigation methods for Large Vision-Language Models (LVLMs), based
 
 ### LLaVA-1.5-7B
 
-| Model | Method | CHAIR_s ↓ | CHAIR_i ↓ | Recall ↑ | Avg. Len |
-|-------|--------|-----------|-----------|----------|----------|
-| LLaVA-1.5-7B | Greedy | 49.8 | 14.8 | 80.6 | 101.2 |
-|  | PAI (ECCV24) | 35.6 | 9.8 | 74.8 | 107.6 |
-|  | VCD (CVPR24) | - | - | - | - |
-|  | VISTA (ICML25) | - | - | - | - |
-|  | DAMO (ICLR25) | - | - | - | - |
+| Model        | Method         | CHAIR_s ↓ | CHAIR_i ↓ | Recall ↑ | Avg. Len |
+| ------------ | -------------- | ---------- | ---------- | --------- | -------- |
+| LLaVA-1.5-7B | Greedy         | 49.8       | 14.8       | 80.6      | 101.2    |
+|              | PAI (ECCV24)   | 35.6       | 9.8        | 74.8      | 107.6    |
+|              | VCD (CVPR24)   | -          | -          | -         | -        |
+|              | VISTA (ICML25) | -          | -          | -         | -        |
+|              | DAMO (ICLR25)  | -          | -          | -         | -        |
 
 ### mPLUG-Owl2-7B
 
-| Model | Method | CHAIR_s ↓ | CHAIR_i ↓ | Recall ↑ | Avg. Len |
-|-------|--------|-----------|-----------|----------|----------|
-| mPLUG-Owl2 | Greedy | 57.8 | 17.1 | 78.6 | 105.6 |
-|  | PAI (ECCV24) | - | - | - | - |
-|  | VCD (CVPR24) | - | - | - | - |
-|  | VISTA (ICML25) | - | - | - | - |
-|  | DAMO (ICLR25) | - | - | - | - |
+| Model      | Method         | CHAIR_s ↓ | CHAIR_i ↓ | Recall ↑ | Avg. Len |
+| ---------- | -------------- | ---------- | ---------- | --------- | -------- |
+| mPLUG-Owl2 | Greedy         | 57.8       | 17.1       | 78.6      | 105.6    |
+|            | PAI (ECCV24)   | -          | -          | -         | -        |
+|            | VCD (CVPR24)   | -          | -          | -         | -        |
+|            | VISTA (ICML25) | -          | -          | -         | -        |
+|            | DAMO (ICLR25)  | -          | -          | -         | -        |
 
 *CHAIR_s: sentence-level hallucination rate, CHAIR_i: instance-level hallucination rate. Lower is better.*
 
@@ -354,6 +354,7 @@ CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/mplug_owl2/chair.sh \
 ### Configuration
 
 Update paths in `scripts/mplug_owl2/*.sh`:
+
 - `CKPT_DIR`: Path to mPLUG-Owl2 checkpoint
 - `DATA_DIR`: Path to evaluation data
 
@@ -376,13 +377,13 @@ attn_weights = softmax(attn_weights)
 
 ### Parameters
 
-| Parameter | Default | Official | Description |
-|-----------|---------|----------|-------------|
-| `alpha` | 0.5 | 0.5 | Attention amplification (Section 5.1: 0.5 for linear projector) |
-| `gamma` | 1.1 | 1.1 | CFG guidance scale |
-| `use_cfg` | True | True | Enable CFG (always enabled in official) |
-| `start_layer` | 2 | 2 | Start layer for modification |
-| `end_layer` | 32 | 32 | End layer for modification |
+| Parameter       | Default | Official | Description                                                     |
+| --------------- | ------- | -------- | --------------------------------------------------------------- |
+| `alpha`       | 0.5     | 0.5      | Attention amplification (Section 5.1: 0.5 for linear projector) |
+| `gamma`       | 1.1     | 1.1      | CFG guidance scale                                              |
+| `use_cfg`     | True    | True     | Enable CFG (always enabled in official)                         |
+| `start_layer` | 2       | 2        | Start layer for modification                                    |
+| `end_layer`   | 32      | 32       | End layer for modification                                      |
 
 ### Files
 
@@ -421,11 +422,11 @@ x_out = normalize(x_normalized + lambda * vsv, dim=-1) * original_norm
 
 ### Parameters
 
-| Parameter | Default | Official | Description |
-|-----------|---------|----------|-------------|
-| `vsv_lambda` | 0.1 | 0.1-0.17 | VSV injection strength |
-| `sla_layers` | "25,30" | "25,30" | Early layers for SLA logits |
-| `sla_alpha` | 0.3 | 0.3 | SLA mix weight |
+| Parameter      | Default | Official | Description                 |
+| -------------- | ------- | -------- | --------------------------- |
+| `vsv_lambda` | 0.1     | 0.1-0.17 | VSV injection strength      |
+| `sla_layers` | "25,30" | "25,30"  | Early layers for SLA logits |
+| `sla_alpha`  | 0.3     | 0.3      | SLA mix weight              |
 
 ### Files
 
@@ -445,12 +446,12 @@ llava/decode/
 
 ### Key Difference from VISTA
 
-| Aspect | VISTA | VTI |
-|--------|-------|-----|
-| **Injection** | LLM Decoder only | Vision Encoder + LLM Decoder |
-| **Direction** | With/without image diff | Corrupted/original image + Hallucination/correct text |
-| **Computation** | Per-sample (online) | **Pre-computed (offline)** |
-| **Inference overhead** | High (2x forward/sample) | **Low (directions cached)** |
+| Aspect                       | VISTA                    | VTI                                                   |
+| ---------------------------- | ------------------------ | ----------------------------------------------------- |
+| **Injection**          | LLM Decoder only         | Vision Encoder + LLM Decoder                          |
+| **Direction**          | With/without image diff  | Corrupted/original image + Hallucination/correct text |
+| **Computation**        | Per-sample (online)      | **Pre-computed (offline)**                      |
+| **Inference overhead** | High (2x forward/sample) | **Low (directions cached)**                     |
 
 ### Two Mechanisms
 
@@ -477,13 +478,13 @@ x_out = normalize(x_normalized + 0.1 * alpha * direction, dim=-1) * original_nor
 
 ### Parameters
 
-| Parameter | Default | Official | Description |
-|-----------|---------|----------|-------------|
-| `alpha_visual` | 0.9 | 0.9 | Visual direction injection strength |
-| `alpha_textual` | 0.9 | 0.9 | Textual direction injection strength |
-| `num_demos` | 50 | 50 | Number of demo samples for direction computation |
-| `num_trials` | 50 | 50 | Number of corrupted versions per image |
-| `mask_ratio` | 0.99 | 0.99 | Patch mask ratio for corrupted images |
+| Parameter         | Default | Official | Description                                      |
+| ----------------- | ------- | -------- | ------------------------------------------------ |
+| `alpha_visual`  | 0.9     | 0.9      | Visual direction injection strength              |
+| `alpha_textual` | 0.9     | 0.9      | Textual direction injection strength             |
+| `num_demos`     | 50      | 50       | Number of demo samples for direction computation |
+| `num_trials`    | 50      | 50       | Number of corrupted versions per image           |
+| `mask_ratio`    | 0.99    | 0.99     | Patch mask ratio for corrupted images            |
 
 ### Files
 
@@ -532,18 +533,19 @@ This repository includes a **standalone OPERA implementation** that does not req
 ### Key Insight
 
 MLLMs tend to over-rely on a few "summary tokens" during generation, ignoring image information. OPERA addresses this by:
+
 1. **Over-Trust Penalty**: Penalizes candidates that have low attention on image tokens
 2. **Retrospection-Allocation**: Detects repeated attention patterns and rolls back to regenerate
 
 ### Parameters
 
-| Parameter | Default | Description |
-|-----------|---------|-------------|
-| `scale_factor` | 50 | Attention weight amplification |
-| `threshold` | 15 | Retrospection trigger threshold |
-| `num_attn_candidates` | 5 | Candidates to evaluate per step |
-| `penalty_weights` | 1.0 | Penalty weight |
-| `num_beams` | 5 | Beam search width (must be >= 2) |
+| Parameter               | Default | Description                      |
+| ----------------------- | ------- | -------------------------------- |
+| `scale_factor`        | 50      | Attention weight amplification   |
+| `threshold`           | 15      | Retrospection trigger threshold  |
+| `num_attn_candidates` | 5       | Candidates to evaluate per step  |
+| `penalty_weights`     | 1.0     | Penalty weight                   |
+| `num_beams`           | 5       | Beam search width (must be >= 2) |
 
 ### Files
 
@@ -604,13 +606,13 @@ if similarity < tau:  # tau=-0.30
 
 ### Parameters (Official ICLR 2025 Table 6)
 
-| Parameter | LLaVA POPE | mPLUG-Owl2 POPE | mPLUG-Owl2 MME | Description |
-|-----------|------------|-----------------|----------------|-------------|
-| `alpha` | 0.7 | 0.7 | 0.7 | Soft weight exponential decay |
-| `beta1` | 0.20 | 0.40 | 0.60 | Weight for current hidden states |
-| `beta2` | 0.40 | 0.60 | 0.80 | Weight for aggregated hidden states |
-| `tau` | -0.30 | -0.30 | -0.30 | Cosine similarity threshold |
-| `start_layer` | 1 | 1 | 1 | Layer to start applying DAMO |
+| Parameter       | LLaVA POPE | mPLUG-Owl2 POPE | mPLUG-Owl2 MME | Description                         |
+| --------------- | ---------- | --------------- | -------------- | ----------------------------------- |
+| `alpha`       | 0.7        | 0.7             | 0.7            | Soft weight exponential decay       |
+| `beta1`       | 0.20       | 0.40            | 0.60           | Weight for current hidden states    |
+| `beta2`       | 0.40       | 0.60            | 0.80           | Weight for aggregated hidden states |
+| `tau`         | -0.30      | -0.30           | -0.30          | Cosine similarity threshold         |
+| `start_layer` | 1          | 1               | 1              | Layer to start applying DAMO        |
 
 ### Files
 
@@ -643,14 +645,17 @@ CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/chair.sh \
 ### Core Formula (CVPR 2024 Highlight)
 
 **Equation 3 - VCD Decoding:**
+
 ```
 p_vcd(y | v, v', x) = softmax[(1+α) × logit(y|v,x) − α × logit(y|v',x)]
 ```
 
 **Equation 4 - Adaptive Plausibility Constraint:**
+
 ```
 V_head = {y: p(y|v,x) >= β × max_w p(w|v,x)}
 ```
+
 Tokens outside V_head are masked to prevent implausible generations.
 
 ### Core Implementation
@@ -669,12 +674,12 @@ vcd_logits[logits_original < cutoff] = -inf
 
 ### Parameters (Official CVPR 2024 Section 4.1)
 
-| Parameter | Default | POPE | CHAIR | Description |
-|-----------|---------|------|-------|-------------|
-| `cd_alpha` | 1.0 | 1.0 | 1.0 | Contrastive decoding weight α |
-| `cd_beta` | 0.1 | 0.1 | 0.1 | Adaptive plausibility threshold β |
-| `noise_step` | 500 | 999 | 500 | Diffusion noise steps |
-| `gamma` | 0.1 | 0.1 | 0.1 | Noise level per step γ |
+| Parameter      | Default | POPE | CHAIR | Description                        |
+| -------------- | ------- | ---- | ----- | ---------------------------------- |
+| `cd_alpha`   | 1.0     | 1.0  | 1.0   | Contrastive decoding weight α     |
+| `cd_beta`    | 0.1     | 0.1  | 0.1   | Adaptive plausibility threshold β |
+| `noise_step` | 500     | 999  | 500   | Diffusion noise steps              |
+| `gamma`      | 0.1     | 0.1  | 0.1   | Noise level per step γ            |
 
 ### Files
 
