@@ -102,16 +102,16 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 
-# GPU setup
-gpu_list="${CUDA_VISIBLE_DEVICES:-0}"
+# GPU setup (default: 8 GPUs)
+gpu_list="${CUDA_VISIBLE_DEVICES:-0,1,2,3,4,5,6,7}"
 IFS=',' read -ra GPULIST <<< "$gpu_list"
 CHUNKS=${#GPULIST[@]}
 
 # Paths - Uses HuggingFace model by default
 MODEL="${MODEL:-MAGAer13/mplug-owl2-llama2-7b}"
-DATA_DIR="${DATA_DIR:-/path/to/coco}"
-IMAGE_DIR="${DATA_DIR}/val2014"
-ANNOTATION_DIR="${DATA_DIR}/annotations"
+DATA_DIR="${DATA_DIR:-/mnt/bn/bes-mllm-shared/data/LLaVA/LLaVA-Eval}"
+IMAGE_DIR="${DATA_DIR}/pope/val2014"
+ANNOTATION_DIR="${DATA_DIR}/pope/annotations"
 
 # Output directory
 OUTPUT_DIR="./playground/data/eval/chair/answers/${MODEL}/${DECODE}"

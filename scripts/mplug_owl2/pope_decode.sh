@@ -98,20 +98,20 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 
-# GPU setup
-gpu_list="${CUDA_VISIBLE_DEVICES:-0}"
+# GPU setup (default: 8 GPUs)
+gpu_list="${CUDA_VISIBLE_DEVICES:-0,1,2,3,4,5,6,7}"
 IFS=',' read -ra GPULIST <<< "$gpu_list"
 CHUNKS=${#GPULIST[@]}
 
 # Paths - Uses HuggingFace model by default
 MODEL="${MODEL:-MAGAer13/mplug-owl2-llama2-7b}"
-DATA_DIR="${DATA_DIR:-/path/to/pope/data}"
+DATA_DIR="${DATA_DIR:-/mnt/bn/bes-mllm-shared/data/LLaVA/LLaVA-Eval}"
 
-# Dataset paths
+# Dataset paths (same structure as LLaVA)
 case $DATASET in
-    coco)   QUESTION_FILE="${DATA_DIR}/coco/coco_pope_adversarial.json"; IMAGE_DIR="${DATA_DIR}/coco/val2014" ;;
-    gqa)    QUESTION_FILE="${DATA_DIR}/gqa/llava_gqa_testdev_balanced_pope_adversarial.json"; IMAGE_DIR="${DATA_DIR}/gqa/images" ;;
-    aokvqa) QUESTION_FILE="${DATA_DIR}/aokvqa/aokvqa_pope_adversarial.json"; IMAGE_DIR="${DATA_DIR}/aokvqa/images" ;;
+    coco)   QUESTION_FILE="${DATA_DIR}/pope/coco_pope_adversarial.json"; IMAGE_DIR="${DATA_DIR}/pope/val2014"; ANNO_DIR="${DATA_DIR}/pope/coco" ;;
+    gqa)    QUESTION_FILE="${DATA_DIR}/pope/gqa_test.jsonl"; IMAGE_DIR="${DATA_DIR}/gqa/data/images"; ANNO_DIR="${DATA_DIR}/pope/gqa" ;;
+    aokvqa) QUESTION_FILE="${DATA_DIR}/pope/aokvqa_pope_adversarial.json"; IMAGE_DIR="${DATA_DIR}/pope/val2014"; ANNO_DIR="${DATA_DIR}/pope/aokvqa" ;;
     *)      echo "Unknown dataset: $DATASET"; exit 1 ;;
 esac
 
@@ -179,6 +179,6 @@ echo "[INFO] Results saved to: $output_file"
 # Run POPE evaluation
 echo "[INFO] Running POPE metrics calculation..."
 python llava/eval/eval_pope.py \
-    --annotation-dir "${DATA_DIR}/${DATASET}" \
+    --annotation-dir "${ANNO_DIR}" \
     --question-file "$QUESTION_FILE" \
     --result-file "$output_file"

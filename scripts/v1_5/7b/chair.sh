@@ -128,8 +128,8 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 
-# GPU setup
-gpu_list="${CUDA_VISIBLE_DEVICES:-0}"
+# GPU setup (default: 8 GPUs)
+gpu_list="${CUDA_VISIBLE_DEVICES:-0,1,2,3,4,5,6,7}"
 IFS=',' read -ra GPULIST <<< "$gpu_list"
 CHUNKS=${#GPULIST[@]}
 
