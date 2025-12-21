@@ -169,10 +169,10 @@ Common:
   --dataset    Dataset: coco, gqa, aokvqa (default: coco)
   --token      Visual token number (default: 576)
 
-PAI options:
-  --alpha      Attention amplification (default: 0.2)
-  --cfg        Enable CFG
-  --gamma      CFG guidance scale (default: 2.0)
+PAI options (Official ECCV 2024 Section 5.1):
+  --alpha      Attention amplification (default: 0.5)
+  --cfg        Enable CFG (default: enabled)
+  --gamma      CFG guidance scale (default: 1.1)
 
 VISTA options:
   --vsv        Enable Visual Steering Vector
@@ -212,12 +212,10 @@ CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/mplug_owl2/pope_decode.sh \
     --dataset coco
 
 # ========== PAI [ECCV 2024] ==========
+# Official Section 5.1: alpha=0.5, gamma=1.1, CFG enabled (now default)
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/mplug_owl2/pope_decode.sh \
     --decode pai \
-    --dataset coco \
-    --alpha 0.2 \
-    --cfg \
-    --gamma 2.0
+    --dataset coco
 
 # ========== VISTA [ICML 2025] ==========
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/mplug_owl2/pope_decode.sh \
@@ -251,11 +249,9 @@ CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/mplug_owl2/chair.sh \
     --decode greedy
 
 # ========== PAI [ECCV 2024] ==========
+# Official Section 5.1: alpha=0.5, gamma=1.1, CFG enabled (now default)
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/mplug_owl2/chair.sh \
-    --decode pai \
-    --alpha 0.2 \
-    --cfg \
-    --gamma 2.0
+    --decode pai
 
 # ========== VISTA [ICML 2025] ==========
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/mplug_owl2/chair.sh \
@@ -305,8 +301,9 @@ attn_weights = softmax(attn_weights)
 
 | Parameter | Default | Official | Description |
 |-----------|---------|----------|-------------|
-| `alpha` | 0.2 | 0.2 | Attention amplification coefficient |
-| `gamma` | 2.0 | 2.0 | CFG guidance scale (only when `--cfg`) |
+| `alpha` | 0.5 | 0.5 | Attention amplification (Section 5.1: 0.5 for linear projector) |
+| `gamma` | 1.1 | 1.1 | CFG guidance scale |
+| `use_cfg` | True | True | Enable CFG (always enabled in official) |
 | `start_layer` | 2 | 2 | Start layer for modification |
 | `end_layer` | 32 | 32 | End layer for modification |
 
