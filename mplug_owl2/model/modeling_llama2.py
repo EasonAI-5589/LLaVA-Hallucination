@@ -383,12 +383,17 @@ def model_forward(
     next_cache = next_decoder_cache if use_cache else None
     if not return_dict:
         return tuple(v for v in [hidden_states, next_cache, all_hidden_states, all_self_attns] if v is not None)
-    return BaseModelOutputWithPast(
+
+    base_output = BaseModelOutputWithPast(
         last_hidden_state=hidden_states,
         past_key_values=next_cache,
         hidden_states=all_hidden_states,
         attentions=all_self_attns,
-    ), final_logits
+    )
+    # Only return tuple when final_logits is computed (beta is set)
+    if final_logits is not None:
+        return base_output, final_logits
+    return base_output
 
 def causal_model_forward(
     self,
