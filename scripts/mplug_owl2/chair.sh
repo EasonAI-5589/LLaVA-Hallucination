@@ -30,10 +30,11 @@ ALPHA_TEXTUAL=0.9
 NUM_DEMOS=50
 VTI_DATA_DIR=""
 
-# DAMO parameters (Official ICLR 2025 hyperparameters - Table 6 LLaVA POPE)
+# DAMO parameters (Official ICLR 2025 hyperparameters - Table 6 mPLUG-Owl2 MME)
+# Note: CHAIR is open-ended generation like MME, so using MME settings
 DAMO_ALPHA=0.7        # Soft weight exponential decay
-DAMO_BETA1=0.20       # Weight for current hidden states
-DAMO_BETA2=0.40       # Weight for aggregated hidden states
+DAMO_BETA1=0.60       # Weight for current hidden states
+DAMO_BETA2=0.80       # Weight for aggregated hidden states
 DAMO_TAU=-0.30        # Cosine similarity threshold (can be negative!)
 DAMO_START_LAYER=1
 

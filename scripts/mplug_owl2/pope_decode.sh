@@ -30,10 +30,10 @@ VTI_DATA_DIR=""
 VTI_VISUAL_PATH=""
 VTI_TEXTUAL_PATH=""
 
-# DAMO parameters (Official ICLR 2025 hyperparameters - Table 6)
+# DAMO parameters (Official ICLR 2025 hyperparameters - Table 6 mPLUG-Owl2 POPE)
 DAMO_ALPHA=0.7
-DAMO_BETA1=0.20
-DAMO_BETA2=0.40
+DAMO_BETA1=0.40
+DAMO_BETA2=0.60
 DAMO_TAU=-0.30
 DAMO_START_LAYER=1
 
