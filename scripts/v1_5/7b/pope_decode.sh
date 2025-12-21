@@ -1,6 +1,6 @@
 #!/bin/bash
 # POPE evaluation with decoding strategies
-# Usage: bash pope_decode.sh --decode pai --dataset coco [--cfg] [--alpha 0.2] [--gamma 2.0]
+# Usage: bash pope_decode.sh --decode pai --dataset coco  # uses official alpha=0.5, gamma=1.1, cfg
 #        bash pope_decode.sh --decode vista --dataset coco --vsv [--vsv-lambda 0.1] [--sla]
 #        bash pope_decode.sh --decode vti --dataset coco [--alpha-visual 0.9] [--alpha-textual 0.9]
 
@@ -9,10 +9,10 @@ DECODE="greedy"
 DATASET="coco"
 TOKEN=576
 
-# PAI parameters
-ALPHA=0.2
-GAMMA=2.0
-USE_CFG=""
+# PAI parameters (Official ECCV 2024 Section 5.1)
+ALPHA=0.5
+GAMMA=1.1
+USE_CFG="--pai-use-cfg"
 
 # VISTA parameters
 USE_VSV=""
@@ -75,10 +75,10 @@ while [[ $# -gt 0 ]]; do
         -h|--help)
             echo "Usage: $0 --decode <greedy|pai|vista|vti|damo> --dataset <gqa|coco|aokvqa>"
             echo ""
-            echo "PAI options:"
-            echo "  --alpha       Attention amplification (default: 0.2)"
-            echo "  --cfg         Enable CFG"
-            echo "  --gamma       CFG guidance scale (default: 2.0)"
+            echo "PAI options (Official ECCV 2024 Section 5.1):"
+            echo "  --alpha       Attention amplification (default: 0.5)"
+            echo "  --cfg         Enable CFG (default: enabled)"
+            echo "  --gamma       CFG guidance scale (default: 1.1)"
             echo ""
             echo "VISTA options:"
             echo "  --vsv         Enable Visual Steering Vector"

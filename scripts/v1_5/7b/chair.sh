@@ -5,7 +5,7 @@
 #
 # Usage:
 #   CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/chair.sh --decode greedy
-#   CUDA_VISIBLE_DEVICES=0,1,2,3 bash scripts/v1_5/7b/chair.sh --decode pai --alpha 0.2
+#   CUDA_VISIBLE_DEVICES=0,1,2,3 bash scripts/v1_5/7b/chair.sh --decode pai  # uses official alpha=0.5, gamma=1.1, cfg
 #   bash scripts/v1_5/7b/chair.sh --decode vti --alpha-visual 0.9 --alpha-textual 0.9
 
 set -e
@@ -31,10 +31,10 @@ CONV_MODE="vicuna_v1"
 QUESTION="Please describe this image in detail."
 TOKEN=576
 
-# PAI parameters
-PAI_ALPHA=0.2
-PAI_CFG=""
-PAI_GAMMA=2.0
+# PAI parameters (Official ECCV 2024 Section 5.1)
+PAI_ALPHA=0.5
+PAI_CFG="--pai-use-cfg"
+PAI_GAMMA=1.1
 
 # VISTA parameters
 VISTA_VSV=""
@@ -115,10 +115,10 @@ while [[ $# -gt 0 ]]; do
             echo "  --subset-size N         Number of images (default: 500)"
             echo "  --seed N                Random seed (default: 1994)"
             echo ""
-            echo "PAI options:"
-            echo "  --alpha FLOAT           Attention amplification (default: 0.2)"
-            echo "  --cfg                   Enable CFG"
-            echo "  --gamma FLOAT           CFG guidance scale (default: 2.0)"
+            echo "PAI options (Official ECCV 2024 Section 5.1):"
+            echo "  --alpha FLOAT           Attention amplification (default: 0.5)"
+            echo "  --cfg                   Enable CFG (default: enabled)"
+            echo "  --gamma FLOAT           CFG guidance scale (default: 1.1)"
             echo ""
             echo "VISTA options:"
             echo "  --vsv                   Enable Visual Steering Vector"
