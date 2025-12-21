@@ -57,10 +57,11 @@ OPERA_THRESHOLD=15
 OPERA_NUM_ATTN_CANDIDATES=5
 OPERA_NUM_BEAMS=5
 
-# DAMO parameters (Official ICLR 2025 hyperparameters - Table 6 LLaVA POPE)
+# DAMO parameters (Official ICLR 2025 hyperparameters - Table 6 LLaVA MME)
+# CHAIR is open-ended generation like MME, so we use MME parameters
 DAMO_ALPHA=0.7        # Soft weight exponential decay
-DAMO_BETA1=0.20       # Weight for current hidden states
-DAMO_BETA2=0.40       # Weight for aggregated hidden states
+DAMO_BETA1=0.05       # Weight for current hidden states
+DAMO_BETA2=0.20       # Weight for aggregated hidden states
 DAMO_TAU=-0.30        # Cosine similarity threshold (can be negative!)
 DAMO_START_LAYER=1
 
@@ -136,10 +137,10 @@ while [[ $# -gt 0 ]]; do
             echo "  --opera-scale-factor FLOAT    Scale factor (default: 50)"
             echo "  --opera-threshold INT         Threshold (default: 15)"
             echo ""
-            echo "DAMO options (Official ICLR 2025 - Table 6 LLaVA POPE):"
+            echo "DAMO options (Official ICLR 2025 - Table 6 LLaVA MME):"
             echo "  --damo-alpha FLOAT           Soft weight exponential decay (default: 0.7)"
-            echo "  --damo-beta1 FLOAT           Weight for current hidden (default: 0.20)"
-            echo "  --damo-beta2 FLOAT           Weight for aggregated hidden (default: 0.40)"
+            echo "  --damo-beta1 FLOAT           Weight for current hidden (default: 0.05)"
+            echo "  --damo-beta2 FLOAT           Weight for aggregated hidden (default: 0.20)"
             echo "  --damo-tau FLOAT             Cosine similarity threshold (default: -0.30)"
             echo "  --damo-start-layer INT       Start layer for correction (default: 1)"
             exit 0

@@ -182,7 +182,7 @@ PAI options (Official ECCV 2024 Section 5.1):
 
 VISTA options:
   --vsv        Enable Visual Steering Vector
-  --vsv-lambda VSV strength (default: 0.1)
+  --vsv-lambda VSV strength (POPE: 0.01, CHAIR: 0.17)
   --sla        Enable Self-Logits Augmentation
   --sla-layers SLA layers (default: 25,30)
   --sla-alpha  SLA mix weight (default: 0.3)
@@ -619,6 +619,14 @@ CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/chair.sh \
   year={2023}
 }
 ```
+
+## Documentation
+
+For detailed implementation notes and hyperparameter verification for each method, see:
+
+- **[Hallucination Methods](docs/Hallucination_Methods.md)** - Complete documentation of PAI, VISTA, DAMO, VTI, OPERA with official hyperparameters and verification checklist
+
+---
 
 ## Acknowledgement
 

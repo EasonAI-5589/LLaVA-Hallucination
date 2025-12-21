@@ -85,10 +85,10 @@ while [[ $# -gt 0 ]]; do
             echo "  --alpha-visual     Visual direction strength (default: 0.9)"
             echo "  --alpha-textual    Textual direction strength (default: 0.9)"
             echo ""
-            echo "DAMO options (Official ICLR 2025 - Table 6 LLaVA POPE):"
+            echo "DAMO options (Official ICLR 2025 - Table 6 mPLUG-Owl2 POPE):"
             echo "  --damo-alpha            Soft weight exponential decay (default: 0.7)"
-            echo "  --damo-beta1            Weight for current hidden (default: 0.20)"
-            echo "  --damo-beta2            Weight for aggregated hidden (default: 0.40)"
+            echo "  --damo-beta1            Weight for current hidden (default: 0.40)"
+            echo "  --damo-beta2            Weight for aggregated hidden (default: 0.60)"
             echo "  --damo-tau              Cosine similarity threshold (default: -0.30)"
             echo "  --damo-start-layer      Start layer for correction (default: 1)"
             exit 0 ;;
