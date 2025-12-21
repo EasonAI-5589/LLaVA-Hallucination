@@ -167,19 +167,19 @@ mPLUG-Owl2 is also supported with the same hallucination mitigation methods.
 
 ```bash
 # Greedy baseline
-CUDA_VISIBLE_DEVICES=0,1,2,3 bash scripts/mplug_owl2/pope_decode.sh \
+CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/mplug_owl2/pope_decode.sh \
     --decode greedy --dataset gqa
 
 # PAI
-CUDA_VISIBLE_DEVICES=0,1,2,3 bash scripts/mplug_owl2/pope_decode.sh \
+CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/mplug_owl2/pope_decode.sh \
     --decode pai --dataset gqa --alpha 0.2
 
 # VISTA
-CUDA_VISIBLE_DEVICES=0,1,2,3 bash scripts/mplug_owl2/pope_decode.sh \
+CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/mplug_owl2/pope_decode.sh \
     --decode vista --dataset gqa --vsv --vsv-lambda 0.1
 
 # VTI
-CUDA_VISIBLE_DEVICES=0,1,2,3 bash scripts/mplug_owl2/pope_decode.sh \
+CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/mplug_owl2/pope_decode.sh \
     --decode vti --dataset coco --alpha-visual 0.9 --alpha-textual 0.9
 ```
 
@@ -187,16 +187,16 @@ CUDA_VISIBLE_DEVICES=0,1,2,3 bash scripts/mplug_owl2/pope_decode.sh \
 
 ```bash
 # Greedy baseline
-CUDA_VISIBLE_DEVICES=0,1,2,3 bash scripts/mplug_owl2/chair.sh --decode greedy
+CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/mplug_owl2/chair.sh --decode greedy
 
 # PAI
-CUDA_VISIBLE_DEVICES=0,1,2,3 bash scripts/mplug_owl2/chair.sh --decode pai --alpha 0.2
+CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/mplug_owl2/chair.sh --decode pai --alpha 0.2
 
 # VISTA
-CUDA_VISIBLE_DEVICES=0,1,2,3 bash scripts/mplug_owl2/chair.sh --decode vista --vsv --vsv-lambda 0.1
+CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/mplug_owl2/chair.sh --decode vista --vsv --vsv-lambda 0.1
 
 # VTI
-CUDA_VISIBLE_DEVICES=0,1,2,3 bash scripts/mplug_owl2/chair.sh --decode vti --alpha-visual 0.9 --alpha-textual 0.9
+CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/mplug_owl2/chair.sh --decode vti --alpha-visual 0.9 --alpha-textual 0.9
 ```
 
 ### Configuration
@@ -475,11 +475,11 @@ llava/decode/
 
 ```bash
 # POPE Evaluation with DAMO
-CUDA_VISIBLE_DEVICES=0,1,2,3 bash scripts/v1_5/7b/pope_decode.sh \
+CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/pope_decode.sh \
     --decode damo --dataset gqa
 
 # CHAIR Evaluation with DAMO
-CUDA_VISIBLE_DEVICES=0,1,2,3 bash scripts/v1_5/7b/chair.sh \
+CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/chair.sh \
     --decode damo --damo-momentum-weight 0.3 --damo-sla-alpha 0.3
 ```
 
