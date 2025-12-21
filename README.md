@@ -97,12 +97,12 @@ CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/pope_decode.sh \
     --gamma 1.1
 
 # ========== VISTA [ICML 2025] ==========
-# VISTA - VSV + SLA
+# VISTA - VSV + SLA (Official GitHub: vsv-lambda=0.01 for POPE)
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/pope_decode.sh \
     --decode vista \
     --dataset coco \
     --vsv \
-    --vsv-lambda 0.1 \
+    --vsv-lambda 0.01 \
     --sla \
     --sla-alpha 0.3
 
@@ -115,12 +115,14 @@ CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/pope_decode.sh \
     --alpha-textual 0.9
 
 # ========== DAMO [ICLR 2025] ==========
-# DAMO - Official hyperparameters: tau=0.7, alpha=0.89
+# DAMO - Official Table 6 LLaVA POPE: alpha=0.7, beta1=0.20, beta2=0.40, tau=-0.30
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/pope_decode.sh \
     --decode damo \
     --dataset coco \
-    --damo-tau 0.7 \
-    --damo-alpha 0.89
+    --damo-alpha 0.7 \
+    --damo-beta1 0.20 \
+    --damo-beta2 0.40 \
+    --damo-tau -0.30
 ```
 
 ### CHAIR Evaluation
@@ -139,10 +141,11 @@ CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/chair.sh \
     --gamma 1.1
 
 # ========== VISTA [ICML 2025] ==========
+# Official GitHub: vsv-lambda=0.17 for CHAIR
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/chair.sh \
     --decode vista \
     --vsv \
-    --vsv-lambda 0.1 \
+    --vsv-lambda 0.17 \
     --sla \
     --sla-alpha 0.3
 
@@ -153,10 +156,13 @@ CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/chair.sh \
     --alpha-textual 0.9
 
 # ========== DAMO [ICLR 2025] ==========
+# Official Table 6 LLaVA POPE: alpha=0.7, beta1=0.20, beta2=0.40, tau=-0.30
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/chair.sh \
     --decode damo \
-    --damo-tau 0.7 \
-    --damo-alpha 0.89
+    --damo-alpha 0.7 \
+    --damo-beta1 0.20 \
+    --damo-beta2 0.40 \
+    --damo-tau -0.30
 ```
 
 ### Script Options
@@ -190,11 +196,12 @@ VTI options:
   --alpha-textual    Textual direction strength (default: 0.9)
   --num-demos        Number of demos for direction computation (default: 50)
 
-DAMO options (Official ICLR 2025 hyperparameters):
-  --damo-tau              Cosine similarity threshold (default: 0.7)
-  --damo-alpha            Mixing weight for current hidden (default: 0.89)
+DAMO options (Official ICLR 2025 Table 6):
+  --damo-alpha            Soft weight exponential decay (default: 0.7)
+  --damo-beta1            Weight for current hidden states (LLaVA: 0.20, mPLUG: 0.40/0.60)
+  --damo-beta2            Weight for aggregated hidden states (LLaVA: 0.40, mPLUG: 0.60/0.80)
+  --damo-tau              Cosine similarity threshold (default: -0.30)
   --damo-start-layer      Start layer for correction (default: 1)
-  --damo-aggregation      Aggregation strategy (default: exponential_increase)
 ```
 
 ---
@@ -218,11 +225,12 @@ CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/mplug_owl2/pope_decode.sh \
     --dataset coco
 
 # ========== VISTA [ICML 2025] ==========
+# Official GitHub: vsv-lambda=0.01 for POPE
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/mplug_owl2/pope_decode.sh \
     --decode vista \
     --dataset coco \
     --vsv \
-    --vsv-lambda 0.1 \
+    --vsv-lambda 0.01 \
     --sla \
     --sla-alpha 0.3
 
@@ -234,11 +242,14 @@ CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/mplug_owl2/pope_decode.sh \
     --alpha-textual 0.9
 
 # ========== DAMO [ICLR 2025] ==========
+# Official Table 6 mPLUG-Owl2 POPE: alpha=0.7, beta1=0.40, beta2=0.60, tau=-0.30
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/mplug_owl2/pope_decode.sh \
     --decode damo \
     --dataset coco \
-    --damo-tau 0.7 \
-    --damo-alpha 0.89
+    --damo-alpha 0.7 \
+    --damo-beta1 0.40 \
+    --damo-beta2 0.60 \
+    --damo-tau -0.30
 ```
 
 ### CHAIR Evaluation
@@ -254,10 +265,11 @@ CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/mplug_owl2/chair.sh \
     --decode pai
 
 # ========== VISTA [ICML 2025] ==========
+# Official GitHub: vsv-lambda=0.17 for CHAIR
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/mplug_owl2/chair.sh \
     --decode vista \
     --vsv \
-    --vsv-lambda 0.1 \
+    --vsv-lambda 0.17 \
     --sla \
     --sla-alpha 0.3
 
@@ -268,10 +280,13 @@ CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/mplug_owl2/chair.sh \
     --alpha-textual 0.9
 
 # ========== DAMO [ICLR 2025] ==========
+# Official Table 6 mPLUG-Owl2 MME: alpha=0.7, beta1=0.60, beta2=0.80, tau=-0.30
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/mplug_owl2/chair.sh \
     --decode damo \
-    --damo-tau 0.7 \
-    --damo-alpha 0.89
+    --damo-alpha 0.7 \
+    --damo-beta1 0.60 \
+    --damo-beta2 0.80 \
+    --damo-tau -0.30
 ```
 
 ### Configuration
@@ -521,19 +536,19 @@ aggregated = soft_weight_aggregator(previous_hidden_states)  # exponential_incre
 similarity = cosine_similarity(aggregated, current_hidden_states)
 
 # Apply correction if below threshold
-if similarity < tau:  # tau=0.7
-    current_hidden_states = alpha * current_hidden_states + (1 - alpha) * aggregated
-    # alpha=0.89: mostly keep current, but mix in aggregated to correct drift
+if similarity < tau:  # tau=-0.30
+    current_hidden_states = beta1 * current_hidden_states + beta2 * aggregated
 ```
 
-### Parameters (Official Hyperparameters)
+### Parameters (Official ICLR 2025 Table 6)
 
-| Parameter | Default | Official | Description |
-|-----------|---------|----------|-------------|
-| `tau` | 0.7 | 0.7 | Cosine similarity threshold for correction |
-| `alpha` | 0.89 | 0.89 | Mixing weight (higher = more current, less correction) |
-| `start_layer` | 1 | 1 | Layer to start applying DAMO |
-| `aggregation_strategy` | exponential_increase | exponential_increase | Weight strategy for aggregation |
+| Parameter | LLaVA POPE | mPLUG-Owl2 POPE | mPLUG-Owl2 MME | Description |
+|-----------|------------|-----------------|----------------|-------------|
+| `alpha` | 0.7 | 0.7 | 0.7 | Soft weight exponential decay |
+| `beta1` | 0.20 | 0.40 | 0.60 | Weight for current hidden states |
+| `beta2` | 0.40 | 0.60 | 0.80 | Weight for aggregated hidden states |
+| `tau` | -0.30 | -0.30 | -0.30 | Cosine similarity threshold |
+| `start_layer` | 1 | 1 | 1 | Layer to start applying DAMO |
 
 ### Files
 
@@ -548,13 +563,13 @@ llava/decode/
 ### Usage
 
 ```bash
-# POPE Evaluation with DAMO (official hyperparameters)
+# POPE Evaluation with DAMO (LLaVA - Official Table 6)
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/pope_decode.sh \
-    --decode damo --dataset coco --damo-tau 0.7 --damo-alpha 0.89
+    --decode damo --dataset coco
 
-# CHAIR Evaluation with DAMO
+# CHAIR Evaluation with DAMO (LLaVA - Official Table 6)
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/chair.sh \
-    --decode damo --damo-tau 0.7 --damo-alpha 0.89
+    --decode damo
 ```
 
 ---
