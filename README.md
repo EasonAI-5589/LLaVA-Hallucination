@@ -29,17 +29,17 @@ Hallucination mitigation methods for Large Vision-Language Models (LVLMs), based
 |---------|----------|----------|--------|------|---------|------|-----|------|
 |  |  |  | Acc | F1 | Acc | F1 | Acc | F1 |
 | **Random** | Regular | Greedy | 88.5 | 87.3 | 91.0 | 90.7 | 89.3 | 89.0 |
-|  | Attention | PAI (ECCV24) | 88.3 | 87.0 | 90.9 | 90.5 | 89.3 | 88.8 |
+|  | Attention | PAI (ECCV24) | - | - | - | - | - | - |
 |  | Contrastive | VCD (CVPR24) | 85.9 | 84.4 | 86.6 | 86.1 | 86.5 | 86.1 |
 |  | Layer-Wise | DAMO (ICLR25) | 86.4 | 84.6 | 89.0 | 88.2 | 86.4 | 85.2 |
 |  | Latent | VISTA (ICML25) | 87.7 | 86.2 | 91.1 | 90.7 | 89.0 | 88.4 |
 | **Popular** | Regular | Greedy | 87.2 | 86.1 | 87.6 | 87.6 | 84.5 | 84.7 |
-|  | Attention | PAI (ECCV24) | 87.0 | 85.8 | 88.4 | 88.2 | 85.4 | 85.4 |
+|  | Attention | PAI (ECCV24) | - | - | - | - | - | - |
 |  | Contrastive | VCD (CVPR24) | 84.6 | 83.3 | 81.4 | 81.6 | 79.5 | 80.2 |
 |  | Layer-Wise | DAMO (ICLR25) | 85.4 | 83.7 | 87.2 | 86.5 | 84.1 | 83.1 |
 |  | Latent | VISTA (ICML25) | 86.4 | 85.1 | 88.3 | 88.1 | 84.7 | 84.6 |
 | **Adversarial** | Regular | Greedy | 85.1 | 84.2 | 80.4 | 81.8 | 81.5 | 82.3 |
-|  | Attention | PAI (ECCV24) | 85.0 | 84.0 | 81.4 | 82.4 | 82.0 | 82.5 |
+|  | Attention | PAI (ECCV24) | - | - | - | - | - | - |
 |  | Contrastive | VCD (CVPR24) | 81.2 | 80.1 | 76.6 | 78.0 | 76.5 | 77.9 |
 |  | Layer-Wise | DAMO (ICLR25) | 83.9 | 82.3 | 82.0 | 82.1 | 81.3 | 80.7 |
 |  | Latent | VISTA (ICML25) | 84.8 | 83.5 | 81.7 | 82.6 | 81.7 | 82.1 |
@@ -63,7 +63,7 @@ Hallucination mitigation methods for Large Vision-Language Models (LVLMs), based
 | Model | Method | CHAIR_s ↓ | CHAIR_i ↓ | Recall ↑ | Avg. Len |
 |-------|--------|-----------|-----------|----------|----------|
 | LLaVA-1.5-7B | Greedy | 49.8 | 14.8 | 80.6 | 101.2 |
-|  | PAI (ECCV24) | 50.6 | 13.9 | 80.4 | 101.3 |
+|  | PAI (ECCV24) | - | - | - | - |
 |  | VISTA (ICML25) | 45.0 | 13.4 | 79.9 | 87.8 |
 |  | VTI (ICLR25) | 19.2 | 6.6 | 61.9 | 47.5 |
 
@@ -88,11 +88,11 @@ CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/pope_decode.sh \
     --dataset coco
 
 # ========== PAI [ECCV 2024] ==========
-# PAI - Attention + CFG (Official: alpha=0.2, gamma=1.1)
+# PAI - Attention + CFG (Official Section 5.1: alpha=0.5, gamma=1.1 for LLaVA)
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/pope_decode.sh \
     --decode pai \
     --dataset coco \
-    --alpha 0.2 \
+    --alpha 0.5 \
     --cfg \
     --gamma 1.1
 
@@ -131,10 +131,10 @@ CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/chair.sh \
     --decode greedy
 
 # ========== PAI [ECCV 2024] ==========
-# Official: alpha=0.2, gamma=1.1
+# Official Section 5.1: alpha=0.5, gamma=1.1 for LLaVA
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/chair.sh \
     --decode pai \
-    --alpha 0.2 \
+    --alpha 0.5 \
     --cfg \
     --gamma 1.1
 

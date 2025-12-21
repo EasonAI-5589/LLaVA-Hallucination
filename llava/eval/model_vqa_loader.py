@@ -347,15 +347,17 @@ if __name__ == "__main__":
     parser.add_argument("--decode", type=str, default="greedy",
                         choices=["greedy", "sampling", "beam", "pai", "vista", "vti", "opera", "damo"],
                         help="Decoding strategy: greedy, sampling, beam, pai, vista, vti, opera, or damo")
-    # PAI-specific arguments (only used when --decode pai)
+    # PAI-specific arguments (Official ECCV 2024 paper Section 5.1)
     parser.add_argument("--pai-use-attn", action="store_true", default=True,
                         help="PAI: Enable attention intervention")
-    parser.add_argument("--pai-alpha", type=float, default=0.2,
-                        help="PAI: Attention amplification coefficient")
-    parser.add_argument("--pai-use-cfg", action="store_true", default=False,
-                        help="PAI: Enable CFG logits refinement (doubles inference time)")
-    parser.add_argument("--pai-gamma", type=float, default=2.0,
-                        help="PAI: CFG guidance scale (gamma, official default=2.0)")
+    parser.add_argument("--pai-alpha", type=float, default=0.5,
+                        help="PAI: Attention amplification (official: 0.5 for LLaVA)")
+    parser.add_argument("--pai-use-cfg", action="store_true", default=True,
+                        help="PAI: Enable CFG logits refinement (official: enabled)")
+    parser.add_argument("--pai-no-cfg", action="store_false", dest="pai_use_cfg",
+                        help="PAI: Disable CFG")
+    parser.add_argument("--pai-gamma", type=float, default=1.1,
+                        help="PAI: CFG guidance scale (official: 1.1)")
     parser.add_argument("--pai-start-layer", type=int, default=2,
                         help="PAI: Starting layer for modification")
     parser.add_argument("--pai-end-layer", type=int, default=32,

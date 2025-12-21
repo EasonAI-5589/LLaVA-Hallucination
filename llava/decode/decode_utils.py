@@ -21,24 +21,26 @@ class PAIConfig:
     """
     Configuration for PAI (Paying More Attention to Image) decoding method.
 
+    Official hyperparameters from ECCV 2024 paper (Section 5.1):
+        - LLaVA (linear projector, 576 tokens): alpha=0.5, gamma=1.1
+        - Shikra (linear projector): alpha=0.6, gamma=1.1
+        - Minigpt4 (resampler, 32 tokens): alpha=0.2, gamma=1.1
+
     Note: use_attn and use_cfg are mutually exclusive in the attention modification.
     When use_cfg=True, attention modification is disabled during CFG forward pass.
 
     Attributes:
         use_attn: Whether to enable attention intervention (default: True)
-        alpha: Attention amplification coefficient (default: 0.2)
-                Higher values = stronger image attention enhancement
-        use_cfg: Whether to enable CFG logits refinement (default: False)
-                 Note: CFG doubles inference time
-        gamma: CFG guidance scale (default: 1.1)
-               Values > 1 enhance conditional logits, recommended: 1.1-2.0
+        alpha: Attention amplification coefficient (default: 0.5 for LLaVA)
+        use_cfg: Whether to enable CFG logits refinement (default: True)
+        gamma: CFG guidance scale (default: 1.1, official)
         start_layer: Starting layer for modification (default: 2)
         end_layer: Ending layer for modification (default: 32)
     """
     use_attn: bool = True
-    alpha: float = 0.2
-    use_cfg: bool = False  # Changed default to False - CFG is optional
-    gamma: float = 2.0  # Official PAI default
+    alpha: float = 0.5   # Official: 0.5 for LLaVA (Section 5.1)
+    use_cfg: bool = True  # Official: CFG enabled
+    gamma: float = 1.1   # Official: 1.1 (Section 5.1)
     start_layer: int = 2
     end_layer: int = 32
 

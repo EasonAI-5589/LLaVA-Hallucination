@@ -30,13 +30,14 @@ from transformers.models.llama.modeling_llama import apply_rotary_pos_emb
 class PAIConfig:
     """Configuration for PAI decoding.
 
-    Official paper recommends:
-        use_attn=True, alpha=0.2, use_cfg=True, gamma=1.1
+    Official ECCV 2024 paper (Section 5.1):
+        - mPLUG-Owl2 (linear projector, 65 tokens): alpha=0.5, gamma=1.1
+        - Similar to LLaVA which uses linear projector
     """
     use_attn: bool = True
-    alpha: float = 0.2
-    use_cfg: bool = True   # Changed default to True (official)
-    gamma: float = 1.1     # Changed to official default
+    alpha: float = 0.5     # Official: 0.5 for linear projector models
+    use_cfg: bool = True   # Official: CFG enabled
+    gamma: float = 1.1     # Official: 1.1 (Section 5.1)
     start_layer: int = 2
     end_layer: int = 32
 

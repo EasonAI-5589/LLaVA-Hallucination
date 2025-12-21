@@ -299,11 +299,12 @@ if __name__ == "__main__":
                         choices=["greedy", "pai", "vista", "vti", "damo"],
                         help="Decoding strategy")
 
-    # PAI arguments (Official: --use-attn --alpha 0.2 --use-cfg --gamma 1.1)
+    # PAI arguments (Official ECCV 2024 paper Section 5.1)
     parser.add_argument("--pai-use-attn", action="store_true", default=True)
-    parser.add_argument("--pai-alpha", type=float, default=0.2)
+    parser.add_argument("--pai-alpha", type=float, default=0.5,
+                        help="Attention amplification (official: 0.5 for linear projector)")
     parser.add_argument("--pai-use-cfg", action="store_true", default=True,
-                        help="Enable CFG (official default)")
+                        help="Enable CFG (official: enabled)")
     parser.add_argument("--pai-no-cfg", action="store_false", dest="pai_use_cfg",
                         help="Disable CFG")
     parser.add_argument("--pai-gamma", type=float, default=1.1,
