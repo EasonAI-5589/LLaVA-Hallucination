@@ -5,6 +5,24 @@ Hallucination mitigation methods benchmark for Vision-Language Models (LLaVA-1.5
 
 ## Completed Experiments
 
+### LLaVA-1.5-7B POPE
+| Method | COCO | GQA | A-OKVQA | Status |
+|--------|------|-----|---------|--------|
+| Greedy | Done | Done | Done | Baseline |
+| PAI (ECCV24) | Done | Done | Done | alpha=0.5, gamma=1.1, cfg |
+| VISTA (ICML25) | Done | Done | Done | **COCO improved, others mixed** |
+| VCD (CVPR24) | Pending | Pending | Pending | alpha=1.0, beta=0.1, noise_step=999 |
+| DAMO (ICLR25) | Pending | Pending | Pending | beta1=0.20, beta2=0.40, tau=-0.30 |
+
+### LLaVA-1.5-7B CHAIR
+| Method | Status | Hyperparameters |
+|--------|--------|-----------------|
+| Greedy | Done | Baseline |
+| PAI | Done | alpha=0.5, gamma=1.1, cfg |
+| VISTA | Pending | vsv-lambda=0.17, sla-alpha=0.3 |
+| VCD | Pending | alpha=1.0, beta=0.1, noise_step=500 |
+| DAMO | Pending | beta1=0.05, beta2=0.20, tau=-0.30 |
+
 ### mPLUG-Owl2 POPE
 | Method | COCO | GQA | A-OKVQA | Status |
 |--------|------|-----|---------|--------|
@@ -22,11 +40,27 @@ Hallucination mitigation methods benchmark for Vision-Language Models (LLaVA-1.5
 
 ## Key Findings
 
-1. **VISTA on mPLUG-Owl2**: No improvement with LLaVA hyperparameters. Official VISTA only supports LLaVA, InstructBLIP, Shikra, MiniGPT-4. Skip for mPLUG-Owl2.
+### LLaVA VISTA Results (ICML 2025)
+| Dataset | Split | Greedy F1 | VISTA F1 | Delta |
+|---------|-------|-----------|----------|-------|
+| **COCO** | Random | 87.3 | 87.8 | **+0.5** |
+| | Popular | 86.1 | 86.5 | **+0.4** |
+| | Adversarial | 84.2 | 84.5 | **+0.3** |
+| **A-OKVQA** | Random | 90.7 | 91.3 | **+0.6** |
+| | Popular | 87.6 | 87.1 | -0.5 |
+| | Adversarial | 81.8 | 81.2 | -0.6 |
+| **GQA** | Random | 89.0 | 89.8 | **+0.8** |
+| | Popular | 84.7 | 84.1 | -0.6 |
+| | Adversarial | 82.3 | 81.9 | -0.4 |
+
+**Conclusion**: VISTA improves on COCO (official tuned dataset), but shows mixed results on A-OKVQA/GQA. Random split improves but Popular/Adversarial decrease slightly.
+
+### Other Findings
+1. **VISTA on mPLUG-Owl2**: No improvement. Official VISTA only supports LLaVA, InstructBLIP, Shikra, MiniGPT-4.
 
 2. **PAI on mPLUG-Owl2**: Slight improvement on COCO, minimal on other datasets.
 
-3. **DAMO on both models**: **No improvement at all** - results identical to Greedy baseline on both LLaVA and mPLUG-Owl2. Likely issue: cosine similarity threshold (tau=-0.30) never triggers correction. Needs further investigation - skip for now.
+3. **SLA Bug Fix**: Original implementation set flags but forward() never used them. Fixed by adding SLA logic to forward function in both `llava_llama.py` and `modeling_mplug_owl2.py`.
 
 ## Official Hyperparameters Reference
 
@@ -45,28 +79,48 @@ Hallucination mitigation methods benchmark for Vision-Language Models (LLaVA-1.5
 ### VISTA (ICML 2025)
 - POPE: vsv-lambda=0.01, sla-alpha=0.3, sla-layers=25,30
 - CHAIR: vsv-lambda=0.17, sla-alpha=0.3, sla-layers=25,30
+- **Official only tested on COCO POPE**
+
+### VCD (CVPR 2024 Section 4.1)
+- POPE: alpha=1.0, beta=0.1, noise_step=999
+- CHAIR: alpha=1.0, beta=0.1, noise_step=500
 
 ## Next Steps
 
-1. Run mPLUG-Owl2 POPE DAMO (coco, gqa, aokvqa)
-2. Run mPLUG-Owl2 CHAIR (PAI, DAMO)
-3. Run LLaVA-1.5-7B experiments (PAI, VISTA, DAMO)
-
-## Commands for Next Session
-
+### Priority 1: LLaVA POPE (VCD, DAMO)
 ```bash
-# mPLUG POPE DAMO
+# VCD
+CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/pope_decode.sh --decode vcd --dataset coco
+CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/pope_decode.sh --decode vcd --dataset gqa
+CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/pope_decode.sh --decode vcd --dataset aokvqa
+
+# DAMO
+CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/pope_decode.sh --decode damo --dataset coco
+CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/pope_decode.sh --decode damo --dataset gqa
+CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/pope_decode.sh --decode damo --dataset aokvqa
+```
+
+### Priority 2: mPLUG-Owl2 POPE DAMO
+```bash
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/mplug_owl2/pope_decode.sh --decode damo --dataset coco
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/mplug_owl2/pope_decode.sh --decode damo --dataset gqa
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/mplug_owl2/pope_decode.sh --decode damo --dataset aokvqa
+```
+
+### Priority 3: CHAIR Experiments
+```bash
+# LLaVA CHAIR
+CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/chair.sh --decode vista --vsv --vsv-lambda 0.17 --sla --sla-alpha 0.3
+CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/chair.sh --decode vcd --vcd-noise-step 500
+CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/chair.sh --decode damo
 
 # mPLUG CHAIR
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/mplug_owl2/chair.sh --decode pai
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/mplug_owl2/chair.sh --decode damo
 ```
 
-## Bug Fixes Made This Session
+## Bug Fixes Made
 
-1. **mPLUG VISTA obtain_vsv error**: Fixed hidden states format in `mplug_owl2/decode/vista.py`
-2. **model_chair.py import**: Changed from `llava.decode` to `mplug_owl2.decode`
-3. **VISTA config print**: Added SLA status to debug output
+1. **SLA not working**: Added SLA logic to forward() in `llava_llama.py` and `modeling_mplug_owl2.py`
+2. **mPLUG VISTA obtain_vsv error**: Fixed hidden states format in `mplug_owl2/decode/vista.py`
+3. **model_chair.py import**: Changed from `llava.decode` to `mplug_owl2.decode`
