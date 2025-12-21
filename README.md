@@ -49,9 +49,9 @@ Hallucination mitigation methods for Large Vision-Language Models (LVLMs), based
 | Setting | Paradigm | Decoding | MSCOCO |  | A-OKVQA |  | GQA |  |
 |---------|----------|----------|--------|------|---------|------|-----|------|
 |  |  |  | Acc | F1 | Acc | F1 | Acc | F1 |
-| **Random** | Regular | Greedy | 88.2 | 87.4 | - | - | 86.9 | 86.1 |
-| **Popular** | Regular | Greedy | 86.2 | 85.5 | - | - | 80.0 | 80.2 |
-| **Adversarial** | Regular | Greedy | 84.0 | 83.6 | - | - | 78.5 | 79.0 |
+| **Random** | Regular | Greedy | 88.2 | 87.4 | 88.5 | 88.4 | 86.9 | 86.1 |
+| **Popular** | Regular | Greedy | 86.2 | 85.5 | 84.6 | 85.0 | 80.0 | 80.2 |
+| **Adversarial** | Regular | Greedy | 84.0 | 83.6 | 77.6 | 79.7 | 78.5 | 79.0 |
 
 ## CHAIR Benchmark Results
 
