@@ -26,6 +26,8 @@ Hallucination mitigation methods benchmark for Vision-Language Models (LLaVA-1.5
 
 2. **PAI on mPLUG-Owl2**: Slight improvement on COCO, minimal on other datasets.
 
+3. **DAMO on both models**: **No improvement at all** - results identical to Greedy baseline on both LLaVA and mPLUG-Owl2. Likely issue: cosine similarity threshold (tau=-0.30) never triggers correction. Needs further investigation - skip for now.
+
 ## Official Hyperparameters Reference
 
 ### DAMO (ICLR 2025 Table 6)
