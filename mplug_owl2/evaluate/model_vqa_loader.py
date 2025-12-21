@@ -6,6 +6,7 @@ Supports:
 - PAI (Paying More Attention to Image)
 - VISTA (Visual Information Steering)
 - VTI (Visual and Textual Intervention)
+- VCD (Visual Contrastive Decoding)
 """
 import argparse
 import torch
@@ -27,10 +28,11 @@ from mplug_owl2.mm_utils import (
     KeywordsStoppingCriteria
 )
 
-# Import decode methods - PAI, DAMO, VISTA from mplug_owl2, VTI from llava
+# Import decode methods - PAI, DAMO, VISTA, VCD from mplug_owl2, VTI from llava
 from mplug_owl2.decode import PAIConfig, apply_pai_decode
 from mplug_owl2.decode import DAMOConfig, apply_damo_decode
 from mplug_owl2.decode import VISTAConfig, obtain_vsv, add_vsv_layers, remove_vsv_layers, add_logits_flag, remove_logits_flag
+from mplug_owl2.decode import VCDConfig, prepare_vcd_inputs, vcd_generate
 from llava.decode import VTIConfig, compute_vti_directions, apply_vti_decode
 
 
@@ -156,6 +158,18 @@ def eval_model(args):
         print(f"[DAMO] Config: alpha={damo_config.alpha}, beta1={damo_config.beta1}, "
               f"beta2={damo_config.beta2}, tau={damo_config.tau}, start_layer={damo_config.start_layer}")
 
+    # VCD configuration (Official CVPR 2024 Section 4.1)
+    vcd_config = None
+    if args.decode == 'vcd':
+        vcd_config = VCDConfig(
+            cd_alpha=args.vcd_alpha,
+            cd_beta=args.vcd_beta,
+            noise_step=args.vcd_noise_step,
+            gamma=args.vcd_gamma,
+        )
+        print(f"[VCD] Config: alpha={vcd_config.cd_alpha}, beta={vcd_config.cd_beta}, "
+              f"noise_step={vcd_config.noise_step}, gamma={vcd_config.gamma}")
+
     # Inference loop
     for sample in tqdm(questions):
         idx = sample.get("question_id", 0)
@@ -226,25 +240,45 @@ def eval_model(args):
             damo_cleanup = apply_damo_decode(model, damo_config)
 
         with torch.inference_mode():
-            generate_kwargs = {
-                'do_sample': True if args.temperature > 0 else False,
-                'temperature': args.temperature if args.temperature > 0 else None,
-                'top_p': args.top_p,
-                'num_beams': args.num_beams,
-                'max_new_tokens': args.max_new_tokens,
-                'use_cache': True,
-                'stopping_criteria': [stopping_criteria],
-                'pad_token_id': pad_token_id,
-            }
-            if logits_processor is not None:
-                generate_kwargs['logits_processor'] = logits_processor
+            # VCD uses custom generation loop
+            if vcd_config is not None:
+                # Prepare distorted image
+                images_cd = prepare_vcd_inputs(image_tensor, vcd_config)
 
-            output_ids = model.generate(
-                input_ids=input_ids,
-                attention_mask=attention_mask,
-                images=image_tensor,
-                **generate_kwargs
-            )
+                output_ids = vcd_generate(
+                    model,
+                    input_ids=input_ids,
+                    images=image_tensor,
+                    images_cd=images_cd,
+                    vcd_config=vcd_config,
+                    attention_mask=attention_mask,
+                    max_new_tokens=args.max_new_tokens,
+                    temperature=args.temperature if args.temperature > 0 else 1.0,
+                    top_p=args.top_p,
+                    do_sample=True if args.temperature > 0 else False,
+                    stopping_criteria=[stopping_criteria],
+                    pad_token_id=pad_token_id,
+                )
+            else:
+                generate_kwargs = {
+                    'do_sample': True if args.temperature > 0 else False,
+                    'temperature': args.temperature if args.temperature > 0 else None,
+                    'top_p': args.top_p,
+                    'num_beams': args.num_beams,
+                    'max_new_tokens': args.max_new_tokens,
+                    'use_cache': True,
+                    'stopping_criteria': [stopping_criteria],
+                    'pad_token_id': pad_token_id,
+                }
+                if logits_processor is not None:
+                    generate_kwargs['logits_processor'] = logits_processor
+
+                output_ids = model.generate(
+                    input_ids=input_ids,
+                    attention_mask=attention_mask,
+                    images=image_tensor,
+                    **generate_kwargs
+                )
 
         # Cleanup VISTA
         if vista_cleanup:
@@ -296,7 +330,7 @@ if __name__ == "__main__":
 
     # Decoding strategy
     parser.add_argument("--decode", type=str, default="greedy",
-                        choices=["greedy", "pai", "vista", "vti", "damo"],
+                        choices=["greedy", "pai", "vista", "vti", "damo", "vcd"],
                         help="Decoding strategy")
 
     # PAI arguments (Official ECCV 2024 paper Section 5.1)
@@ -346,6 +380,16 @@ if __name__ == "__main__":
                         help="Cosine similarity threshold (default: -0.30)")
     parser.add_argument("--damo-start-layer", type=int, default=1,
                         help="Start layer for DAMO correction (default: 1)")
+
+    # VCD arguments (Official CVPR 2024 Highlight Section 4.1)
+    parser.add_argument("--vcd-alpha", type=float, default=1.0,
+                        help="Contrastive decoding weight α (default: 1.0)")
+    parser.add_argument("--vcd-beta", type=float, default=0.1,
+                        help="Adaptive plausibility threshold β (default: 0.1)")
+    parser.add_argument("--vcd-noise-step", type=int, default=999,
+                        help="Diffusion noise steps (POPE: 999, CHAIR: 500)")
+    parser.add_argument("--vcd-gamma", type=float, default=0.1,
+                        help="Noise level per step γ (default: 0.1)")
 
     args = parser.parse_args()
 

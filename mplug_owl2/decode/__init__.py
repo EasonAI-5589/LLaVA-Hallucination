@@ -15,6 +15,10 @@ from .vista import (
     remove_logits_flag,
     get_sla_logits,
 )
+from .vcd import VCDConfig, prepare_vcd_inputs, vcd_generate, apply_vcd_decode
+
+# VTI uses llava implementation
+from llava.decode import VTIConfig, compute_vti_directions, apply_vti_decode
 
 __all__ = [
     'PAIConfig',
@@ -28,4 +32,13 @@ __all__ = [
     'add_logits_flag',
     'remove_logits_flag',
     'get_sla_logits',
+    # VCD
+    'VCDConfig',
+    'prepare_vcd_inputs',
+    'vcd_generate',
+    'apply_vcd_decode',
+    # VTI (from llava)
+    'VTIConfig',
+    'compute_vti_directions',
+    'apply_vti_decode',
 ]

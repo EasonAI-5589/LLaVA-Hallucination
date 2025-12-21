@@ -2,7 +2,7 @@
 mPLUG-Owl2 CHAIR Evaluation - Caption Generation Script
 
 Generates image captions for COCO images to be evaluated with CHAIR metrics.
-Supports decoding methods: greedy, PAI, VISTA, VTI.
+Supports decoding methods: greedy, PAI, VISTA, VTI, VCD.
 
 Usage:
     python -m mplug_owl2.evaluate.model_chair \
@@ -37,6 +37,7 @@ from mplug_owl2.decode import PAIConfig, apply_pai_decode
 from mplug_owl2.decode import VISTAConfig, obtain_vsv, add_vsv_layers, remove_vsv_layers, add_logits_flag, remove_logits_flag
 from mplug_owl2.decode import VTIConfig, compute_vti_directions, apply_vti_decode
 from mplug_owl2.decode import DAMOConfig, apply_damo_decode
+from mplug_owl2.decode import VCDConfig, prepare_vcd_inputs, vcd_generate
 
 
 def extract_image_id(image_file):
@@ -155,6 +156,18 @@ def eval_model(args):
         )
         print(f"[DAMO] Config: momentum={damo_config.use_momentum}, sla={damo_config.use_sla}")
 
+    # VCD configuration (CVPR 2024 Highlight)
+    vcd_config = None
+    if args.decode == 'vcd':
+        vcd_config = VCDConfig(
+            cd_alpha=args.vcd_alpha,
+            cd_beta=args.vcd_beta,
+            noise_step=args.vcd_noise_step,
+            gamma=args.vcd_gamma,
+        )
+        print(f"[VCD] Config: alpha={vcd_config.cd_alpha}, beta={vcd_config.cd_beta}, "
+              f"noise_step={vcd_config.noise_step}, gamma={vcd_config.gamma}")
+
     # Generate captions
     for image_file in tqdm(image_files, desc="Generating captions"):
         image_id = extract_image_id(image_file)
@@ -219,25 +232,43 @@ def eval_model(args):
             damo_cleanup = apply_damo_decode(model, damo_config)
 
         with torch.inference_mode():
-            generate_kwargs = {
-                'do_sample': True if args.temperature > 0 else False,
-                'temperature': args.temperature if args.temperature > 0 else None,
-                'top_p': args.top_p,
-                'num_beams': args.num_beams,
-                'max_new_tokens': args.max_new_tokens,
-                'use_cache': True,
-                'stopping_criteria': [stopping_criteria],
-                'pad_token_id': pad_token_id,
-            }
-            if logits_processor is not None:
-                generate_kwargs['logits_processor'] = logits_processor
+            # VCD uses custom generation loop
+            if vcd_config is not None:
+                images_cd = prepare_vcd_inputs(image_tensor, vcd_config)
+                output_ids = vcd_generate(
+                    model,
+                    input_ids=input_ids,
+                    images=image_tensor,
+                    images_cd=images_cd,
+                    vcd_config=vcd_config,
+                    attention_mask=attention_mask,
+                    max_new_tokens=args.max_new_tokens,
+                    temperature=args.temperature if args.temperature > 0 else 1.0,
+                    top_p=args.top_p,
+                    do_sample=args.temperature > 0,
+                    stopping_criteria=[stopping_criteria],
+                    pad_token_id=pad_token_id,
+                )
+            else:
+                generate_kwargs = {
+                    'do_sample': True if args.temperature > 0 else False,
+                    'temperature': args.temperature if args.temperature > 0 else None,
+                    'top_p': args.top_p,
+                    'num_beams': args.num_beams,
+                    'max_new_tokens': args.max_new_tokens,
+                    'use_cache': True,
+                    'stopping_criteria': [stopping_criteria],
+                    'pad_token_id': pad_token_id,
+                }
+                if logits_processor is not None:
+                    generate_kwargs['logits_processor'] = logits_processor
 
-            output_ids = model.generate(
-                input_ids=input_ids,
-                attention_mask=attention_mask,
-                images=image_tensor,
-                **generate_kwargs
-            )
+                output_ids = model.generate(
+                    input_ids=input_ids,
+                    attention_mask=attention_mask,
+                    images=image_tensor,
+                    **generate_kwargs
+                )
 
         # Cleanup VISTA
         if vista_cleanup:
@@ -295,7 +326,7 @@ if __name__ == "__main__":
 
     # Decoding strategy
     parser.add_argument("--decode", type=str, default="greedy",
-                        choices=["greedy", "pai", "vista", "vti", "damo"])
+                        choices=["greedy", "pai", "vista", "vti", "damo", "vcd"])
 
     # PAI arguments
     parser.add_argument("--pai-use-attn", action="store_true", default=True)
@@ -330,6 +361,16 @@ if __name__ == "__main__":
     parser.add_argument("--no-damo-use-sla", action="store_false", dest="damo_use_sla")
     parser.add_argument("--damo-sla-layers", type=str, default="25,30")
     parser.add_argument("--damo-sla-alpha", type=float, default=0.3)
+
+    # VCD arguments (CVPR 2024 Highlight - Section 4.1 & Appendix A)
+    parser.add_argument("--vcd-alpha", type=float, default=1.0,
+                        help="VCD contrastive weight α (paper: 1.0)")
+    parser.add_argument("--vcd-beta", type=float, default=0.1,
+                        help="VCD adaptive plausibility threshold β (paper: 0.1)")
+    parser.add_argument("--vcd-noise-step", type=int, default=500,
+                        help="VCD diffusion noise steps (paper: 500 for CHAIR)")
+    parser.add_argument("--vcd-gamma", type=float, default=0.1,
+                        help="VCD noise level per step γ (paper: 0.1)")
 
     args = parser.parse_args()
     eval_model(args)
