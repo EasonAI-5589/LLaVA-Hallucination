@@ -5,6 +5,13 @@ Adapted for mPLUG-Owl2's MultiwayNetwork architecture.
 
 Reference: "Paying More Attention to Image: A Training-Free Method for
 Alleviating Hallucination in LVLMs" (ECCV 2024)
+
+Official hyperparameters:
+    --use-attn --alpha 0.2 --use-cfg --gamma 1.1
+
+Components:
+1. Attention Intervention: Amplify attention to image tokens
+2. CFG (Classifier-Free Guidance): Subtract text-only logits
 """
 
 import math
@@ -14,16 +21,22 @@ from typing import Optional, Tuple, List
 
 import torch
 import torch.nn as nn
+import torch.nn.functional as F
+from transformers import LogitsProcessor
 from transformers.models.llama.modeling_llama import apply_rotary_pos_emb
 
 
 @dataclass
 class PAIConfig:
-    """Configuration for PAI decoding."""
+    """Configuration for PAI decoding.
+
+    Official paper recommends:
+        use_attn=True, alpha=0.2, use_cfg=True, gamma=1.1
+    """
     use_attn: bool = True
     alpha: float = 0.2
-    use_cfg: bool = False
-    gamma: float = 2.0
+    use_cfg: bool = True   # Changed default to True (official)
+    gamma: float = 1.1     # Changed to official default
     start_layer: int = 2
     end_layer: int = 32
 
@@ -176,10 +189,77 @@ def mplug_owl2_restore(model, original_forwards, start_layer, end_layer):
                 delattr(model.model.layers[i].self_attn, attr)
 
 
-class PAILogitsProcessor:
+class CFGLogitsProcessor(LogitsProcessor):
+    """
+    Classifier-Free Guidance Logits Processor for PAI.
+
+    Computes: output = gamma * (cond_logits - uncond_logits) + uncond_logits
+
+    This helps reduce "text inertia" by subtracting the text-only predictions.
+    """
+
+    def __init__(
+        self,
+        gamma: float,
+        uncond_input_ids: torch.Tensor,
+        model,
+        start_layer: int = 2,
+        end_layer: int = 32,
+    ):
+        self.gamma = gamma
+        self.uncond_input_ids = uncond_input_ids
+        self.model = model
+        self.start_layer = start_layer
+        self.end_layer = end_layer
+        self.past_key_values = None
+
+    def __call__(self, input_ids: torch.Tensor, scores: torch.Tensor) -> torch.Tensor:
+        """Apply CFG to logits."""
+        scores = F.log_softmax(scores, dim=-1)
+
+        if self.gamma == 1.0:
+            return scores
+
+        # Set CFG mode to disable attention intervention for uncond forward
+        for i in range(self.start_layer, self.end_layer):
+            if hasattr(self.model.model.layers[i].self_attn, 'use_cfg'):
+                self.model.model.layers[i].self_attn.use_cfg = True
+
+        # Compute unconditional logits (text-only)
+        if self.past_key_values is None:
+            # First token: use full uncond input
+            uncond_out = self.model(self.uncond_input_ids, use_cache=True)
+            self.past_key_values = uncond_out.past_key_values
+        else:
+            # Subsequent tokens: use last token with cache
+            uncond_out = self.model(
+                input_ids[:, -1:],
+                use_cache=True,
+                past_key_values=self.past_key_values,
+            )
+            self.past_key_values = uncond_out.past_key_values
+
+        # Restore attention intervention mode
+        for i in range(self.start_layer, self.end_layer):
+            if hasattr(self.model.model.layers[i].self_attn, 'use_cfg'):
+                self.model.model.layers[i].self_attn.use_cfg = False
+
+        uncond_logits = F.log_softmax(uncond_out.logits[:, -1, :], dim=-1)
+
+        # CFG formula: gamma * (cond - uncond) + uncond
+        # With cutoff to prevent extreme values
+        cutoff = torch.log(torch.tensor(0.1, device=scores.device)) + scores.max(dim=-1, keepdim=True).values
+        out = self.gamma * (scores - uncond_logits) + uncond_logits
+        out = out.masked_fill(scores < cutoff, -float("inf"))
+
+        return out
+
+
+class PAILogitsProcessor(LogitsProcessor):
     """Logits processor that applies PAI attention modification during generation."""
 
-    def __init__(self, model, input_ids, visual_token_num, pai_config: PAIConfig):
+    def __init__(self, model, input_ids, visual_token_num, pai_config: PAIConfig,
+                 uncond_input_ids: Optional[torch.Tensor] = None):
         self.model = model
         self.pai_config = pai_config
         self.visual_token_num = visual_token_num
@@ -206,8 +286,21 @@ class PAILogitsProcessor:
             self.img_end_idx
         )
 
-    def __call__(self, input_ids, scores):
-        """LogitsProcessor interface - just return scores, modification is in attention."""
+        # CFG processor (if enabled)
+        self.cfg_processor = None
+        if pai_config.use_cfg and uncond_input_ids is not None:
+            self.cfg_processor = CFGLogitsProcessor(
+                gamma=pai_config.gamma,
+                uncond_input_ids=uncond_input_ids,
+                model=model,
+                start_layer=pai_config.start_layer,
+                end_layer=pai_config.end_layer,
+            )
+
+    def __call__(self, input_ids: torch.Tensor, scores: torch.Tensor) -> torch.Tensor:
+        """LogitsProcessor interface."""
+        if self.cfg_processor is not None:
+            return self.cfg_processor(input_ids, scores)
         return scores
 
     def cleanup(self):
@@ -220,20 +313,24 @@ class PAILogitsProcessor:
         )
 
 
-def apply_pai_decode(model, input_ids, visual_token_num, pai_config: PAIConfig):
+def apply_pai_decode(model, input_ids, visual_token_num, pai_config: PAIConfig,
+                     uncond_input_ids: Optional[torch.Tensor] = None):
     """
     Apply PAI decoding to mPLUG-Owl2.
 
     Args:
         model: The mPLUG-Owl2 model
-        input_ids: Input token IDs
+        input_ids: Input token IDs (with image)
         visual_token_num: Number of visual tokens (default 65 for mPLUG-Owl2)
         pai_config: PAI configuration
+        uncond_input_ids: Input token IDs without image (for CFG)
 
     Returns:
         LogitsProcessorList with PAI processor
     """
     from transformers import LogitsProcessorList
 
-    processor = PAILogitsProcessor(model, input_ids, visual_token_num, pai_config)
+    processor = PAILogitsProcessor(
+        model, input_ids, visual_token_num, pai_config, uncond_input_ids
+    )
     return LogitsProcessorList([processor])

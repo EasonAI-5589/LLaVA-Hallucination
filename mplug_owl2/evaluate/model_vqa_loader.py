@@ -94,7 +94,7 @@ def eval_model(args):
             start_layer=args.pai_start_layer,
             end_layer=args.pai_end_layer,
         )
-        print(f"[PAI] Config: alpha={pai_config.alpha}, cfg={pai_config.use_cfg}")
+        print(f"[PAI] Config: alpha={pai_config.alpha}, cfg={pai_config.use_cfg}, gamma={pai_config.gamma}")
 
     # VISTA configuration
     vista_config = None
@@ -178,8 +178,20 @@ def eval_model(args):
         # Apply PAI decoding if enabled
         logits_processor = None
         if pai_config is not None:
+            # Construct uncond_input_ids (without image token) for CFG
+            uncond_input_ids = None
+            if pai_config.use_cfg:
+                img_positions = (input_ids[0] == IMAGE_TOKEN_INDEX).nonzero(as_tuple=True)[0]
+                if len(img_positions) > 0:
+                    img_idx = img_positions[0].item()
+                    uncond_input_ids = torch.cat([
+                        input_ids[:, :img_idx],
+                        input_ids[:, img_idx + 1:]
+                    ], dim=1)
+
             logits_processor = apply_pai_decode(
-                model, input_ids, args.visual_token_num, pai_config
+                model, input_ids, args.visual_token_num, pai_config,
+                uncond_input_ids=uncond_input_ids
             )
 
         # Apply VISTA decoding if enabled
@@ -287,11 +299,15 @@ if __name__ == "__main__":
                         choices=["greedy", "pai", "vista", "vti", "damo"],
                         help="Decoding strategy")
 
-    # PAI arguments
+    # PAI arguments (Official: --use-attn --alpha 0.2 --use-cfg --gamma 1.1)
     parser.add_argument("--pai-use-attn", action="store_true", default=True)
     parser.add_argument("--pai-alpha", type=float, default=0.2)
-    parser.add_argument("--pai-use-cfg", action="store_true", default=False)
-    parser.add_argument("--pai-gamma", type=float, default=2.0)
+    parser.add_argument("--pai-use-cfg", action="store_true", default=True,
+                        help="Enable CFG (official default)")
+    parser.add_argument("--pai-no-cfg", action="store_false", dest="pai_use_cfg",
+                        help="Disable CFG")
+    parser.add_argument("--pai-gamma", type=float, default=1.1,
+                        help="CFG gamma (official: 1.1)")
     parser.add_argument("--pai-start-layer", type=int, default=2)
     parser.add_argument("--pai-end-layer", type=int, default=32)
 

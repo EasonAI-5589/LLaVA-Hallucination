@@ -50,11 +50,11 @@ Hallucination mitigation methods for Large Vision-Language Models (LVLMs), based
 |---------|----------|----------|--------|------|---------|------|-----|------|
 |  |  |  | Acc | F1 | Acc | F1 | Acc | F1 |
 | **Random** | Regular | Greedy | 88.2 | 87.4 | 88.5 | 88.4 | 86.9 | 86.1 |
-|  | Attention | PAI (ECCV24) | 88.4 | 87.6 | - | - | 86.9 | 86.1 |
+|  | Attention | PAI (ECCV24) | - | - | - | - | - | - |
 | **Popular** | Regular | Greedy | 86.2 | 85.5 | 84.6 | 85.0 | 80.0 | 80.2 |
-|  | Attention | PAI (ECCV24) | 86.3 | 85.7 | - | - | 79.6 | 79.9 |
+|  | Attention | PAI (ECCV24) | - | - | - | - | - | - |
 | **Adversarial** | Regular | Greedy | 84.0 | 83.6 | 77.6 | 79.7 | 78.5 | 79.0 |
-|  | Attention | PAI (ECCV24) | 84.1 | 83.8 | - | - | 78.0 | 78.7 |
+|  | Attention | PAI (ECCV24) | - | - | - | - | - | - |
 
 ## CHAIR Benchmark Results
 
@@ -88,13 +88,13 @@ CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/pope_decode.sh \
     --dataset coco
 
 # ========== PAI [ECCV 2024] ==========
-# PAI - Attention + CFG
+# PAI - Attention + CFG (Official: alpha=0.2, gamma=1.1)
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/pope_decode.sh \
     --decode pai \
     --dataset coco \
     --alpha 0.2 \
     --cfg \
-    --gamma 2.0
+    --gamma 1.1
 
 # ========== VISTA [ICML 2025] ==========
 # VISTA - VSV + SLA
@@ -131,11 +131,12 @@ CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/chair.sh \
     --decode greedy
 
 # ========== PAI [ECCV 2024] ==========
+# Official: alpha=0.2, gamma=1.1
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/chair.sh \
     --decode pai \
     --alpha 0.2 \
     --cfg \
-    --gamma 2.0
+    --gamma 1.1
 
 # ========== VISTA [ICML 2025] ==========
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/chair.sh \
