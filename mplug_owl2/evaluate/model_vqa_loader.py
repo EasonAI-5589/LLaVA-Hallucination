@@ -107,7 +107,7 @@ def eval_model(args):
             sla_layers=args.vista_sla_layers,
             sla_alpha=args.vista_sla_alpha,
         )
-        print(f"[VISTA] Config: vsv={vista_config.use_vsv}, lambda={vista_config.vsv_lambda}")
+        print(f"[VISTA] Config: vsv={vista_config.use_vsv}, lambda={vista_config.vsv_lambda}, sla={vista_config.use_sla}, sla_alpha={vista_config.sla_alpha}")
 
     # VTI configuration
     vti_config = None

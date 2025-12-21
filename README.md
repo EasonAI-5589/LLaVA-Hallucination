@@ -69,7 +69,7 @@ Hallucination mitigation methods for Large Vision-Language Models (LVLMs), based
 | Model | Method | CHAIR_s ↓ | CHAIR_i ↓ | Recall ↑ | Avg. Len |
 |-------|--------|-----------|-----------|----------|----------|
 | LLaVA-1.5-7B | Greedy | 49.8 | 14.8 | 80.6 | 101.2 |
-|  | PAI (ECCV24) | - | - | - | - |
+|  | PAI (ECCV24) | 35.6 | 9.8 | 74.8 | 107.6 |
 |  | VISTA (ICML25) | - | - | - | - |
 |  | DAMO (ICLR25) | - | - | - | - |
 
