@@ -38,6 +38,12 @@ DAMO_BETA2=0.80       # Weight for aggregated hidden states
 DAMO_TAU=-0.30        # Cosine similarity threshold (can be negative!)
 DAMO_START_LAYER=1
 
+# VCD parameters (Official CVPR 2024 Section 4.1 & Appendix A)
+VCD_ALPHA=1.0
+VCD_BETA=0.1
+VCD_NOISE_STEP=500  # CHAIR uses 500 (Appendix A)
+VCD_GAMMA=0.1
+
 # Parse arguments
 while [[ $# -gt 0 ]]; do
     case $1 in
@@ -70,8 +76,13 @@ while [[ $# -gt 0 ]]; do
         --damo-beta2)           DAMO_BETA2="$2"; shift 2 ;;
         --damo-tau)             DAMO_TAU="$2"; shift 2 ;;
         --damo-start-layer)     DAMO_START_LAYER="$2"; shift 2 ;;
+        # VCD options (Official CVPR 2024 Section 4.1)
+        --vcd-alpha)            VCD_ALPHA="$2"; shift 2 ;;
+        --vcd-beta)             VCD_BETA="$2"; shift 2 ;;
+        --vcd-noise-step)       VCD_NOISE_STEP="$2"; shift 2 ;;
+        --vcd-gamma)            VCD_GAMMA="$2"; shift 2 ;;
         -h|--help)
-            echo "Usage: $0 --decode <greedy|pai|vista|vti|damo>"
+            echo "Usage: $0 --decode <greedy|pai|vista|vti|damo|vcd>"
             echo ""
             echo "General options:"
             echo "  --subset      Number of images to evaluate (default: 500)"
@@ -97,6 +108,12 @@ while [[ $# -gt 0 ]]; do
             echo "  --damo-beta2            Weight for aggregated hidden (default: 0.80)"
             echo "  --damo-tau              Cosine similarity threshold (default: -0.30)"
             echo "  --damo-start-layer      Start layer for correction (default: 1)"
+            echo ""
+            echo "VCD options (Official CVPR 2024 Section 4.1 & Appendix A):"
+            echo "  --vcd-alpha             Contrastive weight α (default: 1.0)"
+            echo "  --vcd-beta              Plausibility threshold β (default: 0.1)"
+            echo "  --vcd-noise-step        Diffusion noise steps (default: 500 for CHAIR)"
+            echo "  --vcd-gamma             Noise level γ (default: 0.1)"
             exit 0 ;;
         *) echo "Unknown option: $1"; exit 1 ;;
     esac
@@ -134,6 +151,9 @@ case $DECODE in
         ;;
     damo)
         DECODE_ARGS="--damo-alpha $DAMO_ALPHA --damo-beta1 $DAMO_BETA1 --damo-beta2 $DAMO_BETA2 --damo-tau $DAMO_TAU --damo-start-layer $DAMO_START_LAYER"
+        ;;
+    vcd)
+        DECODE_ARGS="--vcd-alpha $VCD_ALPHA --vcd-beta $VCD_BETA --vcd-noise-step $VCD_NOISE_STEP --vcd-gamma $VCD_GAMMA"
         ;;
 esac
 
