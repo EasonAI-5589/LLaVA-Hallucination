@@ -50,15 +50,15 @@ Hallucination mitigation methods for Large Vision-Language Models (LVLMs), based
 |---------|----------|----------|--------|------|---------|------|-----|------|
 |  |  |  | Acc | F1 | Acc | F1 | Acc | F1 |
 | **Random** | Regular | Greedy | 88.2 | 87.4 | 88.5 | 88.4 | 86.9 | 86.1 |
-|  | Attention | PAI (ECCV24) | 88.5 | 87.8 | - | - | 86.6 | 85.7 |
+|  | Attention | PAI (ECCV24) | 88.5 | 87.8 | 88.4 | 88.2 | 86.6 | 85.7 |
 |  | Layer-Wise | DAMO (ICLR25) | - | - | - | - | - | - |
 |  | Latent | VISTA (ICML25) | - | - | - | - | - | - |
 | **Popular** | Regular | Greedy | 86.2 | 85.5 | 84.6 | 85.0 | 80.0 | 80.2 |
-|  | Attention | PAI (ECCV24) | 86.4 | 85.9 | - | - | 79.9 | 80.0 |
+|  | Attention | PAI (ECCV24) | 86.4 | 85.9 | 84.6 | 85.0 | 79.9 | 80.0 |
 |  | Layer-Wise | DAMO (ICLR25) | - | - | - | - | - | - |
 |  | Latent | VISTA (ICML25) | - | - | - | - | - | - |
 | **Adversarial** | Regular | Greedy | 84.0 | 83.6 | 77.6 | 79.7 | 78.5 | 79.0 |
-|  | Attention | PAI (ECCV24) | 84.2 | 83.9 | - | - | 78.4 | 78.8 |
+|  | Attention | PAI (ECCV24) | 84.2 | 83.9 | 77.7 | 79.7 | 78.4 | 78.8 |
 |  | Layer-Wise | DAMO (ICLR25) | - | - | - | - | - | - |
 |  | Latent | VISTA (ICML25) | - | - | - | - | - | - |
 
