@@ -11,6 +11,7 @@ from llava.decode import VISTAConfig, obtain_vsv, add_vsv_layers, remove_vsv_lay
 from llava.decode import VTIConfig, compute_vti_directions, apply_vti_decode
 from llava.decode import OPERAConfig, compute_key_position, run_opera_generate
 from llava.decode import DAMOConfig, apply_damo_decode
+from llava.decode import VCDConfig, prepare_vcd_inputs, vcd_generate
 from llava.conversation import conv_templates, SeparatorStyle
 from llava.model.builder import load_pretrained_model
 from llava.utils import disable_torch_init
@@ -202,6 +203,20 @@ def eval_model(args):
         print(f"[DAMO] Config: alpha={damo_config.alpha}, beta1={damo_config.beta1}, "
               f"beta2={damo_config.beta2}, tau={damo_config.tau}, start_layer={damo_config.start_layer}")
 
+    # VCD configuration (only used when --decode vcd)
+    # Official CVPR 2024 hyperparameters (Section 4.1):
+    #   cd_alpha=1.0, cd_beta=0.1, noise_step=999 (for POPE)
+    vcd_config = None
+    if args.decode == 'vcd':
+        vcd_config = VCDConfig(
+            cd_alpha=args.vcd_alpha,
+            cd_beta=args.vcd_beta,
+            noise_step=args.vcd_noise_step,
+            gamma=args.vcd_gamma,
+        )
+        print(f"[VCD] Config: cd_alpha={vcd_config.cd_alpha}, cd_beta={vcd_config.cd_beta}, "
+              f"noise_step={vcd_config.noise_step}, gamma={vcd_config.gamma}")
+
     data_bar = tqdm(zip(data_loader, questions), total=len(questions))
     for (input_ids, image_tensors, image_sizes), line in data_bar:
         idx = line["question_id"]
@@ -268,6 +283,24 @@ def eval_model(args):
                     key_position,
                     opera_config,
                     images=image_tensors,
+                    image_sizes=image_sizes,
+                )
+                visual_token_num = args.visual_token_num
+            elif vcd_config is not None:
+                # VCD decoding (Visual Contrastive Decoding)
+                # Create distorted image
+                distorted_image = prepare_vcd_inputs(image_tensors, vcd_config)
+
+                output_ids = vcd_generate(
+                    model,
+                    input_ids,
+                    images=image_tensors,
+                    images_cd=distorted_image,
+                    vcd_config=vcd_config,
+                    max_new_tokens=args.max_new_tokens,
+                    temperature=args.temperature if args.temperature > 0 else 1.0,
+                    top_p=args.top_p if args.top_p else 1.0,
+                    do_sample=args.temperature > 0,
                     image_sizes=image_sizes,
                 )
                 visual_token_num = args.visual_token_num
@@ -345,8 +378,8 @@ if __name__ == "__main__":
                              "PAI requires 'eager'. If not set, defaults to 'eager' for PAI.")
     # Decoding strategy
     parser.add_argument("--decode", type=str, default="greedy",
-                        choices=["greedy", "sampling", "beam", "pai", "vista", "vti", "opera", "damo"],
-                        help="Decoding strategy: greedy, sampling, beam, pai, vista, vti, opera, or damo")
+                        choices=["greedy", "sampling", "beam", "pai", "vista", "vti", "opera", "damo", "vcd"],
+                        help="Decoding strategy: greedy, sampling, beam, pai, vista, vti, opera, damo, or vcd")
     # PAI-specific arguments (Official ECCV 2024 paper Section 5.1)
     parser.add_argument("--pai-use-attn", action="store_true", default=True,
                         help="PAI: Enable attention intervention")
@@ -426,6 +459,15 @@ if __name__ == "__main__":
                         help="DAMO: Cosine similarity threshold, can be negative (default: -0.30)")
     parser.add_argument("--damo-start-layer", type=int, default=1,
                         help="DAMO: Layer to start applying correction (default: 1)")
+    # VCD-specific arguments (Official CVPR 2024 Highlight - Section 4.1)
+    parser.add_argument("--vcd-alpha", type=float, default=1.0,
+                        help="VCD: Contrastive decoding weight α (default: 1.0)")
+    parser.add_argument("--vcd-beta", type=float, default=0.1,
+                        help="VCD: Adaptive plausibility threshold β (default: 0.1)")
+    parser.add_argument("--vcd-noise-step", type=int, default=999,
+                        help="VCD: Diffusion noise steps (default: 999 for POPE, use 500 for CHAIR)")
+    parser.add_argument("--vcd-gamma", type=float, default=0.1,
+                        help="VCD: Noise level per step γ (default: 0.1)")
     args = parser.parse_args()
 
     # Set default VTI data dir if not specified

@@ -633,6 +633,69 @@ CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/chair.sh \
 
 ---
 
+## VCD Method
+
+**VCD (Visual Contrastive Decoding)** reduces hallucination by contrasting outputs from the original image with a distorted (noisy) version, amplifying the signal that comes from actual visual information.
+
+### Core Formula (CVPR 2024 Highlight)
+
+**Equation 3 - VCD Decoding:**
+```
+p_vcd(y | v, v', x) = softmax[(1+α) × logit(y|v,x) − α × logit(y|v',x)]
+```
+
+**Equation 4 - Adaptive Plausibility Constraint:**
+```
+V_head = {y: p(y|v,x) >= β × max_w p(w|v,x)}
+```
+Tokens outside V_head are masked to prevent implausible generations.
+
+### Core Implementation
+
+```python
+# Create distorted image v' using diffusion noise
+noisy_image = sqrt(α̅_t) × original_image + sqrt(1 - α̅_t) × noise
+
+# Apply VCD formula during generation
+vcd_logits = (1 + alpha) * logits_original - alpha * logits_distorted
+
+# Apply adaptive plausibility constraint
+cutoff = log(beta) + max(logits_original)
+vcd_logits[logits_original < cutoff] = -inf
+```
+
+### Parameters (Official CVPR 2024 Section 4.1)
+
+| Parameter | Default | POPE | CHAIR | Description |
+|-----------|---------|------|-------|-------------|
+| `cd_alpha` | 1.0 | 1.0 | 1.0 | Contrastive decoding weight α |
+| `cd_beta` | 0.1 | 0.1 | 0.1 | Adaptive plausibility threshold β |
+| `noise_step` | 500 | 999 | 500 | Diffusion noise steps |
+| `gamma` | 0.1 | 0.1 | 0.1 | Noise level per step γ |
+
+### Files
+
+```
+llava/decode/
+├── __init__.py
+├── vcd_noise.py    # Diffusion noise generation (add_diffusion_noise, create_distorted_image)
+└── vcd_utils.py    # VCDConfig, VCDLogitsProcessor, vcd_generate
+```
+
+### Usage
+
+```bash
+# POPE Evaluation with VCD (Official: noise_step=999)
+CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/pope_decode.sh \
+    --decode vcd --dataset coco --vcd-noise-step 999
+
+# CHAIR Evaluation with VCD (Official: noise_step=500)
+CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/chair.sh \
+    --decode vcd --vcd-noise-step 500
+```
+
+---
+
 ## Citation
 
 ```bibtex
@@ -671,6 +734,13 @@ CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/chair.sh \
   year={2025}
 }
 
+@inproceedings{leng2024vcd,
+  title={Mitigating Object Hallucinations in Large Vision-Language Models through Visual Contrastive Decoding},
+  author={Leng, Sicong and Zhang, Hang and Chen, Guanzheng and Li, Xin and Lu, Shijian and Miao, Chunyan and Bing, Lidong},
+  booktitle={CVPR},
+  year={2024}
+}
+
 @article{liu2023llava,
   title={Visual Instruction Tuning},
   author={Liu, Haotian and Li, Chunyuan and Wu, Qingyang and Lee, Yong Jae},
@@ -694,4 +764,6 @@ For detailed implementation notes and hyperparameter verification for each metho
 - [PAI](https://github.com/LALBJ/PAI)
 - [VISTA](https://github.com/LzVv123456/VISTA)
 - [VTI](https://github.com/shengliu66/VTI)
+- [VCD](https://github.com/DAMO-NLP-SG/VCD)
 - [OPERA](https://github.com/shikiw/OPERA)
+- [DAMO](https://github.com/tunantu/DAMO)

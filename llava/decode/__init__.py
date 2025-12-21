@@ -25,6 +25,10 @@ from .damo_utils import DAMOConfig, apply_damo_decode
 from .damo_layers import DAMOState, add_damo_hooks, remove_damo_hooks
 from .layer_aggregator import SoftWeightAggregator
 
+# VCD
+from .vcd_noise import add_diffusion_noise, create_distorted_image
+from .vcd_utils import VCDConfig, VCDLogitsProcessor, prepare_vcd_inputs, apply_vcd_decode, vcd_generate
+
 __all__ = [
     # PAI
     'llama_modify', 'CFGLogits', 'PAIConfig', 'apply_pai_decode',
@@ -43,4 +47,7 @@ __all__ = [
     'DAMOConfig', 'apply_damo_decode',
     'DAMOState', 'add_damo_hooks', 'remove_damo_hooks',
     'SoftWeightAggregator',
+    # VCD
+    'add_diffusion_noise', 'create_distorted_image',
+    'VCDConfig', 'VCDLogitsProcessor', 'prepare_vcd_inputs', 'apply_vcd_decode', 'vcd_generate',
 ]

@@ -32,6 +32,7 @@ from llava.decode import VISTAConfig, obtain_vsv, add_vsv_layers, remove_vsv_lay
 from llava.decode import VTIConfig, compute_vti_directions, apply_vti_decode
 from llava.decode import OPERAConfig, compute_key_position, run_opera_generate
 from llava.decode import DAMOConfig, apply_damo_decode
+from llava.decode import VCDConfig, prepare_vcd_inputs, vcd_generate
 
 from PIL import Image
 
@@ -164,6 +165,19 @@ def eval_model(args):
         print(f"[DAMO] Config: alpha={damo_config.alpha}, beta1={damo_config.beta1}, "
               f"beta2={damo_config.beta2}, tau={damo_config.tau}, start_layer={damo_config.start_layer}")
 
+    # VCD configuration (Official CVPR 2024 hyperparameters - Section 4.1):
+    #   cd_alpha=1.0, cd_beta=0.1, noise_step=500
+    vcd_config = None
+    if args.decode == 'vcd':
+        vcd_config = VCDConfig(
+            cd_alpha=args.vcd_alpha,
+            cd_beta=args.vcd_beta,
+            noise_step=args.vcd_noise_step,
+            gamma=args.vcd_gamma,
+        )
+        print(f"[VCD] Config: cd_alpha={vcd_config.cd_alpha}, cd_beta={vcd_config.cd_beta}, "
+              f"noise_step={vcd_config.noise_step}, gamma={vcd_config.gamma}")
+
     # Generate captions
     for image_file in tqdm(image_files, desc="Generating captions"):
         image_id = extract_image_id(image_file)
@@ -239,6 +253,23 @@ def eval_model(args):
                     key_position,
                     opera_config,
                     images=image_tensor,
+                    image_sizes=[image.size],
+                )
+            elif vcd_config is not None:
+                # VCD decoding (Visual Contrastive Decoding)
+                # Create distorted image
+                distorted_image = prepare_vcd_inputs(image_tensor, vcd_config)
+
+                output_ids = vcd_generate(
+                    model,
+                    input_ids,
+                    images=image_tensor,
+                    images_cd=distorted_image,
+                    vcd_config=vcd_config,
+                    max_new_tokens=args.max_new_tokens,
+                    temperature=args.temperature if args.temperature > 0 else 1.0,
+                    top_p=args.top_p if args.top_p else 1.0,
+                    do_sample=args.temperature > 0,
                     image_sizes=[image.size],
                 )
             else:
@@ -321,7 +352,7 @@ if __name__ == "__main__":
 
     # Decoding strategy
     parser.add_argument("--decode", type=str, default="greedy",
-                        choices=["greedy", "pai", "vista", "vti", "opera", "damo"])
+                        choices=["greedy", "pai", "vista", "vti", "opera", "damo", "vcd"])
 
     # PAI arguments
     parser.add_argument("--pai-use-attn", action="store_true", default=True)
@@ -363,6 +394,16 @@ if __name__ == "__main__":
                         help="DAMO: Cosine similarity threshold (default: -0.30)")
     parser.add_argument("--damo-start-layer", type=int, default=1,
                         help="DAMO: Layer to start applying correction (default: 1)")
+
+    # VCD arguments (Official CVPR 2024 hyperparameters - Section 4.1)
+    parser.add_argument("--vcd-alpha", type=float, default=1.0,
+                        help="VCD: Contrastive decoding weight α (default: 1.0)")
+    parser.add_argument("--vcd-beta", type=float, default=0.1,
+                        help="VCD: Adaptive plausibility threshold β (default: 0.1)")
+    parser.add_argument("--vcd-noise-step", type=int, default=500,
+                        help="VCD: Diffusion noise steps (default: 500, use 999 for POPE)")
+    parser.add_argument("--vcd-gamma", type=float, default=0.1,
+                        help="VCD: Noise level per step γ (default: 0.1)")
 
     args = parser.parse_args()
     eval_model(args)
