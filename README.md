@@ -60,7 +60,9 @@ Hallucination mitigation methods for Large Vision-Language Models (LVLMs), based
 | **Adversarial** | Regular | Greedy | 84.0 | 83.6 | 77.6 | 79.7 | 78.5 | 79.0 |
 |  | Attention | PAI (ECCV24) | 84.2 | 83.9 | 77.7 | 79.7 | 78.4 | 78.8 |
 |  | Layer-Wise | DAMO (ICLR25) | - | - | - | - | - | - |
-|  | Latent | VISTA (ICML25) | 84.0 | 83.6 | - | - | 78.5 | 78.9 |
+|  | Latent | VISTA (ICML25)* | 84.0 | 83.6 | - | - | 78.5 | 78.9 |
+
+*\*VISTA shows no improvement on mPLUG-Owl2 (official repo only supports LLaVA, InstructBLIP, Shikra, MiniGPT-4). Hyperparameters require tuning for unsupported architectures.*
 
 ## CHAIR Benchmark Results
 
