@@ -2,6 +2,13 @@
 
 Hallucination mitigation methods for Large Vision-Language Models (LVLMs), based on [LLaVA](https://github.com/haotian-liu/LLaVA).
 
+## Supported Models
+
+| Model | Base Model | Visual Tokens |
+|-------|------------|---------------|
+| **LLaVA-1.5-7B** | Vicuna-7B | 576 |
+| **mPLUG-Owl2** | LLaMA-2-7B | 65 |
+
 ## Supported Methods
 
 | Method | Paper | Code | Description |
@@ -137,6 +144,54 @@ VTI options:
   --alpha-textual    Textual direction strength (default: 0.9)
   --num-demos        Number of demos for direction computation (default: 50)
 ```
+
+---
+
+## mPLUG-Owl2 Quick Start
+
+mPLUG-Owl2 is also supported with the same hallucination mitigation methods.
+
+### POPE Evaluation
+
+```bash
+# Greedy baseline
+CUDA_VISIBLE_DEVICES=0,1,2,3 bash scripts/mplug_owl2/pope_decode.sh \
+    --decode greedy --dataset gqa
+
+# PAI
+CUDA_VISIBLE_DEVICES=0,1,2,3 bash scripts/mplug_owl2/pope_decode.sh \
+    --decode pai --dataset gqa --alpha 0.2
+
+# VISTA
+CUDA_VISIBLE_DEVICES=0,1,2,3 bash scripts/mplug_owl2/pope_decode.sh \
+    --decode vista --dataset gqa --vsv --vsv-lambda 0.1
+
+# VTI
+CUDA_VISIBLE_DEVICES=0,1,2,3 bash scripts/mplug_owl2/pope_decode.sh \
+    --decode vti --dataset coco --alpha-visual 0.9 --alpha-textual 0.9
+```
+
+### CHAIR Evaluation
+
+```bash
+# Greedy baseline
+CUDA_VISIBLE_DEVICES=0,1,2,3 bash scripts/mplug_owl2/chair.sh --decode greedy
+
+# PAI
+CUDA_VISIBLE_DEVICES=0,1,2,3 bash scripts/mplug_owl2/chair.sh --decode pai --alpha 0.2
+
+# VISTA
+CUDA_VISIBLE_DEVICES=0,1,2,3 bash scripts/mplug_owl2/chair.sh --decode vista --vsv --vsv-lambda 0.1
+
+# VTI
+CUDA_VISIBLE_DEVICES=0,1,2,3 bash scripts/mplug_owl2/chair.sh --decode vti --alpha-visual 0.9 --alpha-textual 0.9
+```
+
+### Configuration
+
+Update paths in `scripts/mplug_owl2/*.sh`:
+- `CKPT_DIR`: Path to mPLUG-Owl2 checkpoint
+- `DATA_DIR`: Path to evaluation data
 
 ---
 
@@ -402,6 +457,7 @@ output_ids = run_opera_generate(
 ## Acknowledgement
 
 - [LLaVA](https://github.com/haotian-liu/LLaVA)
+- [mPLUG-Owl2](https://github.com/X-PLUG/mPLUG-Owl)
 - [PAI](https://github.com/LALBJ/PAI)
 - [VISTA](https://github.com/LzVv123456/VISTA)
 - [VTI](https://github.com/shengliu66/VTI)
