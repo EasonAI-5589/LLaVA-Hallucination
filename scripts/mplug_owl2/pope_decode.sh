@@ -8,10 +8,10 @@ DECODE="greedy"
 DATASET="coco"
 TOKEN=65  # mPLUG-Owl2 default visual tokens
 
-# PAI parameters
-ALPHA=0.2
-GAMMA=2.0
-USE_CFG=""
+# PAI parameters (Official ECCV 2024 Section 5.1)
+ALPHA=0.5
+GAMMA=1.1
+USE_CFG="--pai-use-cfg"
 
 # VISTA parameters
 USE_VSV=""
