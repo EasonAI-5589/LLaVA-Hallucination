@@ -130,7 +130,7 @@ case $DECODE in
         DECODE_ARGS="$USE_VTI_VISUAL $USE_VTI_TEXTUAL --vti-alpha-visual $ALPHA_VISUAL --vti-alpha-textual $ALPHA_TEXTUAL --vti-num-demos $NUM_DEMOS $VTI_DIR_ARG"
         ;;
     damo)
-        DECODE_ARGS="--damo-tau $DAMO_TAU --damo-alpha $DAMO_ALPHA --damo-start-layer $DAMO_START_LAYER --damo-aggregation $DAMO_AGGREGATION"
+        DECODE_ARGS="--damo-alpha $DAMO_ALPHA --damo-beta1 $DAMO_BETA1 --damo-beta2 $DAMO_BETA2 --damo-tau $DAMO_TAU --damo-start-layer $DAMO_START_LAYER"
         ;;
 esac
 
