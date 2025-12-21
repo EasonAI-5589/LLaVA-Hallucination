@@ -130,6 +130,14 @@ class DAMOLayerHook:
             hidden_states = output
             rest = ()
 
+        # Reset previous_hidden at the start of each forward pass (Layer 0)
+        # This is critical for autoregressive generation where:
+        # - Prefill: hidden states have shape [batch, seq_len, hidden_dim]
+        # - Decode: hidden states have shape [batch, 1, hidden_dim]
+        # Without reset, torch.stack fails due to mismatched tensor sizes
+        if self.layer_idx == 0:
+            self.damo_state.previous_hidden = []
+
         # Skip if before start layer
         if self.layer_idx < self.damo_state.start_layer:
             self.damo_state.previous_hidden.append(hidden_states.detach())
