@@ -30,11 +30,11 @@ VTI_DATA_DIR=""
 VTI_VISUAL_PATH=""
 VTI_TEXTUAL_PATH=""
 
-# DAMO parameters (Official ICLR 2025 hyperparameters - Table 6 LLaVA POPE)
-DAMO_ALPHA=0.7        # Soft weight exponential decay
-DAMO_BETA1=0.20       # Weight for current hidden states
-DAMO_BETA2=0.40       # Weight for aggregated hidden states
-DAMO_TAU=-0.30        # Cosine similarity threshold (can be negative!)
+# DAMO parameters (Official ICLR 2025 hyperparameters - Table 6)
+DAMO_ALPHA=0.7
+DAMO_BETA1=0.20
+DAMO_BETA2=0.40
+DAMO_TAU=-0.30
 DAMO_START_LAYER=1
 
 # Parse arguments

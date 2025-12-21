@@ -147,16 +147,14 @@ def eval_model(args):
     damo_cleanup = None
     if args.decode == 'damo':
         damo_config = DAMOConfig(
-            use_momentum=args.damo_use_momentum,
-            momentum_weight=args.damo_momentum_weight,
+            alpha=args.damo_alpha,
+            beta1=args.damo_beta1,
+            beta2=args.damo_beta2,
+            tau=args.damo_tau,
             start_layer=args.damo_start_layer,
-            num_layers=32,
-            use_sla=args.damo_use_sla,
-            sla_layers=[int(x) for x in args.damo_sla_layers.split(",")],
-            sla_alpha=args.damo_sla_alpha,
         )
-        print(f"[DAMO] Config: momentum={damo_config.use_momentum}, weight={damo_config.momentum_weight}, "
-              f"sla={damo_config.use_sla}, sla_layers={damo_config.sla_layers}")
+        print(f"[DAMO] Config: alpha={damo_config.alpha}, beta1={damo_config.beta1}, "
+              f"beta2={damo_config.beta2}, tau={damo_config.tau}, start_layer={damo_config.start_layer}")
 
     # Inference loop
     for sample in tqdm(questions):
@@ -320,15 +318,17 @@ if __name__ == "__main__":
     parser.add_argument("--vti-visual-path", type=str, default=None)
     parser.add_argument("--vti-textual-path", type=str, default=None)
 
-    # DAMO arguments
-    parser.add_argument("--damo-use-momentum", action="store_true", default=True)
-    parser.add_argument("--no-damo-use-momentum", action="store_false", dest="damo_use_momentum")
-    parser.add_argument("--damo-momentum-weight", type=float, default=0.3)
-    parser.add_argument("--damo-start-layer", type=int, default=2)
-    parser.add_argument("--damo-use-sla", action="store_true", default=True)
-    parser.add_argument("--no-damo-use-sla", action="store_false", dest="damo_use_sla")
-    parser.add_argument("--damo-sla-layers", type=str, default="25,30")
-    parser.add_argument("--damo-sla-alpha", type=float, default=0.3)
+    # DAMO arguments (Official ICLR 2025 hyperparameters - Table 6)
+    parser.add_argument("--damo-alpha", type=float, default=0.7,
+                        help="Soft weight exponential decay (default: 0.7)")
+    parser.add_argument("--damo-beta1", type=float, default=0.20,
+                        help="Weight for current hidden states (default: 0.20)")
+    parser.add_argument("--damo-beta2", type=float, default=0.40,
+                        help="Weight for aggregated hidden states (default: 0.40)")
+    parser.add_argument("--damo-tau", type=float, default=-0.30,
+                        help="Cosine similarity threshold (default: -0.30)")
+    parser.add_argument("--damo-start-layer", type=int, default=1,
+                        help="Start layer for DAMO correction (default: 1)")
 
     args = parser.parse_args()
 
