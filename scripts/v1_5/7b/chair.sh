@@ -36,9 +36,9 @@ PAI_ALPHA=0.5
 PAI_CFG="--pai-use-cfg"
 PAI_GAMMA=1.1
 
-# VISTA parameters
+# VISTA parameters (Official ICML 2025 - CHAIR uses higher lambda than POPE)
 VISTA_VSV=""
-VISTA_VSV_LAMBDA=0.1
+VISTA_VSV_LAMBDA=0.17
 VISTA_SLA=""
 VISTA_SLA_LAYERS="25,30"
 VISTA_SLA_ALPHA=0.3
