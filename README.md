@@ -205,35 +205,80 @@ mPLUG-Owl2 is also supported with the same hallucination mitigation methods.
 ```bash
 # Greedy baseline
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/mplug_owl2/pope_decode.sh \
-    --decode greedy --dataset gqa
+    --decode greedy \
+    --dataset gqa
 
-# PAI
+# ========== PAI [ECCV 2024] ==========
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/mplug_owl2/pope_decode.sh \
-    --decode pai --dataset gqa --alpha 0.2
+    --decode pai \
+    --dataset gqa \
+    --alpha 0.2 \
+    --cfg \
+    --gamma 2.0
 
-# VISTA
+# ========== VISTA [ICML 2025] ==========
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/mplug_owl2/pope_decode.sh \
-    --decode vista --dataset gqa --vsv --vsv-lambda 0.1
+    --decode vista \
+    --dataset gqa \
+    --vsv \
+    --vsv-lambda 0.1 \
+    --sla \
+    --sla-alpha 0.3
 
-# VTI
+# ========== VTI [ICLR 2025] ==========
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/mplug_owl2/pope_decode.sh \
-    --decode vti --dataset coco --alpha-visual 0.9 --alpha-textual 0.9
+    --decode vti \
+    --dataset coco \
+    --alpha-visual 0.9 \
+    --alpha-textual 0.9
+
+# ========== DAMO [ICLR 2025] ==========
+CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/mplug_owl2/pope_decode.sh \
+    --decode damo \
+    --dataset gqa \
+    --damo-momentum \
+    --damo-momentum-weight 0.3 \
+    --damo-start-layer 2 \
+    --damo-sla \
+    --damo-sla-alpha 0.3
 ```
 
 ### CHAIR Evaluation
 
 ```bash
 # Greedy baseline
-CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/mplug_owl2/chair.sh --decode greedy
+CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/mplug_owl2/chair.sh \
+    --decode greedy
 
-# PAI
-CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/mplug_owl2/chair.sh --decode pai --alpha 0.2
+# ========== PAI [ECCV 2024] ==========
+CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/mplug_owl2/chair.sh \
+    --decode pai \
+    --alpha 0.2 \
+    --cfg \
+    --gamma 2.0
 
-# VISTA
-CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/mplug_owl2/chair.sh --decode vista --vsv --vsv-lambda 0.1
+# ========== VISTA [ICML 2025] ==========
+CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/mplug_owl2/chair.sh \
+    --decode vista \
+    --vsv \
+    --vsv-lambda 0.1 \
+    --sla \
+    --sla-alpha 0.3
 
-# VTI
-CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/mplug_owl2/chair.sh --decode vti --alpha-visual 0.9 --alpha-textual 0.9
+# ========== VTI [ICLR 2025] ==========
+CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/mplug_owl2/chair.sh \
+    --decode vti \
+    --alpha-visual 0.9 \
+    --alpha-textual 0.9
+
+# ========== DAMO [ICLR 2025] ==========
+CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/mplug_owl2/chair.sh \
+    --decode damo \
+    --damo-momentum \
+    --damo-momentum-weight 0.3 \
+    --damo-start-layer 2 \
+    --damo-sla \
+    --damo-sla-alpha 0.3
 ```
 
 ### Configuration
