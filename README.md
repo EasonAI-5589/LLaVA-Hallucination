@@ -52,20 +52,22 @@ Hallucination mitigation methods for Large Vision-Language Models (LVLMs), based
 | **Random** | Regular | Greedy | 88.2 | 87.4 | 88.5 | 88.4 | 86.9 | 86.1 |
 |  | Attention | PAI (ECCV24) | 88.5 | 87.8 | 88.4 | 88.2 | 86.6 | 85.7 |
 |  | Contrastive | VCD (CVPR24) | - | - | - | - | - | - |
-|  | Layer-Wise | DAMO (ICLR25) | 88.2 | 87.4 | - | - | - | - |
-|  | Latent | VISTA (ICML25) | 88.2 | 87.4 | 88.5 | 88.4 | 86.7 | 85.8 |
+|  | Layer-Wise | DAMO (ICLR25)** | 88.2 | 87.4 | - | - | 86.9 | 86.1 |
+|  | Latent | VISTA (ICML25)* | 88.2 | 87.4 | 88.5 | 88.4 | 86.7 | 85.8 |
 | **Popular** | Regular | Greedy | 86.2 | 85.5 | 84.6 | 85.0 | 80.0 | 80.2 |
 |  | Attention | PAI (ECCV24) | 86.4 | 85.9 | 84.6 | 85.0 | 79.9 | 80.0 |
 |  | Contrastive | VCD (CVPR24) | - | - | - | - | - | - |
-|  | Layer-Wise | DAMO (ICLR25) | 86.2 | 85.5 | - | - | - | - |
-|  | Latent | VISTA (ICML25) | 86.2 | 85.6 | 84.7 | 85.1 | 80.0 | 80.1 |
+|  | Layer-Wise | DAMO (ICLR25)** | 86.2 | 85.5 | - | - | 80.0 | 80.2 |
+|  | Latent | VISTA (ICML25)* | 86.2 | 85.6 | 84.7 | 85.1 | 80.0 | 80.1 |
 | **Adversarial** | Regular | Greedy | 84.0 | 83.6 | 77.6 | 79.7 | 78.5 | 79.0 |
 |  | Attention | PAI (ECCV24) | 84.2 | 83.9 | 77.7 | 79.7 | 78.4 | 78.8 |
 |  | Contrastive | VCD (CVPR24) | - | - | - | - | - | - |
-|  | Layer-Wise | DAMO (ICLR25) | 84.0 | 83.6 | - | - | - | - |
+|  | Layer-Wise | DAMO (ICLR25)** | 84.0 | 83.6 | - | - | 78.5 | 79.0 |
 |  | Latent | VISTA (ICML25)* | 84.0 | 83.6 | 77.7 | 79.7 | 78.5 | 78.9 |
 
 *\*VISTA shows no improvement on mPLUG-Owl2 (official repo only supports LLaVA, InstructBLIP, Shikra, MiniGPT-4). Hyperparameters require tuning for unsupported architectures.*
+
+*\*\*DAMO shows no improvement on mPLUG-Owl2 with official hyperparameters (beta1=0.40, beta2=0.60, tau=-0.30). Results identical to Greedy baseline.*
 
 ## CHAIR Benchmark Results
 
