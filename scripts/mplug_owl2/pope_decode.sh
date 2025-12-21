@@ -103,10 +103,9 @@ gpu_list="${CUDA_VISIBLE_DEVICES:-0}"
 IFS=',' read -ra GPULIST <<< "$gpu_list"
 CHUNKS=${#GPULIST[@]}
 
-# Paths - Update these for your setup
-CKPT_DIR="${CKPT_DIR:-/path/to/mplug-owl2}"
+# Paths - Uses HuggingFace model by default
+MODEL="${MODEL:-MAGAer13/mplug-owl2-llama2-7b}"
 DATA_DIR="${DATA_DIR:-/path/to/pope/data}"
-MODEL="mplug-owl2-llama2-7b"
 
 # Dataset paths
 case $DATASET in
@@ -152,7 +151,7 @@ echo "========================================"
 # Run evaluation in parallel
 for IDX in $(seq 0 $((CHUNKS-1))); do
     CUDA_VISIBLE_DEVICES=${GPULIST[$IDX]} python -m mplug_owl2.evaluate.model_vqa_loader \
-        --model-path "${CKPT_DIR}/${MODEL}" \
+        --model-path "${MODEL}" \
         --question-file "$QUESTION_FILE" \
         --image-folder "$IMAGE_DIR" \
         --answers-file "${OUTPUT_DIR}/${CHUNKS}_${IDX}.jsonl" \
