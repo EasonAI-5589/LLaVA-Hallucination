@@ -111,7 +111,8 @@ CHUNKS=${#GPULIST[@]}
 MODEL="${MODEL:-MAGAer13/mplug-owl2-llama2-7b}"
 DATA_DIR="${DATA_DIR:-/mnt/bn/bes-mllm-shared/data/LLaVA/LLaVA-Eval}"
 IMAGE_DIR="${DATA_DIR}/pope/val2014"
-ANNOTATION_DIR="${DATA_DIR}/pope/annotations"
+COCO_ANNOTATION="${DATA_DIR}/pope/annotations"
+CHAIR_CACHE="./chair.pkl"
 
 # Output directory
 OUTPUT_DIR="./playground/data/eval/chair/answers/${MODEL}/${DECODE}"
@@ -177,6 +178,19 @@ echo "[INFO] Captions saved to: $output_file"
 
 # Run CHAIR evaluation
 echo "[INFO] Running CHAIR metrics calculation..."
-python llava/eval/eval_chair.py \
-    --annotation-file "${ANNOTATION_DIR}/instances_val2014.json" \
-    --result-file "$output_file"
+RESULTS_FILE="${OUTPUT_DIR}/results.json"
+
+python -m llava.eval.chair_eval \
+    --cap_file "${output_file}" \
+    --image_id_key "image_id" \
+    --caption_key "caption" \
+    --coco_path "${COCO_ANNOTATION}" \
+    --cache "${CHAIR_CACHE}" \
+    --save_path "${RESULTS_FILE}"
+
+echo ""
+echo "=========================================="
+echo "CHAIR Evaluation Complete!"
+echo "Captions: ${output_file}"
+echo "Results: ${RESULTS_FILE}"
+echo "=========================================="
