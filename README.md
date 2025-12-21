@@ -15,9 +15,9 @@ Hallucination mitigation methods for Large Vision-Language Models (LVLMs), based
 |--------|-------|------|-------------|
 | **PAI** | [ECCV 2024](https://arxiv.org/abs/2407.21771) | [GitHub](https://github.com/LALBJ/PAI) | Paying More Attention to Image |
 | **VISTA** | [ICML 2025](https://arxiv.org/abs/2502.03628) | [GitHub](https://github.com/LzVv123456/VISTA) | Visual Information Steering |
-| **VTI** | [ICLR 2025 Spotlight](https://arxiv.org/abs/2410.15778) | [GitHub](https://github.com/shengliu66/VTI) | Visual and Textual Intervention |
-| OPERA | [CVPR 2024](https://arxiv.org/abs/2311.17911) | [GitHub](https://github.com/shikiw/OPERA) | *Implemented, results pending* |
-| ICD | [CVPR 2024](https://arxiv.org/abs/2403.18930) | [GitHub](https://github.com/foundation-multimodal-models/ICD) | *Coming soon* |
+| VTI | [ICLR 2025 Spotlight](https://arxiv.org/abs/2410.15778) | [GitHub](https://github.com/shengliu66/VTI) | *To be Completed* |
+| OPERA | [CVPR 2024](https://arxiv.org/abs/2311.17911) | [GitHub](https://github.com/shikiw/OPERA) | *To be Completed* |
+| ICD | [ACL 2024](https://arxiv.org/abs/2403.18715) | [GitHub](https://github.com/p1k0pan/ICD) | *To be Completed* |
 
 ## POPE Benchmark Results
 
