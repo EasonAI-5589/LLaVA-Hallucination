@@ -44,6 +44,15 @@ Hallucination mitigation methods for Large Vision-Language Models (LVLMs), based
 |  | Layer-Wise | DAMO (ICLR25) | 83.9 | 82.3 | 82.0 | 82.1 | 81.3 | 80.7 |
 |  | Latent | VISTA (ICML25) | 84.8 | 83.5 | 81.7 | 82.6 | 81.7 | 82.1 |
 
+### mPLUG-Owl2-7B
+
+| Setting | Paradigm | Decoding | MSCOCO |  | A-OKVQA |  | GQA |  |
+|---------|----------|----------|--------|------|---------|------|-----|------|
+|  |  |  | Acc | F1 | Acc | F1 | Acc | F1 |
+| **Random** | Regular | Greedy | 88.2 | 87.4 | - | - | - | - |
+| **Popular** | Regular | Greedy | 86.2 | 85.5 | - | - | - | - |
+| **Adversarial** | Regular | Greedy | 84.0 | 83.6 | - | - | - | - |
+
 ## CHAIR Benchmark Results
 
 ### LLaVA-1.5-7B
