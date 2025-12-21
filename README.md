@@ -32,17 +32,17 @@ Hallucination mitigation methods for Large Vision-Language Models (LVLMs), based
 |                       | Attention   | PAI (ECCV24)   | 88.5   | 87.4 | 91.0    | 90.7 | 89.2 | 88.8 |
 |                       | Contrastive | VCD (CVPR24)   | -      | -    | -       | -    | -    | -    |
 |                       | Layer-Wise  | DAMO (ICLR25)  | -      | -    | -       | -    | -    | -    |
-|                       | Latent      | VISTA (ICML25) | 88.3   | 87.1 | 91.1    | 90.8 | 89.3 | 88.9 |
+|                       | Latent      | VISTA (ICML25) | 88.8   | 87.8 | -       | -    | -    | -    |
 | **Popular**     | Regular     | Greedy         | 87.2   | 86.1 | 87.6    | 87.6 | 84.5 | 84.7 |
 |                       | Attention   | PAI (ECCV24)   | 87.4   | 86.3 | 87.8    | 87.8 | 84.5 | 84.7 |
 |                       | Contrastive | VCD (CVPR24)   | -      | -    | -       | -    | -    | -    |
 |                       | Layer-Wise  | DAMO (ICLR25)  | -      | -    | -       | -    | -    | -    |
-|                       | Latent      | VISTA (ICML25) | 87.1   | 86.0 | 87.8    | 87.8 | 84.6 | 84.8 |
+|                       | Latent      | VISTA (ICML25) | 87.4   | 86.5 | -       | -    | -    | -    |
 | **Adversarial** | Regular     | Greedy         | 85.1   | 84.2 | 80.4    | 81.8 | 81.5 | 82.3 |
 |                       | Attention   | PAI (ECCV24)   | 85.3   | 84.3 | 80.7    | 81.9 | 81.5 | 82.2 |
 |                       | Contrastive | VCD (CVPR24)   | -      | -    | -       | -    | -    | -    |
 |                       | Layer-Wise  | DAMO (ICLR25)  | -      | -    | -       | -    | -    | -    |
-|                       | Latent      | VISTA (ICML25) | 85.1   | 84.1 | 80.8    | 82.1 | 81.5 | 82.3 |
+|                       | Latent      | VISTA (ICML25) | 85.2   | 84.5 | -       | -    | -    | -    |
 
 ### mPLUG-Owl2-7B
 
