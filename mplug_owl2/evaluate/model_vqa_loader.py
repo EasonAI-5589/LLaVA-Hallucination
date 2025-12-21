@@ -27,11 +27,11 @@ from mplug_owl2.mm_utils import (
     KeywordsStoppingCriteria
 )
 
-# Import decode methods - PAI from mplug_owl2, others from llava
+# Import decode methods - PAI and DAMO from mplug_owl2, others from llava
 from mplug_owl2.decode import PAIConfig, apply_pai_decode
+from mplug_owl2.decode import DAMOConfig, apply_damo_decode
 from llava.decode import VISTAConfig, obtain_vsv, add_vsv_layers, remove_vsv_layers, add_logits_flag, remove_logits_flag
 from llava.decode import VTIConfig, compute_vti_directions, apply_vti_decode
-from llava.decode import DAMOConfig, apply_damo_decode
 
 
 def split_list(lst, n):
