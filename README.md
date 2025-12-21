@@ -50,11 +50,11 @@ Hallucination mitigation methods for Large Vision-Language Models (LVLMs), based
 |---------|----------|----------|--------|------|---------|------|-----|------|
 |  |  |  | Acc | F1 | Acc | F1 | Acc | F1 |
 | **Random** | Regular | Greedy | 88.2 | 87.4 | 88.5 | 88.4 | 86.9 | 86.1 |
-|  | Attention | PAI (ECCV24) | 88.4 | 87.6 | - | - | - | - |
+|  | Attention | PAI (ECCV24) | 88.4 | 87.6 | - | - | 86.9 | 86.1 |
 | **Popular** | Regular | Greedy | 86.2 | 85.5 | 84.6 | 85.0 | 80.0 | 80.2 |
-|  | Attention | PAI (ECCV24) | 86.3 | 85.7 | - | - | - | - |
+|  | Attention | PAI (ECCV24) | 86.3 | 85.7 | - | - | 79.6 | 79.9 |
 | **Adversarial** | Regular | Greedy | 84.0 | 83.6 | 77.6 | 79.7 | 78.5 | 79.0 |
-|  | Attention | PAI (ECCV24) | 84.1 | 83.8 | - | - | - | - |
+|  | Attention | PAI (ECCV24) | 84.1 | 83.8 | - | - | 78.0 | 78.7 |
 
 ## CHAIR Benchmark Results
 
