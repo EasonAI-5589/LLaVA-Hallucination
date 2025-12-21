@@ -16,7 +16,7 @@ Hallucination mitigation methods for Large Vision-Language Models (LVLMs), based
 | **PAI** | [ECCV 2024](https://arxiv.org/abs/2407.21771) | [GitHub](https://github.com/LALBJ/PAI) | Paying More Attention to Image |
 | **VISTA** | [ICML 2025](https://arxiv.org/abs/2502.03628) | [GitHub](https://github.com/LzVv123456/VISTA) | Visual Information Steering |
 | **DAMO** | [ICLR 2025](https://openreview.net/forum?id=JUr0YOMvZA) | [GitHub](https://github.com/tunantu/DAMO) | Momentum Accumulation Decoding |
-| VCD | [CVPR 2024 Highlight](https://arxiv.org/abs/2311.16922) | [GitHub](https://github.com/DAMO-NLP-SG/VCD) | *To be Completed* |
+| **VCD** | [CVPR 2024 Highlight](https://arxiv.org/abs/2311.16922) | [GitHub](https://github.com/DAMO-NLP-SG/VCD) | Visual Contrastive Decoding |
 | VTI | [ICLR 2025](https://arxiv.org/abs/2410.15778) | [GitHub](https://github.com/shengliu66/VTI) | *To be Completed* |
 | OPERA | [CVPR 2024](https://arxiv.org/abs/2311.17911) | [GitHub](https://github.com/shikiw/OPERA) | *To be Completed* |
 | ICD | [ACL 2024](https://arxiv.org/abs/2403.18715) | [GitHub](https://github.com/p1k0pan/ICD) | *To be Completed* |
@@ -52,15 +52,15 @@ Hallucination mitigation methods for Large Vision-Language Models (LVLMs), based
 | **Random** | Regular | Greedy | 88.2 | 87.4 | 88.5 | 88.4 | 86.9 | 86.1 |
 |  | Attention | PAI (ECCV24) | 88.5 | 87.8 | 88.4 | 88.2 | 86.6 | 85.7 |
 |  | Layer-Wise | DAMO (ICLR25) | - | - | - | - | - | - |
-|  | Latent | VISTA (ICML25) | 88.2 | 87.4 | - | - | 86.7 | 85.8 |
+|  | Latent | VISTA (ICML25) | 88.2 | 87.4 | 88.5 | 88.4 | 86.7 | 85.8 |
 | **Popular** | Regular | Greedy | 86.2 | 85.5 | 84.6 | 85.0 | 80.0 | 80.2 |
 |  | Attention | PAI (ECCV24) | 86.4 | 85.9 | 84.6 | 85.0 | 79.9 | 80.0 |
 |  | Layer-Wise | DAMO (ICLR25) | - | - | - | - | - | - |
-|  | Latent | VISTA (ICML25) | 86.2 | 85.6 | - | - | 80.0 | 80.1 |
+|  | Latent | VISTA (ICML25) | 86.2 | 85.6 | 84.7 | 85.1 | 80.0 | 80.1 |
 | **Adversarial** | Regular | Greedy | 84.0 | 83.6 | 77.6 | 79.7 | 78.5 | 79.0 |
 |  | Attention | PAI (ECCV24) | 84.2 | 83.9 | 77.7 | 79.7 | 78.4 | 78.8 |
 |  | Layer-Wise | DAMO (ICLR25) | - | - | - | - | - | - |
-|  | Latent | VISTA (ICML25)* | 84.0 | 83.6 | - | - | 78.5 | 78.9 |
+|  | Latent | VISTA (ICML25)* | 84.0 | 83.6 | 77.7 | 79.7 | 78.5 | 78.9 |
 
 *\*VISTA shows no improvement on mPLUG-Owl2 (official repo only supports LLaVA, InstructBLIP, Shikra, MiniGPT-4). Hyperparameters require tuning for unsupported architectures.*
 
@@ -72,6 +72,7 @@ Hallucination mitigation methods for Large Vision-Language Models (LVLMs), based
 |-------|--------|-----------|-----------|----------|----------|
 | LLaVA-1.5-7B | Greedy | 49.8 | 14.8 | 80.6 | 101.2 |
 |  | PAI (ECCV24) | 35.6 | 9.8 | 74.8 | 107.6 |
+|  | VCD (CVPR24) | - | - | - | - |
 |  | VISTA (ICML25) | - | - | - | - |
 |  | DAMO (ICLR25) | - | - | - | - |
 
@@ -81,6 +82,7 @@ Hallucination mitigation methods for Large Vision-Language Models (LVLMs), based
 |-------|--------|-----------|-----------|----------|----------|
 | mPLUG-Owl2 | Greedy | 57.8 | 17.1 | 78.6 | 105.6 |
 |  | PAI (ECCV24) | - | - | - | - |
+|  | VCD (CVPR24) | - | - | - | - |
 |  | VISTA (ICML25) | - | - | - | - |
 |  | DAMO (ICLR25) | - | - | - | - |
 
@@ -140,6 +142,15 @@ CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/pope_decode.sh \
     --damo-beta1 0.20 \
     --damo-beta2 0.40 \
     --damo-tau -0.30
+
+# ========== VCD [CVPR 2024 Highlight] ==========
+# VCD - Official Section 4.1: alpha=1.0, beta=0.1, noise_step=999 for POPE
+CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/pope_decode.sh \
+    --decode vcd \
+    --dataset coco \
+    --vcd-alpha 1.0 \
+    --vcd-beta 0.1 \
+    --vcd-noise-step 999
 ```
 
 ### CHAIR Evaluation
@@ -180,6 +191,14 @@ CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/chair.sh \
     --damo-beta1 0.20 \
     --damo-beta2 0.40 \
     --damo-tau -0.30
+
+# ========== VCD [CVPR 2024 Highlight] ==========
+# Official Section 4.1/Appendix A: alpha=1.0, beta=0.1, noise_step=500 for CHAIR
+CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/chair.sh \
+    --decode vcd \
+    --vcd-alpha 1.0 \
+    --vcd-beta 0.1 \
+    --vcd-noise-step 500
 ```
 
 ### Script Options
@@ -188,7 +207,7 @@ CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/chair.sh \
 bash scripts/v1_5/7b/pope_decode.sh --help
 
 Common:
-  --decode     Decoding strategy: greedy, pai, vista, vti, damo (default: greedy)
+  --decode     Decoding strategy: greedy, pai, vista, vti, damo, vcd (default: greedy)
   --dataset    Dataset: coco, gqa, aokvqa (default: coco)
   --token      Visual token number (default: 576)
 
@@ -219,6 +238,12 @@ DAMO options (Official ICLR 2025 Table 6):
   --damo-beta2            Weight for aggregated hidden states (LLaVA: 0.40, mPLUG: 0.60/0.80)
   --damo-tau              Cosine similarity threshold (default: -0.30)
   --damo-start-layer      Start layer for correction (default: 1)
+
+VCD options (Official CVPR 2024 Section 4.1):
+  --vcd-alpha             Contrastive decoding weight α (default: 1.0)
+  --vcd-beta              Adaptive plausibility threshold β (default: 0.1)
+  --vcd-noise-step        Diffusion noise steps (POPE: 999, CHAIR: 500)
+  --vcd-gamma             Noise level per step γ (default: 0.1)
 ```
 
 ---
@@ -267,6 +292,15 @@ CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/mplug_owl2/pope_decode.sh \
     --damo-beta1 0.40 \
     --damo-beta2 0.60 \
     --damo-tau -0.30
+
+# ========== VCD [CVPR 2024 Highlight] ==========
+# VCD - Official Section 4.1: alpha=1.0, beta=0.1, noise_step=999 for POPE
+CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/mplug_owl2/pope_decode.sh \
+    --decode vcd \
+    --dataset coco \
+    --vcd-alpha 1.0 \
+    --vcd-beta 0.1 \
+    --vcd-noise-step 999
 ```
 
 ### CHAIR Evaluation
@@ -304,6 +338,14 @@ CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/mplug_owl2/chair.sh \
     --damo-beta1 0.60 \
     --damo-beta2 0.80 \
     --damo-tau -0.30
+
+# ========== VCD [CVPR 2024 Highlight] ==========
+# Official Section 4.1/Appendix A: alpha=1.0, beta=0.1, noise_step=500 for CHAIR
+CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/mplug_owl2/chair.sh \
+    --decode vcd \
+    --vcd-alpha 1.0 \
+    --vcd-beta 0.1 \
+    --vcd-noise-step 500
 ```
 
 ### Configuration
