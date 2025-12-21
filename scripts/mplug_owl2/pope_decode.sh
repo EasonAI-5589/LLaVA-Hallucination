@@ -1,11 +1,11 @@
 #!/bin/bash
 # mPLUG-Owl2 POPE evaluation with decoding strategies
-# Usage: bash scripts/mplug_owl2/pope_decode.sh --decode pai --dataset gqa
+# Usage: bash scripts/mplug_owl2/pope_decode.sh --decode pai --dataset coco
 #        bash scripts/mplug_owl2/pope_decode.sh --decode vista --dataset coco --vsv --vsv-lambda 0.1
 
 # Default arguments
 DECODE="greedy"
-DATASET="gqa"
+DATASET="coco"
 TOKEN=65  # mPLUG-Owl2 default visual tokens
 
 # PAI parameters

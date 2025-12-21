@@ -1,12 +1,12 @@
 #!/bin/bash
 # POPE evaluation with decoding strategies
-# Usage: bash pope_decode.sh --decode pai --dataset gqa [--cfg] [--alpha 0.2] [--gamma 2.0]
-#        bash pope_decode.sh --decode vista --dataset gqa --vsv [--vsv-lambda 0.1] [--sla]
-#        bash pope_decode.sh --decode vti --dataset gqa [--alpha-visual 0.9] [--alpha-textual 0.9]
+# Usage: bash pope_decode.sh --decode pai --dataset coco [--cfg] [--alpha 0.2] [--gamma 2.0]
+#        bash pope_decode.sh --decode vista --dataset coco --vsv [--vsv-lambda 0.1] [--sla]
+#        bash pope_decode.sh --decode vti --dataset coco [--alpha-visual 0.9] [--alpha-textual 0.9]
 
 # Default arguments
 DECODE="greedy"
-DATASET="gqa"
+DATASET="coco"
 TOKEN=576
 
 # PAI parameters

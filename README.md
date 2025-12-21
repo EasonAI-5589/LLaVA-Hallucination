@@ -73,13 +73,13 @@ pip install -e .
 # Greedy baseline
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/pope_decode.sh \
     --decode greedy \
-    --dataset gqa
+    --dataset coco
 
 # ========== PAI [ECCV 2024] ==========
 # PAI - Attention + CFG
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/pope_decode.sh \
     --decode pai \
-    --dataset gqa \
+    --dataset coco \
     --alpha 0.2 \
     --cfg \
     --gamma 2.0
@@ -88,7 +88,7 @@ CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/pope_decode.sh \
 # VISTA - VSV + SLA
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/pope_decode.sh \
     --decode vista \
-    --dataset gqa \
+    --dataset coco \
     --vsv \
     --vsv-lambda 0.1 \
     --sla \
@@ -106,7 +106,7 @@ CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/pope_decode.sh \
 # DAMO - Momentum + SLA
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/pope_decode.sh \
     --decode damo \
-    --dataset gqa \
+    --dataset coco \
     --damo-momentum \
     --damo-momentum-weight 0.3 \
     --damo-start-layer 2 \
@@ -159,7 +159,7 @@ bash scripts/v1_5/7b/pope_decode.sh --help
 
 Common:
   --decode     Decoding strategy: greedy, pai, vista, vti, damo (default: greedy)
-  --dataset    Dataset: coco, gqa, aokvqa (default: gqa)
+  --dataset    Dataset: coco, gqa, aokvqa (default: coco)
   --token      Visual token number (default: 576)
 
 PAI options:
@@ -206,12 +206,12 @@ mPLUG-Owl2 is also supported with the same hallucination mitigation methods.
 # Greedy baseline
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/mplug_owl2/pope_decode.sh \
     --decode greedy \
-    --dataset gqa
+    --dataset coco
 
 # ========== PAI [ECCV 2024] ==========
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/mplug_owl2/pope_decode.sh \
     --decode pai \
-    --dataset gqa \
+    --dataset coco \
     --alpha 0.2 \
     --cfg \
     --gamma 2.0
@@ -219,7 +219,7 @@ CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/mplug_owl2/pope_decode.sh \
 # ========== VISTA [ICML 2025] ==========
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/mplug_owl2/pope_decode.sh \
     --decode vista \
-    --dataset gqa \
+    --dataset coco \
     --vsv \
     --vsv-lambda 0.1 \
     --sla \
@@ -235,7 +235,7 @@ CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/mplug_owl2/pope_decode.sh \
 # ========== DAMO [ICLR 2025] ==========
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/mplug_owl2/pope_decode.sh \
     --decode damo \
-    --dataset gqa \
+    --dataset coco \
     --damo-momentum \
     --damo-momentum-weight 0.3 \
     --damo-start-layer 2 \
