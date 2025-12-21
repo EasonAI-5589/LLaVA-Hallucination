@@ -9,10 +9,11 @@ a threshold, it applies a correction.
 Reference: DAMO: Decoding by Accumulating Activations Momentum for Mitigating
 Hallucinations in Vision-Language Models (ICLR 2025)
 
-Official hyperparameters:
-    - tau: 0.7 (cosine similarity threshold)
-    - alpha: 0.89 (mixing weight for current hidden states)
-    - aggregation strategy: exponential_increase
+Official hyperparameters (Table 6 - LLaVA POPE):
+    - alpha: 0.7 (exponential decay for soft weight aggregation, fixed for all)
+    - beta1: 0.20 (weight for current hidden states in correction)
+    - beta2: 0.40 (weight for aggregated hidden states in correction)
+    - tau: -0.30 (cosine similarity threshold, can be negative)
 """
 
 from dataclasses import dataclass
@@ -27,24 +28,35 @@ from .layer_aggregator import SoftWeightAggregator
 class DAMOConfig:
     """Configuration for DAMO decoding.
 
-    Official ICLR 2025 paper defaults:
-        tau = 0.7
-        alpha = 0.89
-        aggregation_strategy = "exponential_increase"
+    Official ICLR 2025 paper hyperparameters (Table 6):
+
+    For LLaVA POPE:
+        alpha = 0.7  (soft weight exponential decay)
+        beta1 = 0.20 (current hidden weight)
+        beta2 = 0.40 (aggregated hidden weight)
+        tau = -0.30  (cosine similarity threshold)
+
+    Correction formula:
+        if cos_sim < tau:
+            hidden = beta1 * current + beta2 * aggregated
     """
 
-    # Cosine similarity threshold - apply correction when sim < tau
-    tau: float = 0.7
+    # Alpha: Exponential decay factor for soft weight aggregation (fixed at 0.7)
+    # weights[i] = alpha^(n-i-1), later layers get higher weights
+    alpha: float = 0.7
 
-    # Mixing weight: corrected = alpha * current + (1 - alpha) * aggregated
-    alpha: float = 0.89
+    # Beta1: Weight for current hidden states when applying correction
+    beta1: float = 0.20
+
+    # Beta2: Weight for aggregated hidden states when applying correction
+    beta2: float = 0.40
+
+    # Tau: Cosine similarity threshold (can be negative!)
+    # Apply correction when cos_sim < tau
+    tau: float = -0.30
 
     # Layer to start applying DAMO correction (0-indexed)
     start_layer: int = 1
-
-    # Aggregation strategy for combining previous hidden states
-    # Options: "uniform", "linear_increase", "exponential_increase", "linear_decrease"
-    aggregation_strategy: str = "exponential_increase"
 
 
 def apply_damo_decode(
@@ -61,12 +73,13 @@ def apply_damo_decode(
     Returns:
         cleanup_fn: Function to call after generation to remove hooks
     """
-    # Create DAMO state
+    # Create DAMO state with official hyperparameters
     damo_state = DAMOState(
         previous_hidden=[],
-        aggregator=SoftWeightAggregator(strategy=damo_config.aggregation_strategy),
+        aggregator=SoftWeightAggregator(alpha=damo_config.alpha),
         tau=damo_config.tau,
-        alpha=damo_config.alpha,
+        beta1=damo_config.beta1,
+        beta2=damo_config.beta2,
         start_layer=damo_config.start_layer,
     )
 

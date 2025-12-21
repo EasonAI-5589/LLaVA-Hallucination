@@ -344,13 +344,15 @@ def model_forward(
             )
 
         hidden_states = layer_outputs[0]
-        
-        if self.config.start_layer is not None and self.config.alpha is not None:
-            if idx-1 >= self.config.start_layer:
+
+        start_layer = getattr(self.config, 'start_layer', None)
+        alpha = getattr(self.config, 'alpha', None)
+        if start_layer is not None and alpha is not None:
+            if idx-1 >= start_layer:
                 recent_hiddens = all_hidden_states + (hidden_states,)
                 stk = torch.stack(list(recent_hiddens), dim=0)
                 fused = self.fuse_by_criss_cross_attention(stk)
-                hidden_states = self.merge_hidden(hidden_states, fused, self.config.alpha)
+                hidden_states = self.merge_hidden(hidden_states, fused, alpha)
         
         if use_cache:
             next_decoder_cache += (layer_outputs[2 if output_attentions else 1],)
@@ -362,10 +364,11 @@ def model_forward(
     if output_hidden_states:
         all_hidden_states += (hidden_states,)
     
-    if self.config.beta is not None:
+    beta = getattr(self.config, 'beta', None)
+    if beta is not None:
         stk = torch.stack(list(all_hidden_states), dim=0)
         fused = self.fuse_by_global_attention(stk, top_k=None)
-        hidden_states_fused = self.merge_hidden(hidden_states, fused, self.config.beta)
+        hidden_states_fused = self.merge_hidden(hidden_states, fused, beta)
         hidden_states = self.norm(hidden_states)
         hidden_states_fused = self.norm(hidden_states_fused)
         logits = lm_head(hidden_states[0,-1:,:])

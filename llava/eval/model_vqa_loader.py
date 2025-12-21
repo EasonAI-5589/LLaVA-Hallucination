@@ -187,18 +187,20 @@ def eval_model(args):
               f"num_attn_candidates={opera_config.num_attn_candidates}, num_beams={opera_config.num_beams}")
 
     # DAMO configuration (only used when --decode damo)
-    # Official ICLR 2025 hyperparameters: tau=0.7, alpha=0.89
+    # Official ICLR 2025 hyperparameters (Table 6 - LLaVA POPE):
+    #   alpha=0.7 (soft weight), beta1=0.20, beta2=0.40, tau=-0.30
     damo_config = None
     damo_cleanup = None
     if args.decode == 'damo':
         damo_config = DAMOConfig(
-            tau=args.damo_tau,
             alpha=args.damo_alpha,
+            beta1=args.damo_beta1,
+            beta2=args.damo_beta2,
+            tau=args.damo_tau,
             start_layer=args.damo_start_layer,
-            aggregation_strategy=args.damo_aggregation,
         )
-        print(f"[DAMO] Config: tau={damo_config.tau}, alpha={damo_config.alpha}, "
-              f"start_layer={damo_config.start_layer}, aggregation={damo_config.aggregation_strategy}")
+        print(f"[DAMO] Config: alpha={damo_config.alpha}, beta1={damo_config.beta1}, "
+              f"beta2={damo_config.beta2}, tau={damo_config.tau}, start_layer={damo_config.start_layer}")
 
     data_bar = tqdm(zip(data_loader, questions), total=len(questions))
     for (input_ids, image_tensors, image_sizes), line in data_bar:
@@ -410,16 +412,18 @@ if __name__ == "__main__":
     parser.add_argument("--opera-num-beams", type=int, default=5,
                         help="OPERA: Number of beams for beam search (must be >= 2)")
     # DAMO-specific arguments (only used when --decode damo)
-    # Official ICLR 2025 hyperparameters: tau=0.7, alpha=0.89
-    parser.add_argument("--damo-tau", type=float, default=0.7,
-                        help="DAMO: Cosine similarity threshold (default: 0.7)")
-    parser.add_argument("--damo-alpha", type=float, default=0.89,
-                        help="DAMO: Mixing weight for current hidden states (default: 0.89)")
+    # Official ICLR 2025 hyperparameters (Table 6 - LLaVA POPE):
+    #   alpha=0.7, beta1=0.20, beta2=0.40, tau=-0.30
+    parser.add_argument("--damo-alpha", type=float, default=0.7,
+                        help="DAMO: Soft weight exponential decay (default: 0.7)")
+    parser.add_argument("--damo-beta1", type=float, default=0.20,
+                        help="DAMO: Weight for current hidden states (default: 0.20)")
+    parser.add_argument("--damo-beta2", type=float, default=0.40,
+                        help="DAMO: Weight for aggregated hidden states (default: 0.40)")
+    parser.add_argument("--damo-tau", type=float, default=-0.30,
+                        help="DAMO: Cosine similarity threshold, can be negative (default: -0.30)")
     parser.add_argument("--damo-start-layer", type=int, default=1,
                         help="DAMO: Layer to start applying correction (default: 1)")
-    parser.add_argument("--damo-aggregation", type=str, default="exponential_increase",
-                        choices=["uniform", "linear_increase", "exponential_increase", "linear_decrease"],
-                        help="DAMO: Aggregation strategy for previous hidden states")
     args = parser.parse_args()
 
     # Set default VTI data dir if not specified

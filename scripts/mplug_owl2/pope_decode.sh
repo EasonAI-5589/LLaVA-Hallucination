@@ -30,11 +30,12 @@ VTI_DATA_DIR=""
 VTI_VISUAL_PATH=""
 VTI_TEXTUAL_PATH=""
 
-# DAMO parameters (Official ICLR 2025 hyperparameters)
-DAMO_TAU=0.7
-DAMO_ALPHA=0.89
+# DAMO parameters (Official ICLR 2025 hyperparameters - Table 6 LLaVA POPE)
+DAMO_ALPHA=0.7        # Soft weight exponential decay
+DAMO_BETA1=0.20       # Weight for current hidden states
+DAMO_BETA2=0.40       # Weight for aggregated hidden states
+DAMO_TAU=-0.30        # Cosine similarity threshold (can be negative!)
 DAMO_START_LAYER=1
-DAMO_AGGREGATION="exponential_increase"
 
 # Parse arguments
 while [[ $# -gt 0 ]]; do
@@ -61,11 +62,12 @@ while [[ $# -gt 0 ]]; do
         --alpha-textual)   ALPHA_TEXTUAL="$2"; shift 2 ;;
         --num-demos)       NUM_DEMOS="$2"; shift 2 ;;
         --vti-data-dir)    VTI_DATA_DIR="$2"; shift 2 ;;
-        # DAMO options (Official ICLR 2025 hyperparameters)
-        --damo-tau)             DAMO_TAU="$2"; shift 2 ;;
+        # DAMO options (Official ICLR 2025 hyperparameters - Table 6)
         --damo-alpha)           DAMO_ALPHA="$2"; shift 2 ;;
+        --damo-beta1)           DAMO_BETA1="$2"; shift 2 ;;
+        --damo-beta2)           DAMO_BETA2="$2"; shift 2 ;;
+        --damo-tau)             DAMO_TAU="$2"; shift 2 ;;
         --damo-start-layer)     DAMO_START_LAYER="$2"; shift 2 ;;
-        --damo-aggregation)     DAMO_AGGREGATION="$2"; shift 2 ;;
         -h|--help)
             echo "Usage: $0 --decode <greedy|pai|vista|vti|damo> --dataset <gqa|coco|aokvqa>"
             echo ""
@@ -83,11 +85,12 @@ while [[ $# -gt 0 ]]; do
             echo "  --alpha-visual     Visual direction strength (default: 0.9)"
             echo "  --alpha-textual    Textual direction strength (default: 0.9)"
             echo ""
-            echo "DAMO options (Official ICLR 2025 hyperparameters):"
-            echo "  --damo-tau              Cosine similarity threshold (default: 0.7)"
-            echo "  --damo-alpha            Mixing weight for current hidden (default: 0.89)"
+            echo "DAMO options (Official ICLR 2025 - Table 6 LLaVA POPE):"
+            echo "  --damo-alpha            Soft weight exponential decay (default: 0.7)"
+            echo "  --damo-beta1            Weight for current hidden (default: 0.20)"
+            echo "  --damo-beta2            Weight for aggregated hidden (default: 0.40)"
+            echo "  --damo-tau              Cosine similarity threshold (default: -0.30)"
             echo "  --damo-start-layer      Start layer for correction (default: 1)"
-            echo "  --damo-aggregation      Aggregation strategy (default: exponential_increase)"
             exit 0 ;;
         *) echo "Unknown option: $1"; exit 1 ;;
     esac
@@ -129,7 +132,7 @@ case $DECODE in
         DECODE_ARGS="$USE_VTI_VISUAL $USE_VTI_TEXTUAL --vti-alpha-visual $ALPHA_VISUAL --vti-alpha-textual $ALPHA_TEXTUAL --vti-num-demos $NUM_DEMOS $VTI_DIR_ARG"
         ;;
     damo)
-        DECODE_ARGS="--damo-tau $DAMO_TAU --damo-alpha $DAMO_ALPHA --damo-start-layer $DAMO_START_LAYER --damo-aggregation $DAMO_AGGREGATION"
+        DECODE_ARGS="--damo-alpha $DAMO_ALPHA --damo-beta1 $DAMO_BETA1 --damo-beta2 $DAMO_BETA2 --damo-tau $DAMO_TAU --damo-start-layer $DAMO_START_LAYER"
         ;;
 esac
 

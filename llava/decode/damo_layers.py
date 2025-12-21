@@ -10,6 +10,16 @@ Hallucinations in Vision-Language Models (ICLR 2025)
 Key insight: VLMs tend to "overthink" during final decoding stages, making
 significant prediction shifts in the last few layers. DAMO enforces decoding
 consistency across layers using momentum-inspired aggregation.
+
+Official hyperparameters (Table 6 - LLaVA POPE):
+    alpha = 0.7   (soft weight exponential decay)
+    beta1 = 0.20  (current hidden weight in correction)
+    beta2 = 0.40  (aggregated hidden weight in correction)
+    tau = -0.30   (cosine similarity threshold)
+
+Correction formula:
+    if cos_sim < tau:
+        hidden = beta1 * current + beta2 * aggregated
 """
 
 import torch
@@ -23,12 +33,26 @@ from .layer_aggregator import SoftWeightAggregator
 
 @dataclass
 class DAMOState:
-    """State for tracking hidden states across layers."""
+    """State for tracking hidden states across layers.
+
+    Official hyperparameters from Table 6 (LLaVA POPE):
+        alpha = 0.7   (for soft weight aggregation)
+        beta1 = 0.20  (current hidden weight)
+        beta2 = 0.40  (aggregated hidden weight)
+        tau = -0.30   (cosine similarity threshold)
+    """
     previous_hidden: List[torch.Tensor] = field(default_factory=list)
     aggregator: Optional[SoftWeightAggregator] = None
-    tau: float = 0.7  # Cosine similarity threshold
-    alpha: float = 0.89  # Mixing weight for current hidden states
-    start_layer: int = 1  # Start applying DAMO from this layer
+
+    # Cosine similarity threshold (can be negative!)
+    tau: float = -0.30
+
+    # Correction weights: hidden = beta1 * current + beta2 * aggregated
+    beta1: float = 0.20  # Weight for current hidden states
+    beta2: float = 0.40  # Weight for aggregated hidden states
+
+    # Start applying DAMO from this layer
+    start_layer: int = 1
 
     def reset(self):
         """Reset state for new generation."""
@@ -68,6 +92,10 @@ class DAMOLayerHook:
     1. Stores hidden states from each layer
     2. Computes aggregated hidden states from previous layers
     3. Applies correction when cosine similarity is below threshold
+
+    Official correction formula:
+        if cos_sim < tau:
+            hidden = beta1 * current + beta2 * aggregated
     """
 
     def __init__(
@@ -112,9 +140,11 @@ class DAMOLayerHook:
         cos_sim = compute_batch_cosine_similarity(agg_hidden, hidden_states)
 
         # Apply correction if similarity is below threshold
+        # Official formula: hidden = beta1 * current + beta2 * aggregated
         if cos_sim < self.damo_state.tau:
-            alpha = self.damo_state.alpha
-            corrected_hidden = alpha * hidden_states + (1 - alpha) * agg_hidden
+            beta1 = self.damo_state.beta1
+            beta2 = self.damo_state.beta2
+            corrected_hidden = beta1 * hidden_states + beta2 * agg_hidden
 
             # Store corrected hidden states
             self.damo_state.previous_hidden.append(corrected_hidden.detach())
@@ -171,9 +201,9 @@ def add_damo_hooks(
 
     layers = get_transformer_layers(model)
 
-    # Initialize aggregator if not set
+    # Initialize aggregator if not set (default alpha=0.7)
     if damo_state.aggregator is None:
-        damo_state.aggregator = SoftWeightAggregator(strategy="exponential_increase")
+        damo_state.aggregator = SoftWeightAggregator(alpha=0.7)
 
     # Reset state
     damo_state.reset()

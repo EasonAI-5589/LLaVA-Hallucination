@@ -57,11 +57,12 @@ OPERA_THRESHOLD=15
 OPERA_NUM_ATTN_CANDIDATES=5
 OPERA_NUM_BEAMS=5
 
-# DAMO parameters (Official ICLR 2025 hyperparameters)
-DAMO_TAU=0.7
-DAMO_ALPHA=0.89
+# DAMO parameters (Official ICLR 2025 hyperparameters - Table 6 LLaVA POPE)
+DAMO_ALPHA=0.7        # Soft weight exponential decay
+DAMO_BETA1=0.20       # Weight for current hidden states
+DAMO_BETA2=0.40       # Weight for aggregated hidden states
+DAMO_TAU=-0.30        # Cosine similarity threshold (can be negative!)
 DAMO_START_LAYER=1
-DAMO_AGGREGATION="exponential_increase"
 
 # Parse arguments
 while [[ $# -gt 0 ]]; do
@@ -98,11 +99,12 @@ while [[ $# -gt 0 ]]; do
         --opera-threshold) OPERA_THRESHOLD="$2"; shift 2 ;;
         --opera-num-attn-candidates) OPERA_NUM_ATTN_CANDIDATES="$2"; shift 2 ;;
         --opera-num-beams) OPERA_NUM_BEAMS="$2"; shift 2 ;;
-        # DAMO (Official ICLR 2025 hyperparameters)
-        --damo-tau) DAMO_TAU="$2"; shift 2 ;;
+        # DAMO (Official ICLR 2025 hyperparameters - Table 6)
         --damo-alpha) DAMO_ALPHA="$2"; shift 2 ;;
+        --damo-beta1) DAMO_BETA1="$2"; shift 2 ;;
+        --damo-beta2) DAMO_BETA2="$2"; shift 2 ;;
+        --damo-tau) DAMO_TAU="$2"; shift 2 ;;
         --damo-start-layer) DAMO_START_LAYER="$2"; shift 2 ;;
-        --damo-aggregation) DAMO_AGGREGATION="$2"; shift 2 ;;
         --help|-h)
             echo "CHAIR Evaluation Script (Multi-GPU)"
             echo ""
@@ -134,11 +136,12 @@ while [[ $# -gt 0 ]]; do
             echo "  --opera-scale-factor FLOAT    Scale factor (default: 50)"
             echo "  --opera-threshold INT         Threshold (default: 15)"
             echo ""
-            echo "DAMO options (Official ICLR 2025 hyperparameters):"
-            echo "  --damo-tau FLOAT             Cosine similarity threshold (default: 0.7)"
-            echo "  --damo-alpha FLOAT           Mixing weight for current hidden (default: 0.89)"
+            echo "DAMO options (Official ICLR 2025 - Table 6 LLaVA POPE):"
+            echo "  --damo-alpha FLOAT           Soft weight exponential decay (default: 0.7)"
+            echo "  --damo-beta1 FLOAT           Weight for current hidden (default: 0.20)"
+            echo "  --damo-beta2 FLOAT           Weight for aggregated hidden (default: 0.40)"
+            echo "  --damo-tau FLOAT             Cosine similarity threshold (default: -0.30)"
             echo "  --damo-start-layer INT       Start layer for correction (default: 1)"
-            echo "  --damo-aggregation STR       Aggregation strategy (default: exponential_increase)"
             exit 0
             ;;
         *) echo "Unknown option: $1"; exit 1 ;;
@@ -163,7 +166,7 @@ elif [ "$DECODE" == "vti" ]; then
 elif [ "$DECODE" == "opera" ]; then
     PARAM="${PARAM}_scale${OPERA_SCALE_FACTOR}_th${OPERA_THRESHOLD}"
 elif [ "$DECODE" == "damo" ]; then
-    PARAM="${PARAM}_tau${DAMO_TAU}_a${DAMO_ALPHA}"
+    PARAM="${PARAM}_a${DAMO_ALPHA}_b1${DAMO_BETA1}_b2${DAMO_BETA2}_t${DAMO_TAU}"
 fi
 PARAM="${PARAM}_seed${SEED}"
 
@@ -193,7 +196,7 @@ elif [ "$DECODE" == "vti" ]; then
 elif [ "$DECODE" == "opera" ]; then
     DECODE_ARGS="--opera-scale-factor ${OPERA_SCALE_FACTOR} --opera-threshold ${OPERA_THRESHOLD} --opera-num-attn-candidates ${OPERA_NUM_ATTN_CANDIDATES} --opera-num-beams ${OPERA_NUM_BEAMS}"
 elif [ "$DECODE" == "damo" ]; then
-    DECODE_ARGS="--damo-tau ${DAMO_TAU} --damo-alpha ${DAMO_ALPHA} --damo-start-layer ${DAMO_START_LAYER} --damo-aggregation ${DAMO_AGGREGATION}"
+    DECODE_ARGS="--damo-alpha ${DAMO_ALPHA} --damo-beta1 ${DAMO_BETA1} --damo-beta2 ${DAMO_BETA2} --damo-tau ${DAMO_TAU} --damo-start-layer ${DAMO_START_LAYER}"
 fi
 
 # Create output directory
