@@ -211,8 +211,8 @@ def eval_model(args):
                 visual_vector, _ = obtain_vsv(model, [[neg_kwargs, pos_kwargs]])
                 add_vsv_layers(
                     model,
-                    torch.stack([visual_vector], dim=1).cuda(),
-                    [vista_config.vsv_lambda],
+                    visual_vector,  # shape: [num_layers, hidden_dim]
+                    vista_config.vsv_lambda,
                     tar_layers=vista_config.vsv_layers
                 )
                 vista_cleanup = True

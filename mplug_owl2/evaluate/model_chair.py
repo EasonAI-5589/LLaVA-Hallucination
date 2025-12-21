@@ -32,11 +32,11 @@ from mplug_owl2.mm_utils import (
     KeywordsStoppingCriteria
 )
 
-# Import decode methods from llava
-from llava.decode import PAIConfig, apply_pai_decode
-from llava.decode import VISTAConfig, obtain_vsv, add_vsv_layers, remove_vsv_layers, add_logits_flag, remove_logits_flag
-from llava.decode import VTIConfig, compute_vti_directions, apply_vti_decode
-from llava.decode import DAMOConfig, apply_damo_decode
+# Import decode methods - use mPLUG-specific implementations where available
+from mplug_owl2.decode import PAIConfig, apply_pai_decode
+from mplug_owl2.decode import VISTAConfig, obtain_vsv, add_vsv_layers, remove_vsv_layers, add_logits_flag, remove_logits_flag
+from mplug_owl2.decode import VTIConfig, compute_vti_directions, apply_vti_decode
+from mplug_owl2.decode import DAMOConfig, apply_damo_decode
 
 
 def extract_image_id(image_file):
@@ -204,8 +204,9 @@ def eval_model(args):
                 visual_vector, _ = obtain_vsv(model, [[neg_kwargs, pos_kwargs]])
                 add_vsv_layers(
                     model,
-                    torch.stack([visual_vector], dim=1).cuda(),
-                    [vista_config.vsv_lambda],
+                    visual_vector,  # shape: [num_layers, hidden_dim]
+                    vista_config.vsv_lambda,
+                    tar_layers=vista_config.vsv_layers
                 )
                 vista_cleanup = True
 

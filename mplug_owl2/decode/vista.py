@@ -70,32 +70,35 @@ class PCA(nn.Module):
 # ============== VSV Layer ==============
 
 class VSVLayer(nn.Module):
-    """Visual Steering Vector Layer."""
-    def __init__(self, vsv, lam, simple_mode=False):
+    """Visual Steering Vector Layer.
+
+    Injects a steering vector into MLP outputs to reinforce visual information.
+
+    Args:
+        vsv: Steering vector of shape [hidden_dim]
+        lam: Lambda scaling factor (float)
+    """
+    def __init__(self, vsv, lam):
         super().__init__()
-        self.vsv = vsv
+        # vsv should be [hidden_dim]
+        self.register_buffer('vsv', vsv)
         self.lam = lam
-        self.simple_mode = simple_mode
 
     def forward(self, x):
         if self.vsv is not None:
+            # x shape: [batch, seq_len, hidden_dim]
             x = x.float()
             original_norm = torch.norm(x, p=2, dim=-1, keepdim=True)
-            y = 0
-            if self.simple_mode:
-                vsv = self.vsv[0]
-                lam_schedule = self.lam[0]
-                y = lam_schedule * F.normalize(vsv, dim=-1).repeat(1, x.shape[1], 1)
-                x = F.normalize(F.normalize(x, p=2, dim=-1) + y, p=2, dim=-1) * original_norm
-            else:
-                for i in range(len(self.vsv)):
-                    lambda_sim = 1.0 + torch.max(
-                        torch.tensor([0.]).to(x.device),
-                        F.cosine_similarity(x, -self.vsv[i][None, None, :], dim=-1)
-                    ).unsqueeze(-1)
-                    y += self.lam[i] * lambda_sim * F.normalize(self.vsv[i], dim=-1).repeat(1, x.shape[1], 1)
-                y = y / len(self.vsv)
-                x = F.normalize(F.normalize(x.float(), p=2, dim=-1) + y, p=2, dim=-1) * original_norm
+
+            # Normalize vsv and expand to match x shape
+            vsv_normalized = F.normalize(self.vsv, dim=-1)  # [hidden_dim]
+            vsv_expanded = vsv_normalized.unsqueeze(0).unsqueeze(0)  # [1, 1, hidden_dim]
+
+            # Apply steering: x' = normalize(normalize(x) + lambda * vsv) * ||x||
+            x_normalized = F.normalize(x, p=2, dim=-1)
+            x_steered = F.normalize(x_normalized + self.lam * vsv_expanded, p=2, dim=-1)
+            x = x_steered * original_norm
+
             return x.half()
         return x
 
@@ -193,60 +196,89 @@ class ForwardTracer:
 # ============== VSV Computation ==============
 
 def get_hiddenstates(model, kwargs_list):
-    """Get hidden states for inputs."""
+    """Get hidden states for inputs.
+
+    Returns list of tuples (neg_hidden, pos_hidden) where each is
+    a tensor of shape [num_layers, hidden_dim] representing the last token.
+    """
     h_all = []
     for example_id in range(len(kwargs_list)):
         embeddings_for_all_styles = []
         for style_id in range(len(kwargs_list[example_id])):
             forward_trace = ForwardTrace()
-            with ForwardTracer(model, forward_trace):
+            context_manager = ForwardTracer(model, forward_trace)
+            with context_manager:
                 _ = model(use_cache=True, **kwargs_list[example_id][style_id])
-            embeddings_for_all_styles.append(forward_trace.residual_stream.hidden)
-        h_all.append(embeddings_for_all_styles)
+                # Access hidden states INSIDE the with block, before __exit__ processes them
+                h = forward_trace.residual_stream.hidden
+
+            # h is a list of lists after __exit__, but we need to extract before processing
+            # Actually after __exit__, h is processed. Let's handle the tensor format.
+            # After transpose in __exit__, shape is [batch, layers, seq_len, hidden_dim]
+            # We want [layers, hidden_dim] for the last token
+            if isinstance(h, torch.Tensor):
+                # Shape: [batch, layers, seq_len, hidden_dim]
+                embedding_token = h[0, :, -1, :]  # [layers, hidden_dim]
+            else:
+                # h is still a list (shouldn't happen after __exit__, but handle it)
+                embedding_token = []
+                for layer in range(len(h)):
+                    if isinstance(h[layer], torch.Tensor):
+                        embedding_token.append(h[layer][0, -1, :])  # [hidden_dim]
+                    elif isinstance(h[layer], list) and len(h[layer]) > 0:
+                        embedding_token.append(h[layer][0][0, -1, :])
+                embedding_token = torch.stack(embedding_token)  # [layers, hidden_dim]
+
+            embeddings_for_all_styles.append(embedding_token.cpu().clone())
+        h_all.append(tuple(embeddings_for_all_styles))
     return h_all
 
 
-def obtain_vsv(model, kwargs_list, n_components=1):
+def obtain_vsv(model, kwargs_list, rank=1):
     """
     Compute Visual Steering Vector using PCA.
 
     Args:
         model: mPLUG-Owl2 model
-        kwargs_list: List of (neg_kwargs, pos_kwargs) pairs
-        n_components: Number of PCA components
+        kwargs_list: List of [neg_kwargs, pos_kwargs] pairs
+        rank: PCA rank (default 1)
 
     Returns:
-        vsv: Visual steering vector
-        token_diff: Token difference for debugging
+        direction: The visual steering direction (num_layers, hidden_dim)
+        neg_emb: Mean negative embedding
     """
-    h_all = get_hiddenstates(model, kwargs_list)
-    layers = get_mplug_owl2_layers(model)
-    n_layers = len(layers) + 1
+    hidden_states = get_hiddenstates(model, kwargs_list)
+    num_demonstration = len(hidden_states)
 
-    vsv, token_diff = [], []
-    for layer_idx in range(n_layers):
-        h_tmp = []
-        for example_id in range(len(h_all)):
-            # Get positive (with image) and negative (without image) hidden states
-            neg_hidden = h_all[example_id][0][layer_idx]  # without image
-            pos_hidden = h_all[example_id][1][layer_idx]  # with image
+    neg_all = []
+    pos_all = []
+    hidden_states_all = []
 
-            # Handle sequence length mismatch
-            min_len = min(neg_hidden.shape[1], pos_hidden.shape[1])
-            neg_hidden = neg_hidden[:, -min_len:, :]
-            pos_hidden = pos_hidden[:, -min_len:, :]
+    for demonstration_id in range(num_demonstration):
+        # pos - neg difference (hidden_states[demo_id] is tuple of (neg, pos))
+        # Each is tensor of shape [num_layers, hidden_dim]
+        neg_emb_flat = hidden_states[demonstration_id][0].view(-1)
+        pos_emb_flat = hidden_states[demonstration_id][1].view(-1)
+        h = pos_emb_flat - neg_emb_flat
+        hidden_states_all.append(h)
+        neg_all.append(neg_emb_flat)
+        pos_all.append(pos_emb_flat)
 
-            h_tmp.append(pos_hidden[:, -1, :] - neg_hidden[:, -1, :])
+    fit_data = torch.stack(hidden_states_all)
+    neg_emb = torch.stack(neg_all).mean(0)
 
-        h_tmp = torch.cat(h_tmp, dim=0)
+    pca = PCA(n_components=rank).to(fit_data.device).fit(fit_data.float())
+    direction = (
+        pca.components_.sum(dim=0, keepdim=True) + pca.mean_
+    ).mean(0).view(
+        hidden_states[demonstration_id][0].size(0),
+        hidden_states[demonstration_id][0].size(1)
+    )
 
-        # PCA to find principal direction
-        pca = PCA(n_components=n_components).to(h_tmp.device)
-        pca.fit(h_tmp)
-        vsv.append(pca.components_[0])
-        token_diff.append(h_tmp.mean(0))
-
-    return torch.stack(vsv), torch.stack(token_diff)
+    return direction, neg_emb.view(
+        hidden_states[demonstration_id][0].size(0),
+        hidden_states[demonstration_id][0].size(1)
+    )
 
 
 # ============== VSV Layer Management ==============
@@ -254,28 +286,39 @@ def obtain_vsv(model, kwargs_list, n_components=1):
 _original_mlps = {}
 
 
-def add_vsv_layers(model, vsv: Tensor, alpha: list, tar_layers=None):
-    """Add VSV layers to model's MLP outputs."""
+def add_vsv_layers(model, vsv: Tensor, lam: float, tar_layers=None):
+    """Add VSV layers to model's MLP outputs.
+
+    Args:
+        model: mPLUG-Owl2 model
+        vsv: Visual steering vector of shape [num_layers, hidden_dim]
+        lam: Lambda scaling factor
+        tar_layers: Target layers string, e.g., "2,32" for layers 2-31
+    """
     global _original_mlps
     _original_mlps = {}
 
     layers = get_mplug_owl2_layers(model)
+    num_model_layers = len(layers)
 
+    # Determine which layers to apply VSV to
     if tar_layers is not None:
-        tar_layers = tar_layers.split(",")
-        if len(tar_layers) == 2:
-            s_idx, e_idx = int(tar_layers[0]), int(tar_layers[1])
-            layer_indices = list(range(s_idx, e_idx))
+        tar_layers_split = tar_layers.split(",")
+        if len(tar_layers_split) == 2:
+            s_idx, e_idx = int(tar_layers_split[0]), int(tar_layers_split[1])
+            layer_indices = list(range(s_idx, min(e_idx, num_model_layers)))
         else:
-            layer_indices = list(range(len(layers)))
+            layer_indices = list(range(num_model_layers))
     else:
-        layer_indices = list(range(len(layers)))
+        layer_indices = list(range(num_model_layers))
 
+    # vsv shape: [num_layers, hidden_dim]
     for i in layer_indices:
-        if i < len(layers) and i < len(vsv):
+        if i < num_model_layers and i < vsv.size(0):
             layer = layers[i]
             _original_mlps[i] = layer.mlp
-            layer.mlp = nn.Sequential(layer.mlp, VSVLayer(vsv[i], alpha))
+            # vsv[i] is [hidden_dim]
+            layer.mlp = nn.Sequential(layer.mlp, VSVLayer(vsv[i].cuda(), lam))
 
 
 def remove_vsv_layers(model):
