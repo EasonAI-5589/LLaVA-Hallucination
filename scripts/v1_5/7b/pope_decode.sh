@@ -32,13 +32,11 @@ VTI_VISUAL_PATH=""
 VTI_TEXTUAL_PATH=""
 DEFAULT_COCO_DIR="/mnt/bn/bes-mllm-shared/data/LLaVA/LLaVA-Eval/pope"  # Default COCO directory for VTI
 
-# DAMO parameters
-DAMO_USE_MOMENTUM="--damo-momentum"
-DAMO_MOMENTUM_WEIGHT=0.3
-DAMO_START_LAYER=2
-DAMO_USE_SLA="--damo-sla"
-DAMO_SLA_LAYERS="25,30"
-DAMO_SLA_ALPHA=0.3
+# DAMO parameters (Official ICLR 2025 hyperparameters)
+DAMO_TAU=0.7
+DAMO_ALPHA=0.89
+DAMO_START_LAYER=1
+DAMO_AGGREGATION="exponential_increase"
 
 # Parse arguments
 while [[ $# -gt 0 ]]; do
@@ -67,15 +65,11 @@ while [[ $# -gt 0 ]]; do
         --vti-data-dir)    VTI_DATA_DIR="$2"; shift 2 ;;
         --vti-visual-path) VTI_VISUAL_PATH="$2"; shift 2 ;;
         --vti-textual-path) VTI_TEXTUAL_PATH="$2"; shift 2 ;;
-        # DAMO options
-        --damo-momentum)        DAMO_USE_MOMENTUM="--damo-momentum"; shift ;;
-        --no-damo-momentum)     DAMO_USE_MOMENTUM=""; shift ;;
-        --damo-momentum-weight) DAMO_MOMENTUM_WEIGHT="$2"; shift 2 ;;
+        # DAMO options (Official ICLR 2025 hyperparameters)
+        --damo-tau)             DAMO_TAU="$2"; shift 2 ;;
+        --damo-alpha)           DAMO_ALPHA="$2"; shift 2 ;;
         --damo-start-layer)     DAMO_START_LAYER="$2"; shift 2 ;;
-        --damo-sla)             DAMO_USE_SLA="--damo-sla"; shift ;;
-        --no-damo-sla)          DAMO_USE_SLA=""; shift ;;
-        --damo-sla-layers)      DAMO_SLA_LAYERS="$2"; shift 2 ;;
-        --damo-sla-alpha)       DAMO_SLA_ALPHA="$2"; shift 2 ;;
+        --damo-aggregation)     DAMO_AGGREGATION="$2"; shift 2 ;;
         -h|--help)
             echo "Usage: $0 --decode <greedy|pai|vista|vti|damo> --dataset <gqa|coco|aokvqa>"
             echo ""
@@ -103,15 +97,11 @@ while [[ $# -gt 0 ]]; do
             echo "  --vti-visual-path  Pre-computed visual direction file"
             echo "  --vti-textual-path Pre-computed textual direction file"
             echo ""
-            echo "DAMO options:"
-            echo "  --damo-momentum         Enable momentum accumulation (default: on)"
-            echo "  --no-damo-momentum      Disable momentum accumulation"
-            echo "  --damo-momentum-weight  Momentum weight (default: 0.3)"
-            echo "  --damo-start-layer      Start layer for momentum (default: 2)"
-            echo "  --damo-sla              Enable Self-Logits Augmentation (default: on)"
-            echo "  --no-damo-sla           Disable Self-Logits Augmentation"
-            echo "  --damo-sla-layers       SLA layers (default: 25,30)"
-            echo "  --damo-sla-alpha        SLA mix weight (default: 0.3)"
+            echo "DAMO options (Official ICLR 2025 hyperparameters):"
+            echo "  --damo-tau              Cosine similarity threshold (default: 0.7)"
+            echo "  --damo-alpha            Mixing weight for current hidden (default: 0.89)"
+            echo "  --damo-start-layer      Start layer for correction (default: 1)"
+            echo "  --damo-aggregation      Aggregation strategy (default: exponential_increase)"
             exit 0 ;;
         *) echo "Unknown option: $1"; exit 1 ;;
     esac
@@ -158,15 +148,14 @@ elif [ "$DECODE" == "vti" ]; then
     [ "$USE_VTI_VISUAL" == "--no-vti-visual" ] && PARAM="${PARAM}_novis"
     [ "$USE_VTI_TEXTUAL" == "--no-vti-textual" ] && PARAM="${PARAM}_notxt"
 elif [ "$DECODE" == "damo" ]; then
-    [ -n "$DAMO_USE_MOMENTUM" ] && PARAM="${PARAM}_mom${DAMO_MOMENTUM_WEIGHT}"
-    [ -n "$DAMO_USE_SLA" ] && PARAM="${PARAM}_sla${DAMO_SLA_ALPHA}"
+    PARAM="${PARAM}_tau${DAMO_TAU}_a${DAMO_ALPHA}"
 fi
 
 echo "==> Dataset: $DATASET, Decode: $DECODE, Token: $TOKEN"
 [ "$DECODE" == "pai" ] && echo "    PAI: alpha=${ALPHA}, CFG=${USE_CFG:-off}, gamma=${GAMMA}"
 [ "$DECODE" == "vista" ] && echo "    VISTA: VSV=${USE_VSV:-off}(lambda=${VSV_LAMBDA}), SLA=${USE_SLA:-off}(alpha=${SLA_ALPHA})"
 [ "$DECODE" == "vti" ] && echo "    VTI: visual=${USE_VTI_VISUAL}(alpha=${ALPHA_VISUAL}), textual=${USE_VTI_TEXTUAL}(alpha=${ALPHA_TEXTUAL})"
-[ "$DECODE" == "damo" ] && echo "    DAMO: momentum=${DAMO_USE_MOMENTUM:-off}(weight=${DAMO_MOMENTUM_WEIGHT}), SLA=${DAMO_USE_SLA:-off}(alpha=${DAMO_SLA_ALPHA})"
+[ "$DECODE" == "damo" ] && echo "    DAMO: tau=${DAMO_TAU}, alpha=${DAMO_ALPHA}, start_layer=${DAMO_START_LAYER}"
 
 # Set default VTI data dir to COCO if not specified
 if [ "$DECODE" == "vti" ] && [ -z "$VTI_DATA_DIR" ]; then
@@ -186,7 +175,7 @@ elif [ "$DECODE" == "vti" ]; then
     [ -n "$VTI_VISUAL_PATH" ] && DECODE_ARGS="${DECODE_ARGS} --vti-visual-path ${VTI_VISUAL_PATH}"
     [ -n "$VTI_TEXTUAL_PATH" ] && DECODE_ARGS="${DECODE_ARGS} --vti-textual-path ${VTI_TEXTUAL_PATH}"
 elif [ "$DECODE" == "damo" ]; then
-    DECODE_ARGS="${DAMO_USE_MOMENTUM} --damo-momentum-weight ${DAMO_MOMENTUM_WEIGHT} --damo-start-layer ${DAMO_START_LAYER} ${DAMO_USE_SLA} --damo-sla-layers ${DAMO_SLA_LAYERS} --damo-sla-alpha ${DAMO_SLA_ALPHA}"
+    DECODE_ARGS="--damo-tau ${DAMO_TAU} --damo-alpha ${DAMO_ALPHA} --damo-start-layer ${DAMO_START_LAYER} --damo-aggregation ${DAMO_AGGREGATION}"
 fi
 
 # Run inference

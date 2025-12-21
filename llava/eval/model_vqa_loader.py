@@ -10,7 +10,7 @@ from llava.decode import PAIConfig, apply_pai_decode
 from llava.decode import VISTAConfig, obtain_vsv, add_vsv_layers, remove_vsv_layers, add_logits_flag, remove_logits_flag
 from llava.decode import VTIConfig, compute_vti_directions, apply_vti_decode
 from llava.decode import OPERAConfig, compute_key_position, run_opera_generate
-from llava.decode import DAMOConfig, apply_damo_decode, DAMOLogitsProcessor
+from llava.decode import DAMOConfig, apply_damo_decode
 from llava.conversation import conv_templates, SeparatorStyle
 from llava.model.builder import load_pretrained_model
 from llava.utils import disable_torch_init
@@ -187,21 +187,18 @@ def eval_model(args):
               f"num_attn_candidates={opera_config.num_attn_candidates}, num_beams={opera_config.num_beams}")
 
     # DAMO configuration (only used when --decode damo)
+    # Official ICLR 2025 hyperparameters: tau=0.7, alpha=0.89
     damo_config = None
     damo_cleanup = None
-    damo_state = None
     if args.decode == 'damo':
         damo_config = DAMOConfig(
-            use_momentum=args.damo_use_momentum,
-            momentum_weight=args.damo_momentum_weight,
+            tau=args.damo_tau,
+            alpha=args.damo_alpha,
             start_layer=args.damo_start_layer,
-            num_layers=32,  # Will be updated when hooks are added
-            use_sla=args.damo_use_sla,
-            sla_layers=[int(x) for x in args.damo_sla_layers.split(",")],
-            sla_alpha=args.damo_sla_alpha,
+            aggregation_strategy=args.damo_aggregation,
         )
-        print(f"[DAMO] Config: momentum={damo_config.use_momentum}, weight={damo_config.momentum_weight}, "
-              f"sla={damo_config.use_sla}, sla_layers={damo_config.sla_layers}")
+        print(f"[DAMO] Config: tau={damo_config.tau}, alpha={damo_config.alpha}, "
+              f"start_layer={damo_config.start_layer}, aggregation={damo_config.aggregation_strategy}")
 
     data_bar = tqdm(zip(data_loader, questions), total=len(questions))
     for (input_ids, image_tensors, image_sizes), line in data_bar:
@@ -253,12 +250,6 @@ def eval_model(args):
         # Apply DAMO decoding if enabled
         if damo_config is not None:
             damo_cleanup = apply_damo_decode(model, damo_config)
-            # Import DAMOState for logits processor
-            from llava.decode.damo_layers import DAMOState
-            # Get damo_state from the hooks (global state)
-            from llava.decode.damo_layers import _damo_hooks
-            if _damo_hooks:
-                damo_state = _damo_hooks[0].fn.damo_state if hasattr(_damo_hooks[0], 'fn') else None
 
         with torch.inference_mode():
             # OPERA decoding (standalone implementation)
@@ -419,22 +410,16 @@ if __name__ == "__main__":
     parser.add_argument("--opera-num-beams", type=int, default=5,
                         help="OPERA: Number of beams for beam search (must be >= 2)")
     # DAMO-specific arguments (only used when --decode damo)
-    parser.add_argument("--damo-use-momentum", action="store_true", default=True,
-                        help="DAMO: Enable momentum accumulation")
-    parser.add_argument("--no-damo-use-momentum", action="store_false", dest="damo_use_momentum",
-                        help="DAMO: Disable momentum accumulation")
-    parser.add_argument("--damo-momentum-weight", type=float, default=0.3,
-                        help="DAMO: Base weight for similarity scaling")
-    parser.add_argument("--damo-start-layer", type=int, default=2,
-                        help="DAMO: Layer to start momentum accumulation")
-    parser.add_argument("--damo-use-sla", action="store_true", default=True,
-                        help="DAMO: Enable Self-Logits Augmentation")
-    parser.add_argument("--no-damo-use-sla", action="store_false", dest="damo_use_sla",
-                        help="DAMO: Disable Self-Logits Augmentation")
-    parser.add_argument("--damo-sla-layers", type=str, default="25,30",
-                        help="DAMO: Early layers for SLA, comma-separated")
-    parser.add_argument("--damo-sla-alpha", type=float, default=0.3,
-                        help="DAMO: SLA mix weight")
+    # Official ICLR 2025 hyperparameters: tau=0.7, alpha=0.89
+    parser.add_argument("--damo-tau", type=float, default=0.7,
+                        help="DAMO: Cosine similarity threshold (default: 0.7)")
+    parser.add_argument("--damo-alpha", type=float, default=0.89,
+                        help="DAMO: Mixing weight for current hidden states (default: 0.89)")
+    parser.add_argument("--damo-start-layer", type=int, default=1,
+                        help="DAMO: Layer to start applying correction (default: 1)")
+    parser.add_argument("--damo-aggregation", type=str, default="exponential_increase",
+                        choices=["uniform", "linear_increase", "exponential_increase", "linear_decrease"],
+                        help="DAMO: Aggregation strategy for previous hidden states")
     args = parser.parse_args()
 
     # Set default VTI data dir if not specified

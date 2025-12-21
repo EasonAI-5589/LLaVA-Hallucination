@@ -103,15 +103,12 @@ CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/pope_decode.sh \
     --alpha-textual 0.9
 
 # ========== DAMO [ICLR 2025] ==========
-# DAMO - Momentum + SLA
+# DAMO - Official hyperparameters: tau=0.7, alpha=0.89
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/pope_decode.sh \
     --decode damo \
     --dataset coco \
-    --damo-momentum \
-    --damo-momentum-weight 0.3 \
-    --damo-start-layer 2 \
-    --damo-sla \
-    --damo-sla-alpha 0.3
+    --damo-tau 0.7 \
+    --damo-alpha 0.89
 ```
 
 ### CHAIR Evaluation
@@ -145,11 +142,8 @@ CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/chair.sh \
 # ========== DAMO [ICLR 2025] ==========
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/chair.sh \
     --decode damo \
-    --damo-momentum \
-    --damo-momentum-weight 0.3 \
-    --damo-start-layer 2 \
-    --damo-sla \
-    --damo-sla-alpha 0.3
+    --damo-tau 0.7 \
+    --damo-alpha 0.89
 ```
 
 ### Script Options
@@ -183,15 +177,11 @@ VTI options:
   --alpha-textual    Textual direction strength (default: 0.9)
   --num-demos        Number of demos for direction computation (default: 50)
 
-DAMO options:
-  --damo-momentum         Enable momentum accumulation (default: on)
-  --no-damo-momentum      Disable momentum accumulation
-  --damo-momentum-weight  Momentum weight (default: 0.3)
-  --damo-start-layer      Start layer for momentum (default: 2)
-  --damo-sla              Enable Self-Logits Augmentation (default: on)
-  --no-damo-sla           Disable Self-Logits Augmentation
-  --damo-sla-layers       SLA layers (default: 25,30)
-  --damo-sla-alpha        SLA mix weight (default: 0.3)
+DAMO options (Official ICLR 2025 hyperparameters):
+  --damo-tau              Cosine similarity threshold (default: 0.7)
+  --damo-alpha            Mixing weight for current hidden (default: 0.89)
+  --damo-start-layer      Start layer for correction (default: 1)
+  --damo-aggregation      Aggregation strategy (default: exponential_increase)
 ```
 
 ---
@@ -236,11 +226,8 @@ CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/mplug_owl2/pope_decode.sh \
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/mplug_owl2/pope_decode.sh \
     --decode damo \
     --dataset coco \
-    --damo-momentum \
-    --damo-momentum-weight 0.3 \
-    --damo-start-layer 2 \
-    --damo-sla \
-    --damo-sla-alpha 0.3
+    --damo-tau 0.7 \
+    --damo-alpha 0.89
 ```
 
 ### CHAIR Evaluation
@@ -274,11 +261,8 @@ CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/mplug_owl2/chair.sh \
 # ========== DAMO [ICLR 2025] ==========
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/mplug_owl2/chair.sh \
     --decode damo \
-    --damo-momentum \
-    --damo-momentum-weight 0.3 \
-    --damo-start-layer 2 \
-    --damo-sla \
-    --damo-sla-alpha 0.3
+    --damo-tau 0.7 \
+    --damo-alpha 0.89
 ```
 
 ### Configuration
@@ -511,58 +495,56 @@ output_ids = run_opera_generate(
 
 ## DAMO Method
 
-**DAMO (Decoding by Accumulating Activations Momentum)** reduces hallucination by accumulating hidden state momentum across transformer layers with adaptive cosine similarity weighting.
+**DAMO (Decoding by Accumulating Activations Momentum)** reduces hallucination by enforcing decoding consistency across transformer layers. When aggregated previous hidden states diverge from current hidden states (measured by cosine similarity), it applies a correction to maintain consistency.
 
-### Two Mechanisms
+### Core Mechanism
 
-1. **Momentum Accumulation**: Tracks activation patterns across layers, using cosine similarity to adaptively weight momentum updates
-2. **SLA (Self-Logits Augmentation)**: Uses early layer hidden states to compute logits, mixes with final layer logits
+DAMO aggregates hidden states from previous layers using soft-weighted averaging, then checks if the current layer's hidden states are consistent with this aggregation. If cosine similarity falls below a threshold (`tau`), it mixes the aggregated states with current states.
 
-### Core Implementation
+### Core Implementation (Official ICLR 2025)
 
 ```python
-# Momentum accumulation across layers
-if layer_idx >= start_layer:
-    similarity = cosine_similarity(momentum, hidden_states)
-    weight = 1 + similarity * momentum_weight * (layer_idx / num_layers)
-    momentum = momentum * weight + hidden_states * (2 - weight)
-else:
-    momentum = hidden_states
+# Aggregate previous hidden states with weighted averaging
+aggregated = soft_weight_aggregator(previous_hidden_states)  # exponential_increase weights
 
-# SLA: compute early layer logits
-if layer_idx in sla_layers:  # e.g., [25, 30]
-    early_logits = lm_head(norm(hidden_states))
-    final_logits = (1 - sla_alpha) * final_logits + sla_alpha * early_logits
+# Check consistency via cosine similarity
+similarity = cosine_similarity(aggregated, current_hidden_states)
+
+# Apply correction if below threshold
+if similarity < tau:  # tau=0.7
+    current_hidden_states = alpha * current_hidden_states + (1 - alpha) * aggregated
+    # alpha=0.89: mostly keep current, but mix in aggregated to correct drift
 ```
 
-### Parameters
+### Parameters (Official Hyperparameters)
 
-| Parameter | Default | Description |
-|-----------|---------|-------------|
-| `momentum_weight` | 0.3 | Base weight for similarity scaling |
-| `start_layer` | 2 | Layer to start momentum accumulation |
-| `sla_layers` | "25,30" | Early layers for SLA logits |
-| `sla_alpha` | 0.3 | SLA mix weight |
+| Parameter | Default | Official | Description |
+|-----------|---------|----------|-------------|
+| `tau` | 0.7 | 0.7 | Cosine similarity threshold for correction |
+| `alpha` | 0.89 | 0.89 | Mixing weight (higher = more current, less correction) |
+| `start_layer` | 1 | 1 | Layer to start applying DAMO |
+| `aggregation_strategy` | exponential_increase | exponential_increase | Weight strategy for aggregation |
 
 ### Files
 
 ```
 llava/decode/
 ├── __init__.py
-├── damo_utils.py      # DAMOConfig, apply_damo_decode
-└── damo_layers.py     # DAMOState, add/remove_damo_hooks
+├── damo_utils.py       # DAMOConfig, apply_damo_decode
+├── damo_layers.py      # DAMOState, add/remove_damo_hooks
+└── layer_aggregator.py # SoftWeightAggregator (uniform, linear, exponential)
 ```
 
 ### Usage
 
 ```bash
-# POPE Evaluation with DAMO
+# POPE Evaluation with DAMO (official hyperparameters)
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/pope_decode.sh \
-    --decode damo --dataset gqa
+    --decode damo --dataset coco --damo-tau 0.7 --damo-alpha 0.89
 
 # CHAIR Evaluation with DAMO
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/chair.sh \
-    --decode damo --damo-momentum-weight 0.3 --damo-sla-alpha 0.3
+    --decode damo --damo-tau 0.7 --damo-alpha 0.89
 ```
 
 ---

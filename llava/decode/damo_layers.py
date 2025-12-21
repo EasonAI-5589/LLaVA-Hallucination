@@ -1,116 +1,82 @@
 """
 DAMO (Decoding by Accumulating Activations Momentum) Layer Implementation
 
-Implements momentum accumulation across transformer layers with
-cosine similarity-based adaptive weighting.
+Implements layer-wise hidden state aggregation with cosine similarity-based
+adaptive correction to mitigate hallucinations.
 
-Reference: Decoding by Accumulating Activations Momentum for Mitigating
-Hallucination in Large Vision-Language Models (EMNLP 2024)
+Reference: DAMO: Decoding by Accumulating Activations Momentum for Mitigating
+Hallucinations in Vision-Language Models (ICLR 2025)
+
+Key insight: VLMs tend to "overthink" during final decoding stages, making
+significant prediction shifts in the last few layers. DAMO enforces decoding
+consistency across layers using momentum-inspired aggregation.
 """
 
 import torch
 from torch import nn
 from torch.nn import functional as F
-from typing import Optional, List, Dict, Any
+from typing import Optional, List
 from dataclasses import dataclass, field
+
+from .layer_aggregator import SoftWeightAggregator
 
 
 @dataclass
 class DAMOState:
-    """State for tracking momentum across layers."""
-    momentum: Optional[torch.Tensor] = None
-    momentum_weight: float = 0.3
-    start_layer: int = 2
-    num_layers: int = 32
-    sla_logits: List[torch.Tensor] = field(default_factory=list)
-    current_layer: int = 0
+    """State for tracking hidden states across layers."""
+    previous_hidden: List[torch.Tensor] = field(default_factory=list)
+    aggregator: Optional[SoftWeightAggregator] = None
+    tau: float = 0.7  # Cosine similarity threshold
+    alpha: float = 0.89  # Mixing weight for current hidden states
+    start_layer: int = 1  # Start applying DAMO from this layer
+
+    def reset(self):
+        """Reset state for new generation."""
+        self.previous_hidden = []
 
 
-def cosine_similarity_per_token(x: torch.Tensor, y: torch.Tensor) -> torch.Tensor:
+def compute_batch_cosine_similarity(
+    x: torch.Tensor,
+    y: torch.Tensor,
+) -> float:
     """
-    Compute cosine similarity between two tensors along the last dimension.
+    Compute mean cosine similarity between two tensors.
 
     Args:
         x: Tensor of shape (batch, seq_len, hidden_dim)
         y: Tensor of shape (batch, seq_len, hidden_dim)
 
     Returns:
-        Tensor of shape (batch, seq_len) with cosine similarity per token
+        Mean cosine similarity as a float
     """
-    x_norm = F.normalize(x, p=2, dim=-1)
-    y_norm = F.normalize(y, p=2, dim=-1)
-    similarity = (x_norm * y_norm).sum(dim=-1)
-    return similarity
+    # Flatten to (batch, -1)
+    x_flat = x.reshape(x.size(0), -1)
+    y_flat = y.reshape(y.size(0), -1)
+
+    # Compute cosine similarity per batch
+    cos_sim = F.cosine_similarity(x_flat, y_flat, dim=-1)
+
+    # Return mean similarity
+    return cos_sim.mean().item()
 
 
-def accumulate_momentum(
-    hidden_states: torch.Tensor,
-    momentum: Optional[torch.Tensor],
-    layer_idx: int,
-    momentum_weight: float = 0.3,
-    start_layer: int = 2,
-    num_layers: int = 32,
-) -> torch.Tensor:
+class DAMOLayerHook:
     """
-    Accumulate momentum with cosine similarity-based adaptive weighting.
+    Forward hook for DAMO layer-wise correction.
 
-    The momentum accumulation formula:
-        weight = 1 + similarity * momentum_weight * ((layer_idx - 1) / num_layers)
-        new_momentum = momentum * weight + hidden_states * (1 - weight + 1)
-
-    Args:
-        hidden_states: Current layer hidden states (batch, seq_len, hidden_dim)
-        momentum: Accumulated momentum from previous layers
-        layer_idx: Current layer index
-        momentum_weight: Base weight for similarity scaling
-        start_layer: Layer to start momentum accumulation
-        num_layers: Total number of layers (for weight scaling)
-
-    Returns:
-        Updated momentum tensor
+    This hook:
+    1. Stores hidden states from each layer
+    2. Computes aggregated hidden states from previous layers
+    3. Applies correction when cosine similarity is below threshold
     """
-    if layer_idx < start_layer:
-        # Before start_layer, just use hidden_states as initial momentum
-        return hidden_states.clone()
 
-    if momentum is None:
-        return hidden_states.clone()
-
-    # Compute cosine similarity between momentum and current hidden states
-    similarity = cosine_similarity_per_token(momentum, hidden_states)
-    similarity = similarity.unsqueeze(-1)  # (batch, seq_len, 1)
-
-    # Compute adaptive weight
-    layer_scale = (layer_idx - 1) / num_layers
-    weight = 1 + similarity * momentum_weight * layer_scale
-
-    # Update momentum
-    # Original: momentum * weight + hidden_states * (1 - weight + 1)
-    # = momentum * weight + hidden_states * (2 - weight)
-    new_momentum = momentum * weight + hidden_states * (2 - weight)
-
-    return new_momentum
-
-
-class DAMOHook:
-    """
-    Forward hook for DAMO momentum accumulation.
-    """
     def __init__(
         self,
         damo_state: DAMOState,
         layer_idx: int,
-        sla_layers: Optional[List[int]] = None,
-        sla_alpha: Optional[float] = None,
-        lm_head: Optional[nn.Module] = None,
-        norm: Optional[nn.Module] = None,
     ):
         self.damo_state = damo_state
         self.layer_idx = layer_idx
-        self.sla_layers = sla_layers or []
-        self.sla_alpha = sla_alpha
-        self.lm_head = lm_head
-        self.norm = norm
 
     def __call__(self, module, input, output):
         """
@@ -124,30 +90,44 @@ class DAMOHook:
         # Get hidden states from output
         if isinstance(output, tuple):
             hidden_states = output[0]
+            rest = output[1:]
         else:
             hidden_states = output
+            rest = ()
 
-        # Accumulate momentum
-        new_momentum = accumulate_momentum(
-            hidden_states,
-            self.damo_state.momentum,
-            self.layer_idx,
-            self.damo_state.momentum_weight,
-            self.damo_state.start_layer,
-            self.damo_state.num_layers,
-        )
-        self.damo_state.momentum = new_momentum
+        # Skip if before start layer
+        if self.layer_idx < self.damo_state.start_layer:
+            self.damo_state.previous_hidden.append(hidden_states.detach())
+            return output
 
-        # Compute SLA logits if this is a target layer
-        if self.layer_idx in self.sla_layers and self.lm_head is not None and self.norm is not None:
-            # Apply norm and lm_head to get early logits
-            with torch.no_grad():
-                normalized = self.norm(hidden_states)
-                early_logits = self.lm_head(normalized)
-                # Only keep last token logits
-                self.damo_state.sla_logits.append(early_logits[:, -1:, :])
+        # Skip if no previous hidden states
+        if not self.damo_state.previous_hidden:
+            self.damo_state.previous_hidden.append(hidden_states.detach())
+            return output
 
-        return output
+        # Compute aggregated hidden states from previous layers
+        agg_hidden = self.damo_state.aggregator(self.damo_state.previous_hidden)
+
+        # Compute cosine similarity
+        cos_sim = compute_batch_cosine_similarity(agg_hidden, hidden_states)
+
+        # Apply correction if similarity is below threshold
+        if cos_sim < self.damo_state.tau:
+            alpha = self.damo_state.alpha
+            corrected_hidden = alpha * hidden_states + (1 - alpha) * agg_hidden
+
+            # Store corrected hidden states
+            self.damo_state.previous_hidden.append(corrected_hidden.detach())
+
+            # Return corrected output
+            if rest:
+                return (corrected_hidden,) + rest
+            else:
+                return corrected_hidden
+        else:
+            # No correction needed
+            self.damo_state.previous_hidden.append(hidden_states.detach())
+            return output
 
 
 def get_transformer_layers(model):
@@ -171,27 +151,6 @@ def get_transformer_layers(model):
     raise ValueError("Could not find transformer layers in model")
 
 
-def get_norm_and_lm_head(model):
-    """
-    Get the final norm layer and LM head from a model.
-    """
-    norm = None
-    lm_head = None
-
-    # Try Llama/LLaVA style
-    if hasattr(model, 'model') and hasattr(model.model, 'norm'):
-        norm = model.model.norm
-    if hasattr(model, 'lm_head'):
-        lm_head = model.lm_head
-
-    # Try GPT style
-    if norm is None and hasattr(model, 'transformer'):
-        if hasattr(model.transformer, 'ln_f'):
-            norm = model.transformer.ln_f
-
-    return norm, lm_head
-
-
 # Store hooks for cleanup
 _damo_hooks: List = []
 
@@ -199,37 +158,30 @@ _damo_hooks: List = []
 def add_damo_hooks(
     model,
     damo_state: DAMOState,
-    sla_layers: Optional[List[int]] = None,
-    sla_alpha: Optional[float] = None,
 ):
     """
     Add DAMO hooks to model's transformer layers.
 
     Args:
         model: The language model
-        damo_state: DAMO state for tracking momentum
-        sla_layers: Layers to compute SLA logits from
-        sla_alpha: SLA mixing weight
+        damo_state: DAMO state for tracking hidden states
     """
     global _damo_hooks
     _damo_hooks = []
 
     layers = get_transformer_layers(model)
-    norm, lm_head = get_norm_and_lm_head(model)
 
-    # Update state with actual number of layers
-    damo_state.num_layers = len(layers)
-    damo_state.momentum = None
-    damo_state.sla_logits = []
+    # Initialize aggregator if not set
+    if damo_state.aggregator is None:
+        damo_state.aggregator = SoftWeightAggregator(strategy="exponential_increase")
+
+    # Reset state
+    damo_state.reset()
 
     for layer_idx, layer in enumerate(layers):
-        hook = DAMOHook(
+        hook = DAMOLayerHook(
             damo_state=damo_state,
             layer_idx=layer_idx,
-            sla_layers=sla_layers,
-            sla_alpha=sla_alpha,
-            lm_head=lm_head,
-            norm=norm,
         )
         handle = layer.register_forward_hook(hook)
         _damo_hooks.append(handle)

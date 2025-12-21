@@ -57,13 +57,11 @@ OPERA_THRESHOLD=15
 OPERA_NUM_ATTN_CANDIDATES=5
 OPERA_NUM_BEAMS=5
 
-# DAMO parameters
-DAMO_MOMENTUM="--damo-momentum"
-DAMO_MOMENTUM_WEIGHT=0.3
-DAMO_START_LAYER=2
-DAMO_SLA="--damo-sla"
-DAMO_SLA_LAYERS="25,30"
-DAMO_SLA_ALPHA=0.3
+# DAMO parameters (Official ICLR 2025 hyperparameters)
+DAMO_TAU=0.7
+DAMO_ALPHA=0.89
+DAMO_START_LAYER=1
+DAMO_AGGREGATION="exponential_increase"
 
 # Parse arguments
 while [[ $# -gt 0 ]]; do
@@ -100,15 +98,11 @@ while [[ $# -gt 0 ]]; do
         --opera-threshold) OPERA_THRESHOLD="$2"; shift 2 ;;
         --opera-num-attn-candidates) OPERA_NUM_ATTN_CANDIDATES="$2"; shift 2 ;;
         --opera-num-beams) OPERA_NUM_BEAMS="$2"; shift 2 ;;
-        # DAMO
-        --damo-momentum) DAMO_MOMENTUM="--damo-momentum"; shift ;;
-        --no-damo-momentum) DAMO_MOMENTUM=""; shift ;;
-        --damo-momentum-weight) DAMO_MOMENTUM_WEIGHT="$2"; shift 2 ;;
+        # DAMO (Official ICLR 2025 hyperparameters)
+        --damo-tau) DAMO_TAU="$2"; shift 2 ;;
+        --damo-alpha) DAMO_ALPHA="$2"; shift 2 ;;
         --damo-start-layer) DAMO_START_LAYER="$2"; shift 2 ;;
-        --damo-sla) DAMO_SLA="--damo-sla"; shift ;;
-        --no-damo-sla) DAMO_SLA=""; shift ;;
-        --damo-sla-layers) DAMO_SLA_LAYERS="$2"; shift 2 ;;
-        --damo-sla-alpha) DAMO_SLA_ALPHA="$2"; shift 2 ;;
+        --damo-aggregation) DAMO_AGGREGATION="$2"; shift 2 ;;
         --help|-h)
             echo "CHAIR Evaluation Script (Multi-GPU)"
             echo ""
@@ -140,13 +134,11 @@ while [[ $# -gt 0 ]]; do
             echo "  --opera-scale-factor FLOAT    Scale factor (default: 50)"
             echo "  --opera-threshold INT         Threshold (default: 15)"
             echo ""
-            echo "DAMO options:"
-            echo "  --damo-momentum               Enable momentum (default: on)"
-            echo "  --no-damo-momentum            Disable momentum"
-            echo "  --damo-momentum-weight FLOAT  Momentum weight (default: 0.3)"
-            echo "  --damo-sla                    Enable SLA (default: on)"
-            echo "  --no-damo-sla                 Disable SLA"
-            echo "  --damo-sla-alpha FLOAT        SLA mix weight (default: 0.3)"
+            echo "DAMO options (Official ICLR 2025 hyperparameters):"
+            echo "  --damo-tau FLOAT             Cosine similarity threshold (default: 0.7)"
+            echo "  --damo-alpha FLOAT           Mixing weight for current hidden (default: 0.89)"
+            echo "  --damo-start-layer INT       Start layer for correction (default: 1)"
+            echo "  --damo-aggregation STR       Aggregation strategy (default: exponential_increase)"
             exit 0
             ;;
         *) echo "Unknown option: $1"; exit 1 ;;
@@ -171,8 +163,7 @@ elif [ "$DECODE" == "vti" ]; then
 elif [ "$DECODE" == "opera" ]; then
     PARAM="${PARAM}_scale${OPERA_SCALE_FACTOR}_th${OPERA_THRESHOLD}"
 elif [ "$DECODE" == "damo" ]; then
-    [ -n "$DAMO_MOMENTUM" ] && PARAM="${PARAM}_mom${DAMO_MOMENTUM_WEIGHT}"
-    [ -n "$DAMO_SLA" ] && PARAM="${PARAM}_sla${DAMO_SLA_ALPHA}"
+    PARAM="${PARAM}_tau${DAMO_TAU}_a${DAMO_ALPHA}"
 fi
 PARAM="${PARAM}_seed${SEED}"
 
@@ -202,7 +193,7 @@ elif [ "$DECODE" == "vti" ]; then
 elif [ "$DECODE" == "opera" ]; then
     DECODE_ARGS="--opera-scale-factor ${OPERA_SCALE_FACTOR} --opera-threshold ${OPERA_THRESHOLD} --opera-num-attn-candidates ${OPERA_NUM_ATTN_CANDIDATES} --opera-num-beams ${OPERA_NUM_BEAMS}"
 elif [ "$DECODE" == "damo" ]; then
-    DECODE_ARGS="${DAMO_MOMENTUM} --damo-momentum-weight ${DAMO_MOMENTUM_WEIGHT} --damo-start-layer ${DAMO_START_LAYER} ${DAMO_SLA} --damo-sla-layers ${DAMO_SLA_LAYERS} --damo-sla-alpha ${DAMO_SLA_ALPHA}"
+    DECODE_ARGS="--damo-tau ${DAMO_TAU} --damo-alpha ${DAMO_ALPHA} --damo-start-layer ${DAMO_START_LAYER} --damo-aggregation ${DAMO_AGGREGATION}"
 fi
 
 # Create output directory

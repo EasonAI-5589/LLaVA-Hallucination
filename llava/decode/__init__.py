@@ -21,8 +21,9 @@ from .opera_utils import (
 from .opera_beamsearch import opera_beam_search, opera_generate
 
 # DAMO
-from .damo_utils import DAMOConfig, apply_damo_decode, compute_sla_mixed_logits, DAMOLogitsProcessor
-from .damo_layers import DAMOState, add_damo_hooks, remove_damo_hooks, accumulate_momentum
+from .damo_utils import DAMOConfig, apply_damo_decode
+from .damo_layers import DAMOState, add_damo_hooks, remove_damo_hooks
+from .layer_aggregator import SoftWeightAggregator
 
 __all__ = [
     # PAI
@@ -39,6 +40,7 @@ __all__ = [
     'OPERAConfig', 'apply_opera_decode', 'compute_key_position', 'get_opera_generate_kwargs',
     'run_opera_generate', 'check_opera_availability', 'opera_beam_search', 'opera_generate',
     # DAMO
-    'DAMOConfig', 'apply_damo_decode', 'compute_sla_mixed_logits', 'DAMOLogitsProcessor',
-    'DAMOState', 'add_damo_hooks', 'remove_damo_hooks', 'accumulate_momentum',
+    'DAMOConfig', 'apply_damo_decode',
+    'DAMOState', 'add_damo_hooks', 'remove_damo_hooks',
+    'SoftWeightAggregator',
 ]

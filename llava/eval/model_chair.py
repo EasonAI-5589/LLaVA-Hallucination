@@ -31,6 +31,7 @@ from llava.decode import PAIConfig, apply_pai_decode
 from llava.decode import VISTAConfig, obtain_vsv, add_vsv_layers, remove_vsv_layers, add_logits_flag, remove_logits_flag
 from llava.decode import VTIConfig, compute_vti_directions, apply_vti_decode
 from llava.decode import OPERAConfig, compute_key_position, run_opera_generate
+from llava.decode import DAMOConfig, apply_damo_decode
 
 from PIL import Image
 
@@ -148,6 +149,19 @@ def eval_model(args):
         )
         print(f"[OPERA] Config: scale_factor={opera_config.scale_factor}, threshold={opera_config.threshold}")
 
+    # DAMO configuration (Official ICLR 2025 hyperparameters: tau=0.7, alpha=0.89)
+    damo_config = None
+    damo_cleanup = None
+    if args.decode == 'damo':
+        damo_config = DAMOConfig(
+            tau=args.damo_tau,
+            alpha=args.damo_alpha,
+            start_layer=args.damo_start_layer,
+            aggregation_strategy=args.damo_aggregation,
+        )
+        print(f"[DAMO] Config: tau={damo_config.tau}, alpha={damo_config.alpha}, "
+              f"start_layer={damo_config.start_layer}, aggregation={damo_config.aggregation_strategy}")
+
     # Generate captions
     for image_file in tqdm(image_files, desc="Generating captions"):
         image_id = extract_image_id(image_file)
@@ -207,6 +221,10 @@ def eval_model(args):
         if vista_config is not None and vista_config.use_sla:
             add_logits_flag(model, True, vista_config.sla_layers, vista_config.sla_alpha)
 
+        # Apply DAMO decoding
+        if damo_config is not None:
+            damo_cleanup = apply_damo_decode(model, damo_config)
+
         with torch.inference_mode():
             if opera_config is not None:
                 # OPERA decoding (standalone implementation)
@@ -246,6 +264,11 @@ def eval_model(args):
             remove_vsv_layers(model)
         if vista_config is not None and vista_config.use_sla:
             remove_logits_flag(model)
+
+        # Cleanup DAMO
+        if damo_cleanup is not None:
+            damo_cleanup()
+            damo_cleanup = None
 
         outputs = tokenizer.batch_decode(output_ids, skip_special_tokens=True)[0].strip()
 
@@ -296,7 +319,7 @@ if __name__ == "__main__":
 
     # Decoding strategy
     parser.add_argument("--decode", type=str, default="greedy",
-                        choices=["greedy", "pai", "vista", "vti", "opera"])
+                        choices=["greedy", "pai", "vista", "vti", "opera", "damo"])
 
     # PAI arguments
     parser.add_argument("--pai-use-attn", action="store_true", default=True)
@@ -326,6 +349,17 @@ if __name__ == "__main__":
     parser.add_argument("--opera-num-attn-candidates", type=int, default=5)
     parser.add_argument("--opera-penalty-weights", type=float, default=1.0)
     parser.add_argument("--opera-num-beams", type=int, default=5)
+
+    # DAMO arguments (Official ICLR 2025 hyperparameters: tau=0.7, alpha=0.89)
+    parser.add_argument("--damo-tau", type=float, default=0.7,
+                        help="DAMO: Cosine similarity threshold")
+    parser.add_argument("--damo-alpha", type=float, default=0.89,
+                        help="DAMO: Mixing weight for current hidden states")
+    parser.add_argument("--damo-start-layer", type=int, default=1,
+                        help="DAMO: Layer to start applying correction")
+    parser.add_argument("--damo-aggregation", type=str, default="exponential_increase",
+                        choices=["uniform", "linear_increase", "exponential_increase", "linear_decrease"],
+                        help="DAMO: Aggregation strategy for previous hidden states")
 
     args = parser.parse_args()
     eval_model(args)
