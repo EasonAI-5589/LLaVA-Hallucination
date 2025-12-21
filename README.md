@@ -753,7 +753,7 @@ CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/chair.sh \
 
 For detailed implementation notes and hyperparameter verification for each method, see:
 
-- **[Hallucination Methods](docs/Hallucination_Methods.md)** - Complete documentation of PAI, VISTA, DAMO, VTI, OPERA with official hyperparameters and verification checklist
+- **[Hallucination Methods](docs/Hallucination_Methods.md)** - Complete documentation of PAI, VISTA, DAMO, VTI, VCD, OPERA with official hyperparameters and verification checklist
 
 ---
 
