@@ -125,10 +125,10 @@ mixed_logits = (1 - sla_alpha) * final_logits + sla_alpha * early_logits
 ### Usage
 
 ```bash
-# POPE with VSV only
-bash scripts/v1_5/7b/pope_decode.sh --decode vista --dataset coco --vsv
+# POPE (Official: VSV + SLA, vsv-lambda=0.01)
+bash scripts/v1_5/7b/pope_decode.sh --decode vista --dataset coco --vsv --sla
 
-# CHAIR with VSV + SLA
+# CHAIR (Official: VSV + SLA, vsv-lambda=0.17)
 bash scripts/v1_5/7b/chair.sh --decode vista --vsv --sla
 ```
 

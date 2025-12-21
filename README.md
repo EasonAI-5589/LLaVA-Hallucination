@@ -65,7 +65,16 @@ Hallucination mitigation methods for Large Vision-Language Models (LVLMs), based
 | LLaVA-1.5-7B | Greedy | 49.8 | 14.8 | 80.6 | 101.2 |
 |  | PAI (ECCV24) | - | - | - | - |
 |  | VISTA (ICML25) | 45.0 | 13.4 | 79.9 | 87.8 |
-|  | VTI (ICLR25) | 19.2 | 6.6 | 61.9 | 47.5 |
+|  | DAMO (ICLR25) | - | - | - | - |
+
+### mPLUG-Owl2-7B
+
+| Model | Method | CHAIR_s ↓ | CHAIR_i ↓ | Recall ↑ | Avg. Len |
+|-------|--------|-----------|-----------|----------|----------|
+| mPLUG-Owl2 | Greedy | - | - | - | - |
+|  | PAI (ECCV24) | - | - | - | - |
+|  | VISTA (ICML25) | - | - | - | - |
+|  | DAMO (ICLR25) | - | - | - | - |
 
 *CHAIR_s: sentence-level hallucination rate, CHAIR_i: instance-level hallucination rate. Lower is better.*
 
