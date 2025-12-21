@@ -30,6 +30,14 @@ VTI_DATA_DIR=""
 VTI_VISUAL_PATH=""
 VTI_TEXTUAL_PATH=""
 
+# DAMO parameters
+USE_DAMO_MOMENTUM="--damo-use-momentum"
+DAMO_MOMENTUM_WEIGHT=0.3
+DAMO_START_LAYER=2
+USE_DAMO_SLA="--damo-use-sla"
+DAMO_SLA_LAYERS="25,30"
+DAMO_SLA_ALPHA=0.3
+
 # Parse arguments
 while [[ $# -gt 0 ]]; do
     case $1 in
@@ -55,8 +63,17 @@ while [[ $# -gt 0 ]]; do
         --alpha-textual)   ALPHA_TEXTUAL="$2"; shift 2 ;;
         --num-demos)       NUM_DEMOS="$2"; shift 2 ;;
         --vti-data-dir)    VTI_DATA_DIR="$2"; shift 2 ;;
+        # DAMO options
+        --damo-momentum)       USE_DAMO_MOMENTUM="--damo-use-momentum"; shift ;;
+        --no-damo-momentum)    USE_DAMO_MOMENTUM="--no-damo-use-momentum"; shift ;;
+        --damo-momentum-weight) DAMO_MOMENTUM_WEIGHT="$2"; shift 2 ;;
+        --damo-start-layer)    DAMO_START_LAYER="$2"; shift 2 ;;
+        --damo-sla)            USE_DAMO_SLA="--damo-use-sla"; shift ;;
+        --no-damo-sla)         USE_DAMO_SLA="--no-damo-use-sla"; shift ;;
+        --damo-sla-layers)     DAMO_SLA_LAYERS="$2"; shift 2 ;;
+        --damo-sla-alpha)      DAMO_SLA_ALPHA="$2"; shift 2 ;;
         -h|--help)
-            echo "Usage: $0 --decode <greedy|pai|vista|vti> --dataset <gqa|coco|aokvqa>"
+            echo "Usage: $0 --decode <greedy|pai|vista|vti|damo> --dataset <gqa|coco|aokvqa>"
             echo ""
             echo "PAI options:"
             echo "  --alpha       Attention amplification (default: 0.2)"
@@ -71,6 +88,11 @@ while [[ $# -gt 0 ]]; do
             echo "VTI options:"
             echo "  --alpha-visual     Visual direction strength (default: 0.9)"
             echo "  --alpha-textual    Textual direction strength (default: 0.9)"
+            echo ""
+            echo "DAMO options:"
+            echo "  --damo-momentum-weight  Momentum weight (default: 0.3)"
+            echo "  --damo-sla-layers       SLA layers (default: 25,30)"
+            echo "  --damo-sla-alpha        SLA mix weight (default: 0.3)"
             exit 0 ;;
         *) echo "Unknown option: $1"; exit 1 ;;
     esac
@@ -111,6 +133,9 @@ case $DECODE in
         VTI_DIR_ARG=""
         [[ -n "$VTI_DATA_DIR" ]] && VTI_DIR_ARG="--vti-data-dir $VTI_DATA_DIR"
         DECODE_ARGS="$USE_VTI_VISUAL $USE_VTI_TEXTUAL --vti-alpha-visual $ALPHA_VISUAL --vti-alpha-textual $ALPHA_TEXTUAL --vti-num-demos $NUM_DEMOS $VTI_DIR_ARG"
+        ;;
+    damo)
+        DECODE_ARGS="$USE_DAMO_MOMENTUM --damo-momentum-weight $DAMO_MOMENTUM_WEIGHT --damo-start-layer $DAMO_START_LAYER $USE_DAMO_SLA --damo-sla-layers $DAMO_SLA_LAYERS --damo-sla-alpha $DAMO_SLA_ALPHA"
         ;;
 esac
 

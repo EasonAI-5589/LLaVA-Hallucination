@@ -15,8 +15,8 @@ Hallucination mitigation methods for Large Vision-Language Models (LVLMs), based
 |--------|-------|------|-------------|
 | **PAI** | [ECCV 2024](https://arxiv.org/abs/2407.21771) | [GitHub](https://github.com/LALBJ/PAI) | Paying More Attention to Image |
 | **VISTA** | [ICML 2025](https://arxiv.org/abs/2502.03628) | [GitHub](https://github.com/LzVv123456/VISTA) | Visual Information Steering |
+| **DAMO** | [ICLR 2025](https://openreview.net/forum?id=JUr0YOMvZA) | [GitHub](https://github.com/tunantu/DAMO) | Momentum Accumulation Decoding |
 | VCD | [CVPR 2024 Highlight](https://arxiv.org/abs/2311.16922) | [GitHub](https://github.com/DAMO-NLP-SG/VCD) | *To be Completed* |
-| DAMO | [ICLR 2025](https://openreview.net/forum?id=JUr0YOMvZA) | - | *To be Completed* |
 | VTI | [ICLR 2025 Spotlight](https://arxiv.org/abs/2410.15778) | [GitHub](https://github.com/shengliu66/VTI) | *To be Completed* |
 | OPERA | [CVPR 2024](https://arxiv.org/abs/2311.17911) | [GitHub](https://github.com/shikiw/OPERA) | *To be Completed* |
 | ICD | [ACL 2024](https://arxiv.org/abs/2403.18715) | [GitHub](https://github.com/p1k0pan/ICD) | *To be Completed* |
@@ -121,7 +121,7 @@ CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/chair.sh --decode vti 
 bash scripts/v1_5/7b/pope_decode.sh --help
 
 Common:
-  --decode     Decoding strategy: greedy, pai, vista, vti (default: greedy)
+  --decode     Decoding strategy: greedy, pai, vista, vti, damo (default: greedy)
   --dataset    Dataset: coco, gqa, aokvqa (default: gqa)
   --token      Visual token number (default: 576)
 
@@ -145,6 +145,16 @@ VTI options:
   --alpha-visual     Visual direction strength (default: 0.9)
   --alpha-textual    Textual direction strength (default: 0.9)
   --num-demos        Number of demos for direction computation (default: 50)
+
+DAMO options:
+  --damo-momentum         Enable momentum accumulation (default: on)
+  --no-damo-momentum      Disable momentum accumulation
+  --damo-momentum-weight  Momentum weight (default: 0.3)
+  --damo-start-layer      Start layer for momentum (default: 2)
+  --damo-sla              Enable Self-Logits Augmentation (default: on)
+  --no-damo-sla           Disable Self-Logits Augmentation
+  --damo-sla-layers       SLA layers (default: 25,30)
+  --damo-sla-alpha        SLA mix weight (default: 0.3)
 ```
 
 ---
@@ -417,6 +427,64 @@ output_ids = run_opera_generate(
 
 ---
 
+## DAMO Method
+
+**DAMO (Decoding by Accumulating Activations Momentum)** reduces hallucination by accumulating hidden state momentum across transformer layers with adaptive cosine similarity weighting.
+
+### Two Mechanisms
+
+1. **Momentum Accumulation**: Tracks activation patterns across layers, using cosine similarity to adaptively weight momentum updates
+2. **SLA (Self-Logits Augmentation)**: Uses early layer hidden states to compute logits, mixes with final layer logits
+
+### Core Implementation
+
+```python
+# Momentum accumulation across layers
+if layer_idx >= start_layer:
+    similarity = cosine_similarity(momentum, hidden_states)
+    weight = 1 + similarity * momentum_weight * (layer_idx / num_layers)
+    momentum = momentum * weight + hidden_states * (2 - weight)
+else:
+    momentum = hidden_states
+
+# SLA: compute early layer logits
+if layer_idx in sla_layers:  # e.g., [25, 30]
+    early_logits = lm_head(norm(hidden_states))
+    final_logits = (1 - sla_alpha) * final_logits + sla_alpha * early_logits
+```
+
+### Parameters
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| `momentum_weight` | 0.3 | Base weight for similarity scaling |
+| `start_layer` | 2 | Layer to start momentum accumulation |
+| `sla_layers` | "25,30" | Early layers for SLA logits |
+| `sla_alpha` | 0.3 | SLA mix weight |
+
+### Files
+
+```
+llava/decode/
+├── __init__.py
+├── damo_utils.py      # DAMOConfig, apply_damo_decode
+└── damo_layers.py     # DAMOState, add/remove_damo_hooks
+```
+
+### Usage
+
+```bash
+# POPE Evaluation with DAMO
+CUDA_VISIBLE_DEVICES=0,1,2,3 bash scripts/v1_5/7b/pope_decode.sh \
+    --decode damo --dataset gqa
+
+# CHAIR Evaluation with DAMO
+CUDA_VISIBLE_DEVICES=0,1,2,3 bash scripts/v1_5/7b/chair.sh \
+    --decode damo --damo-momentum-weight 0.3 --damo-sla-alpha 0.3
+```
+
+---
+
 ## Citation
 
 ```bibtex
@@ -446,6 +514,13 @@ output_ids = run_opera_generate(
   author={Huang, Qidong and Dong, Xiaoyi and Zhang, Pan and others},
   booktitle={CVPR},
   year={2024}
+}
+
+@inproceedings{wang2025damo,
+  title={DAMO: Decoding by Accumulating Activations Momentum for Mitigating Hallucinations in Vision-Language Models},
+  author={Wang, Kaishen and Gu, Hengrui and Gao, Meijun and Zhou, Kaixiong},
+  booktitle={ICLR},
+  year={2025}
 }
 
 @article{liu2023llava,

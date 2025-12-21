@@ -36,6 +36,7 @@ from mplug_owl2.mm_utils import (
 from llava.decode import PAIConfig, apply_pai_decode
 from llava.decode import VISTAConfig, obtain_vsv, add_vsv_layers, remove_vsv_layers, add_logits_flag, remove_logits_flag
 from llava.decode import VTIConfig, compute_vti_directions, apply_vti_decode
+from llava.decode import DAMOConfig, apply_damo_decode
 
 
 def extract_image_id(image_file):
@@ -139,6 +140,21 @@ def eval_model(args):
         vti_cleanup = apply_vti_decode(model, visual_direction, textual_direction, vti_config)
         print(f"[VTI] Directions injected")
 
+    # DAMO configuration
+    damo_config = None
+    damo_cleanup = None
+    if args.decode == 'damo':
+        damo_config = DAMOConfig(
+            use_momentum=args.damo_use_momentum,
+            momentum_weight=args.damo_momentum_weight,
+            start_layer=args.damo_start_layer,
+            num_layers=32,
+            use_sla=args.damo_use_sla,
+            sla_layers=[int(x) for x in args.damo_sla_layers.split(",")],
+            sla_alpha=args.damo_sla_alpha,
+        )
+        print(f"[DAMO] Config: momentum={damo_config.use_momentum}, sla={damo_config.use_sla}")
+
     # Generate captions
     for image_file in tqdm(image_files, desc="Generating captions"):
         image_id = extract_image_id(image_file)
@@ -197,6 +213,10 @@ def eval_model(args):
         if vista_config is not None and vista_config.use_sla:
             add_logits_flag(model, True, vista_config.sla_layers, vista_config.sla_alpha)
 
+        # Apply DAMO decoding if enabled
+        if damo_config is not None:
+            damo_cleanup = apply_damo_decode(model, damo_config)
+
         with torch.inference_mode():
             generate_kwargs = {
                 'do_sample': True if args.temperature > 0 else False,
@@ -223,6 +243,11 @@ def eval_model(args):
             remove_vsv_layers(model)
         if vista_config is not None and vista_config.use_sla:
             remove_logits_flag(model)
+
+        # Cleanup DAMO
+        if damo_cleanup is not None:
+            damo_cleanup()
+            damo_cleanup = None
 
         outputs = tokenizer.decode(output_ids[0, input_ids.shape[1]:], skip_special_tokens=True).strip()
 
@@ -269,7 +294,7 @@ if __name__ == "__main__":
 
     # Decoding strategy
     parser.add_argument("--decode", type=str, default="greedy",
-                        choices=["greedy", "pai", "vista", "vti"])
+                        choices=["greedy", "pai", "vista", "vti", "damo"])
 
     # PAI arguments
     parser.add_argument("--pai-use-attn", action="store_true", default=True)
@@ -294,6 +319,16 @@ if __name__ == "__main__":
     parser.add_argument("--vti-num-demos", type=int, default=50)
     parser.add_argument("--vti-demo-file", type=str, default="llava/decode/vti_demos.jsonl")
     parser.add_argument("--vti-data-dir", type=str, default=None)
+
+    # DAMO arguments
+    parser.add_argument("--damo-use-momentum", action="store_true", default=True)
+    parser.add_argument("--no-damo-use-momentum", action="store_false", dest="damo_use_momentum")
+    parser.add_argument("--damo-momentum-weight", type=float, default=0.3)
+    parser.add_argument("--damo-start-layer", type=int, default=2)
+    parser.add_argument("--damo-use-sla", action="store_true", default=True)
+    parser.add_argument("--no-damo-use-sla", action="store_false", dest="damo_use_sla")
+    parser.add_argument("--damo-sla-layers", type=str, default="25,30")
+    parser.add_argument("--damo-sla-alpha", type=float, default=0.3)
 
     args = parser.parse_args()
     eval_model(args)
