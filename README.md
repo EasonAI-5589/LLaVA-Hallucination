@@ -77,7 +77,7 @@ Hallucination mitigation methods for Large Vision-Language Models (LVLMs), based
 |              | PAI (ECCV24)   | 35.6       | 9.8        | 74.8      | 107.6    |
 |              | VCD (CVPR24)   | 58.6       | 16.5       | 82.1      | 105.5    |
 |              | VISTA (ICML25) | -          | -          | -         | -        |
-|              | DAMO (ICLR25)  | -          | -          | -         | -        |
+|              | DAMO (ICLR25)  | 56.6       | 16.7       | 81.6      | 106.7    |
 
 ### mPLUG-Owl2-7B
 
@@ -187,6 +187,7 @@ CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/chair.sh \
     --alpha-textual 0.9
 
 # ========== DAMO [ICLR 2025] ==========
+# Using POPE params (official paper doesn't provide CHAIR params for LLaVA)
 # Official Table 6 LLaVA POPE: alpha=0.7, beta1=0.20, beta2=0.40, tau=-0.30
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/chair.sh \
     --decode damo \
@@ -631,7 +632,7 @@ llava/decode/
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/pope_decode.sh \
     --decode damo --dataset coco
 
-# CHAIR Evaluation with DAMO (LLaVA - Official Table 6)
+# CHAIR Evaluation with DAMO (using POPE params - official paper doesn't provide CHAIR params)
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/chair.sh \
     --decode damo
 ```
