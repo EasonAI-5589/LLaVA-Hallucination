@@ -28,6 +28,8 @@ from .modeling_llama_fastv import FastVLlamaModel
 from .modeling_llama_fastv_fine import FineFastVLlamaModel
 from .modeling_llama_pdrop import PDropLlamaModel
 from .modeling_llama_sparsevlm import SparseLlamaModel
+# DAMO: Import from local modified modeling_llama with probability-space momentum decoding
+from .modeling_llama_damo import LlamaModel as DAMOLlamaModel, LlamaForCausalLM as DAMOLlamaForCausalLM
 from ..llava_arch import LlavaMetaModel, LlavaMetaForCausalLM
 
 
@@ -72,6 +74,23 @@ class SparseLlavaLlamaModel(LlavaMetaModel, SparseLlamaModel):
         super(SparseLlavaLlamaModel, self).__init__(config, visual_token_num=visual_token_num)
 
 
+class DAMOLlavaLlamaModel(LlavaMetaModel, DAMOLlamaModel):
+    """
+    LLaVA model with DAMO (Decoding by Accumulating Activations Momentum) support.
+
+    DAMO performs momentum decoding in probability space to mitigate hallucinations.
+    Reference: ICLR 2025 paper
+
+    Official hyperparameters (Table 6):
+        POPE: alpha=0.7, beta1=0.20, beta2=0.40, tau=-0.30
+        CHAIR/MME: alpha=0.7, beta1=0.05, beta2=0.20, tau=-0.30
+    """
+    config_class = LlavaLlamaConfig
+
+    def __init__(self, config: LlamaConfig):
+        super(DAMOLlavaLlamaModel, self).__init__(config)
+
+
 class LlavaLlamaForCausalLM(LlamaForCausalLM, LlavaMetaForCausalLM):
     config_class = LlavaLlamaConfig
 
@@ -89,6 +108,9 @@ class LlavaLlamaForCausalLM(LlamaForCausalLM, LlavaMetaForCausalLM):
         elif pruning_method == "sparsevlm":
             print(f"Use SparseVLM!")
             self.model = SparseLlavaLlamaModel(config, visual_token_num)
+        elif pruning_method == "damo":
+            print(f"Use DAMO (probability-space momentum decoding)!")
+            self.model = DAMOLlavaLlamaModel(config)
         else:
             self.model = LlavaLlamaModel(config)
         
@@ -141,8 +163,16 @@ class LlavaLlamaForCausalLM(LlamaForCausalLM, LlavaMetaForCausalLM):
         # If so, we need to handle forward ourselves to apply SLA
         use_sla = hasattr(self, 'logits_aug') and self.logits_aug
 
+        # Check if DAMO (probability-space momentum decoding) is enabled
+        # DAMO model requires lm_head to be passed for momentum decoding
+        use_damo = isinstance(self.model, DAMOLlavaLlamaModel)
+
         if use_sla:
             # Force output_hidden_states=True for SLA
+            output_hidden_states = True
+
+        if use_damo:
+            # Force output_hidden_states=True for DAMO (needs hidden states from all layers)
             output_hidden_states = True
 
         output_attentions = output_attentions if output_attentions is not None else self.config.output_attentions
@@ -151,8 +181,8 @@ class LlavaLlamaForCausalLM(LlamaForCausalLM, LlavaMetaForCausalLM):
         )
         return_dict = return_dict if return_dict is not None else self.config.use_return_dict
 
-        # Call the base model
-        outputs = self.model(
+        # Build model kwargs
+        model_kwargs = dict(
             input_ids=input_ids,
             attention_mask=attention_mask,
             position_ids=position_ids,
@@ -163,6 +193,15 @@ class LlavaLlamaForCausalLM(LlamaForCausalLM, LlavaMetaForCausalLM):
             output_hidden_states=output_hidden_states,
             return_dict=return_dict,
         )
+
+        # Pass lm_head and DAMO params to DAMO model for probability-space momentum decoding
+        if use_damo:
+            model_kwargs['lm_head'] = self.lm_head
+            # Pass DAMO hyperparameters from model attributes (set by model_vqa_loader.py)
+            model_kwargs['damo_params'] = getattr(self, 'damo_params', {})
+
+        # Call the base model
+        outputs = self.model(**model_kwargs)
 
         hidden_states = outputs[0]
         logits = self.lm_head(hidden_states)

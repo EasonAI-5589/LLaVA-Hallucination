@@ -20,10 +20,8 @@ from .opera_utils import (
 )
 from .opera_beamsearch import opera_beam_search, opera_generate
 
-# DAMO
-from .damo_utils import DAMOConfig, apply_damo_decode
-from .damo_layers import DAMOState, add_damo_hooks, remove_damo_hooks
-from .layer_aggregator import SoftWeightAggregator
+# DAMO - Now integrated directly via pruning_method="damo" in model loading
+# No separate decode utils needed - see llava/model/language_model/modeling_llama_damo.py
 
 # VCD
 from .vcd_noise import add_diffusion_noise, create_distorted_image
@@ -43,10 +41,7 @@ __all__ = [
     # OPERA
     'OPERAConfig', 'apply_opera_decode', 'compute_key_position', 'get_opera_generate_kwargs',
     'run_opera_generate', 'check_opera_availability', 'opera_beam_search', 'opera_generate',
-    # DAMO
-    'DAMOConfig', 'apply_damo_decode',
-    'DAMOState', 'add_damo_hooks', 'remove_damo_hooks',
-    'SoftWeightAggregator',
+    # DAMO - use pruning_method="damo" when loading model
     # VCD
     'add_diffusion_noise', 'create_distorted_image',
     'VCDConfig', 'VCDLogitsProcessor', 'prepare_vcd_inputs', 'apply_vcd_decode', 'vcd_generate',
