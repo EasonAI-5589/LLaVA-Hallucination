@@ -11,11 +11,11 @@
 set -e
 
 # Default paths
-CKPT_DIR="/mnt/bn/bes-mllm-shared/checkpoint/LLaVA"
-DATA_DIR="/mnt/bn/bes-mllm-shared/data/LLaVA/LLaVA-Eval"
+CKPT_DIR="/mnt/kai_ckp/model"
+DATA_DIR="/mnt/kai_ckp/datasets/POPE"
 CKPT="llava-v1.5-7b"
-IMAGE_FOLDER="${DATA_DIR}/pope/val2014"
-COCO_ANNOTATION="${DATA_DIR}/pope/annotations"
+IMAGE_FOLDER="${DATA_DIR}/val2014"
+COCO_ANNOTATION="/mnt/world_foundational_model/kai/LLaVA/annotations"
 OUTPUT_DIR="./playground/data/eval/chair"
 CHAIR_CACHE="./chair.pkl"
 DEFAULT_COCO_DIR="${DATA_DIR}/pope"
@@ -65,6 +65,12 @@ DAMO_BETA2=0.20       # Weight for aggregated hidden states
 DAMO_TAU=-0.30        # Cosine similarity threshold (can be negative!)
 DAMO_START_LAYER=1
 
+# VCD parameters (Official CVPR 2024 Highlight - Section 4.1/Appendix A)
+VCD_ALPHA=1.0         # Contrastive decoding weight α
+VCD_BETA=0.1          # Adaptive plausibility threshold β
+VCD_NOISE_STEP=500    # Diffusion noise steps (500 for CHAIR, 999 for POPE)
+VCD_GAMMA=0.1         # Noise level per step γ
+
 # Parse arguments
 while [[ $# -gt 0 ]]; do
     case $1 in
@@ -106,13 +112,18 @@ while [[ $# -gt 0 ]]; do
         --damo-beta2) DAMO_BETA2="$2"; shift 2 ;;
         --damo-tau) DAMO_TAU="$2"; shift 2 ;;
         --damo-start-layer) DAMO_START_LAYER="$2"; shift 2 ;;
+        # VCD (Official CVPR 2024 Highlight - Section 4.1)
+        --vcd-alpha) VCD_ALPHA="$2"; shift 2 ;;
+        --vcd-beta) VCD_BETA="$2"; shift 2 ;;
+        --vcd-noise-step) VCD_NOISE_STEP="$2"; shift 2 ;;
+        --vcd-gamma) VCD_GAMMA="$2"; shift 2 ;;
         --help|-h)
             echo "CHAIR Evaluation Script (Multi-GPU)"
             echo ""
             echo "Usage: CUDA_VISIBLE_DEVICES=0,1,2,3 bash $0 [OPTIONS]"
             echo ""
             echo "Common options:"
-            echo "  --decode METHOD         Decoding: greedy, pai, vista, vti, opera, damo"
+            echo "  --decode METHOD         Decoding: greedy, pai, vista, vti, opera, damo, vcd"
             echo "  --subset-size N         Number of images (default: 500)"
             echo "  --seed N                Random seed (default: 1994)"
             echo ""
@@ -143,6 +154,12 @@ while [[ $# -gt 0 ]]; do
             echo "  --damo-beta2 FLOAT           Weight for aggregated hidden (default: 0.20)"
             echo "  --damo-tau FLOAT             Cosine similarity threshold (default: -0.30)"
             echo "  --damo-start-layer INT       Start layer for correction (default: 1)"
+            echo ""
+            echo "VCD options (Official CVPR 2024 Highlight - Section 4.1):"
+            echo "  --vcd-alpha FLOAT            Contrastive decoding weight α (default: 1.0)"
+            echo "  --vcd-beta FLOAT             Adaptive plausibility threshold β (default: 0.1)"
+            echo "  --vcd-noise-step INT         Diffusion noise steps (default: 500 for CHAIR)"
+            echo "  --vcd-gamma FLOAT            Noise level per step γ (default: 0.1)"
             exit 0
             ;;
         *) echo "Unknown option: $1"; exit 1 ;;
@@ -168,8 +185,17 @@ elif [ "$DECODE" == "opera" ]; then
     PARAM="${PARAM}_scale${OPERA_SCALE_FACTOR}_th${OPERA_THRESHOLD}"
 elif [ "$DECODE" == "damo" ]; then
     PARAM="${PARAM}_a${DAMO_ALPHA}_b1${DAMO_BETA1}_b2${DAMO_BETA2}_t${DAMO_TAU}"
+elif [ "$DECODE" == "vcd" ]; then
+    PARAM="${PARAM}_a${VCD_ALPHA}_b${VCD_BETA}_n${VCD_NOISE_STEP}"
 fi
 PARAM="${PARAM}_seed${SEED}"
+
+# Set temperature (VCD uses 1.0 per official paper, others use 0)
+if [ "$DECODE" == "vcd" ]; then
+    TEMPERATURE=1
+else
+    TEMPERATURE=0
+fi
 
 echo "=========================================="
 echo "CHAIR Evaluation: ${DECODE}"
@@ -177,6 +203,7 @@ echo "=========================================="
 echo "Model: ${CKPT_DIR}/${CKPT}"
 echo "GPUs: ${gpu_list} (${CHUNKS} chunks)"
 echo "Subset: ${SUBSET_SIZE} images"
+[ "$DECODE" == "vcd" ] && echo "VCD: alpha=${VCD_ALPHA}, beta=${VCD_BETA}, noise_step=${VCD_NOISE_STEP}, gamma=${VCD_GAMMA}, temperature=${TEMPERATURE}"
 echo ""
 
 # Set default VTI data dir
@@ -198,6 +225,8 @@ elif [ "$DECODE" == "opera" ]; then
     DECODE_ARGS="--opera-scale-factor ${OPERA_SCALE_FACTOR} --opera-threshold ${OPERA_THRESHOLD} --opera-num-attn-candidates ${OPERA_NUM_ATTN_CANDIDATES} --opera-num-beams ${OPERA_NUM_BEAMS}"
 elif [ "$DECODE" == "damo" ]; then
     DECODE_ARGS="--damo-alpha ${DAMO_ALPHA} --damo-beta1 ${DAMO_BETA1} --damo-beta2 ${DAMO_BETA2} --damo-tau ${DAMO_TAU} --damo-start-layer ${DAMO_START_LAYER}"
+elif [ "$DECODE" == "vcd" ]; then
+    DECODE_ARGS="--vcd-alpha ${VCD_ALPHA} --vcd-beta ${VCD_BETA} --vcd-noise-step ${VCD_NOISE_STEP} --vcd-gamma ${VCD_GAMMA}"
 fi
 
 # Create output directory

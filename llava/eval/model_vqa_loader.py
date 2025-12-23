@@ -10,7 +10,7 @@ from llava.decode import PAIConfig, apply_pai_decode
 from llava.decode import VISTAConfig, obtain_vsv, add_vsv_layers, remove_vsv_layers, add_logits_flag, remove_logits_flag
 from llava.decode import VTIConfig, compute_vti_directions, apply_vti_decode
 from llava.decode import OPERAConfig, compute_key_position, run_opera_generate
-from llava.decode import DAMOConfig, apply_damo_decode
+# DAMO: No decode import needed - use pruning_method="damo" when loading model
 from llava.decode import VCDConfig, prepare_vcd_inputs, vcd_generate
 from llava.conversation import conv_templates, SeparatorStyle
 from llava.model.builder import load_pretrained_model
@@ -96,9 +96,16 @@ def eval_model(args):
     if attn_impl:
         print(f"[INFO] Using {attn_impl} attention implementation")
 
+    # Determine pruning method
+    # DAMO uses modified LlamaModel with probability-space momentum decoding
+    pruning_method = args.pruning_method
+    if args.decode == "damo":
+        pruning_method = "damo"
+        print(f"[DAMO] Using probability-space momentum decoding")
+
     tokenizer, model, image_processor, context_len = load_pretrained_model(
         model_path, args.model_base, model_name,
-        pruning_method=args.pruning_method,
+        pruning_method=pruning_method,
         visual_token_num=args.visual_token_num,
         attn_implementation=attn_impl,
     )
@@ -187,21 +194,17 @@ def eval_model(args):
         print(f"[OPERA] Config: scale_factor={opera_config.scale_factor}, threshold={opera_config.threshold}, "
               f"num_attn_candidates={opera_config.num_attn_candidates}, num_beams={opera_config.num_beams}")
 
-    # DAMO configuration (only used when --decode damo)
-    # Official ICLR 2025 hyperparameters (Table 6 - LLaVA POPE):
-    #   alpha=0.7 (soft weight), beta1=0.20, beta2=0.40, tau=-0.30
-    damo_config = None
-    damo_cleanup = None
+    # DAMO: Set hyperparameters on model (read by modeling_llama_damo.py in forward())
     if args.decode == 'damo':
-        damo_config = DAMOConfig(
-            alpha=args.damo_alpha,
-            beta1=args.damo_beta1,
-            beta2=args.damo_beta2,
-            tau=args.damo_tau,
-            start_layer=args.damo_start_layer,
-        )
-        print(f"[DAMO] Config: alpha={damo_config.alpha}, beta1={damo_config.beta1}, "
-              f"beta2={damo_config.beta2}, tau={damo_config.tau}, start_layer={damo_config.start_layer}")
+        model.damo_params = {
+            "alpha": args.damo_alpha,
+            "beta1": args.damo_beta1,
+            "beta2": args.damo_beta2,
+            "tau": args.damo_tau,
+            "start_layer": args.damo_start_layer,
+        }
+        print(f"[DAMO] Config: alpha={args.damo_alpha}, beta1={args.damo_beta1}, "
+              f"beta2={args.damo_beta2}, tau={args.damo_tau}, start_layer={args.damo_start_layer}")
 
     # VCD configuration (only used when --decode vcd)
     # Official CVPR 2024 hyperparameters (Section 4.1):
@@ -264,9 +267,7 @@ def eval_model(args):
         if vista_config is not None and vista_config.use_sla:
             add_logits_flag(model, True, vista_config.sla_layers, vista_config.sla_alpha)
 
-        # Apply DAMO decoding if enabled
-        if damo_config is not None:
-            damo_cleanup = apply_damo_decode(model, damo_config)
+        # DAMO: No runtime apply needed - momentum decoding is built into the model
 
         with torch.inference_mode():
             # OPERA decoding (standalone implementation)
@@ -291,6 +292,9 @@ def eval_model(args):
                 # Create distorted image
                 distorted_image = prepare_vcd_inputs(image_tensors, vcd_config)
 
+                # Record input length to extract only generated tokens later
+                input_token_len = input_ids.shape[1]
+
                 output_ids = vcd_generate(
                     model,
                     input_ids,
@@ -303,6 +307,8 @@ def eval_model(args):
                     do_sample=args.temperature > 0,
                     image_sizes=image_sizes,
                 )
+                # Extract only the generated tokens (skip input_ids which contain IMAGE_TOKEN_INDEX)
+                output_ids = output_ids[:, input_token_len:]
                 visual_token_num = args.visual_token_num
             else:
                 # Standard decoding (greedy, sampling, beam, pai, vista, vti)
@@ -334,10 +340,7 @@ def eval_model(args):
         if vista_config is not None and vista_config.use_sla:
             remove_logits_flag(model)
 
-        # Cleanup DAMO
-        if damo_cleanup is not None:
-            damo_cleanup()
-            damo_cleanup = None
+        # DAMO: No cleanup needed - momentum decoding is built into the model
 
         outputs = tokenizer.batch_decode(output_ids, skip_special_tokens=True)[0].strip()
 
@@ -457,8 +460,8 @@ if __name__ == "__main__":
                         help="DAMO: Weight for aggregated hidden states (default: 0.40)")
     parser.add_argument("--damo-tau", type=float, default=-0.30,
                         help="DAMO: Cosine similarity threshold, can be negative (default: -0.30)")
-    parser.add_argument("--damo-start-layer", type=int, default=1,
-                        help="DAMO: Layer to start applying correction (default: 1)")
+    parser.add_argument("--damo-start-layer", type=int, default=16,
+                        help="DAMO: Layer to start applying correction (default: 16)")
     # VCD-specific arguments (Official CVPR 2024 Highlight - Section 4.1)
     parser.add_argument("--vcd-alpha", type=float, default=1.0,
                         help="VCD: Contrastive decoding weight α (default: 1.0)")

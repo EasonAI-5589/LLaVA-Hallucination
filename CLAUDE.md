@@ -124,3 +124,27 @@ CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/mplug_owl2/chair.sh --decode d
 1. **SLA not working**: Added SLA logic to forward() in `llava_llama.py` and `modeling_mplug_owl2.py`
 2. **mPLUG VISTA obtain_vsv error**: Fixed hidden states format in `mplug_owl2/decode/vista.py`
 3. **model_chair.py import**: Changed from `llava.decode` to `mplug_owl2.decode`
+4. **VISTA config print**: Added SLA status to debug output
+
+## DAMO Integration (Latest)
+
+DAMO is now fully integrated into the LLaVA model. No separate apply/cleanup needed.
+
+### Usage
+```bash
+# LLaVA POPE with DAMO
+CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/pope_decode.sh \
+    --decode damo \
+    --dataset coco \
+    --damo-alpha 0.7 \
+    --damo-beta1 0.20 \
+    --damo-beta2 0.40 \
+    --damo-tau -0.30 \
+    --damo-start-layer 16
+```
+
+### Implementation Details
+- `modeling_llama_damo.py`: Modified LlamaModel with probability-space momentum decoding
+- Model loaded with `pruning_method="damo"` to use DAMOLlavaLlamaModel
+- Hyperparameters set via `model.damo_params` dict
+- No cleanup needed - decoding is built into the model forward pass

@@ -30,7 +30,7 @@ NUM_DEMOS=50
 VTI_DATA_DIR=""
 VTI_VISUAL_PATH=""
 VTI_TEXTUAL_PATH=""
-DEFAULT_COCO_DIR="/mnt/bn/bes-mllm-shared/data/LLaVA/LLaVA-Eval/pope"  # Default COCO directory for VTI
+DEFAULT_COCO_DIR="/mnt/kai_ckp/datasets/POPE"  # Default COCO directory for VTI
 
 # DAMO parameters (Official ICLR 2025 hyperparameters - Table 6 LLaVA POPE)
 DAMO_ALPHA=0.7        # Soft weight exponential decay
@@ -38,6 +38,12 @@ DAMO_BETA1=0.20       # Weight for current hidden states
 DAMO_BETA2=0.40       # Weight for aggregated hidden states
 DAMO_TAU=-0.30        # Cosine similarity threshold (can be negative!)
 DAMO_START_LAYER=1
+
+# VCD parameters (Official CVPR 2024 Highlight - Section 4.1)
+VCD_ALPHA=1.0         # Contrastive decoding weight α
+VCD_BETA=0.1          # Adaptive plausibility threshold β
+VCD_NOISE_STEP=999    # Diffusion noise steps (999 for POPE, 500 for CHAIR)
+VCD_GAMMA=0.1         # Noise level per step γ
 
 # Parse arguments
 while [[ $# -gt 0 ]]; do
@@ -72,8 +78,13 @@ while [[ $# -gt 0 ]]; do
         --damo-beta2)           DAMO_BETA2="$2"; shift 2 ;;
         --damo-tau)             DAMO_TAU="$2"; shift 2 ;;
         --damo-start-layer)     DAMO_START_LAYER="$2"; shift 2 ;;
+        # VCD options (Official CVPR 2024 Highlight - Section 4.1)
+        --vcd-alpha)            VCD_ALPHA="$2"; shift 2 ;;
+        --vcd-beta)             VCD_BETA="$2"; shift 2 ;;
+        --vcd-noise-step)       VCD_NOISE_STEP="$2"; shift 2 ;;
+        --vcd-gamma)            VCD_GAMMA="$2"; shift 2 ;;
         -h|--help)
-            echo "Usage: $0 --decode <greedy|pai|vista|vti|damo> --dataset <gqa|coco|aokvqa>"
+            echo "Usage: $0 --decode <greedy|pai|vista|vti|damo|vcd> --dataset <gqa|coco|aokvqa>"
             echo ""
             echo "PAI options (Official ECCV 2024 Section 5.1):"
             echo "  --alpha       Attention amplification (default: 0.5)"
@@ -105,6 +116,12 @@ while [[ $# -gt 0 ]]; do
             echo "  --damo-beta2            Weight for aggregated hidden (default: 0.40)"
             echo "  --damo-tau              Cosine similarity threshold (default: -0.30)"
             echo "  --damo-start-layer      Start layer for correction (default: 1)"
+            echo ""
+            echo "VCD options (Official CVPR 2024 Highlight - Section 4.1):"
+            echo "  --vcd-alpha             Contrastive decoding weight α (default: 1.0)"
+            echo "  --vcd-beta              Adaptive plausibility threshold β (default: 0.1)"
+            echo "  --vcd-noise-step        Diffusion noise steps (default: 999 for POPE)"
+            echo "  --vcd-gamma             Noise level per step γ (default: 0.1)"
             exit 0 ;;
         *) echo "Unknown option: $1"; exit 1 ;;
     esac
@@ -116,22 +133,23 @@ IFS=',' read -ra GPULIST <<< "$gpu_list"
 CHUNKS=${#GPULIST[@]}
 
 # Paths
-CKPT_DIR="/mnt/bn/bes-mllm-shared/checkpoint/LLaVA"
-DATA_DIR="/mnt/bn/bes-mllm-shared/data/LLaVA/LLaVA-Eval"
+CKPT_DIR="/mnt/kai_ckp/model"
+DATA_DIR="/mnt/kai_ckp/datasets/eval"
+IMAGE_BASE="/mnt/kai_ckp/datasets/POPE"
 CKPT="llava-v1.5-7b"
 
 # Dataset configuration
 if [ "$DATASET" == "gqa" ]; then
     SPLIT="gqa_test"
-    IMAGE_FOLDER=${DATA_DIR}/gqa/data/images
+    IMAGE_FOLDER=/mnt/kai_ckp/datasets/GQA/images
     ANNO_DIR=${DATA_DIR}/pope/gqa
 elif [ "$DATASET" == "aokvqa" ]; then
     SPLIT="aokvqa_test"
-    IMAGE_FOLDER=${DATA_DIR}/pope/val2014
+    IMAGE_FOLDER=${IMAGE_BASE}/val2014
     ANNO_DIR=${DATA_DIR}/pope/aokvqa
 elif [ "$DATASET" == "coco" ]; then
     SPLIT="coco_test"
-    IMAGE_FOLDER=${DATA_DIR}/pope/val2014
+    IMAGE_FOLDER=${IMAGE_BASE}/val2014
     ANNO_DIR=${DATA_DIR}/pope/coco
 else
     echo "Unknown dataset: $DATASET (use coco, gqa, or aokvqa)"
@@ -152,6 +170,15 @@ elif [ "$DECODE" == "vti" ]; then
     [ "$USE_VTI_TEXTUAL" == "--no-vti-textual" ] && PARAM="${PARAM}_notxt"
 elif [ "$DECODE" == "damo" ]; then
     PARAM="${PARAM}_a${DAMO_ALPHA}_b1${DAMO_BETA1}_b2${DAMO_BETA2}_t${DAMO_TAU}"
+elif [ "$DECODE" == "vcd" ]; then
+    PARAM="${PARAM}_a${VCD_ALPHA}_b${VCD_BETA}_n${VCD_NOISE_STEP}"
+fi
+
+# Set temperature (VCD uses 1.0 per official paper, others use 0)
+if [ "$DECODE" == "vcd" ]; then
+    TEMPERATURE=1
+else
+    TEMPERATURE=0
 fi
 
 echo "==> Dataset: $DATASET, Decode: $DECODE, Token: $TOKEN"
@@ -159,6 +186,7 @@ echo "==> Dataset: $DATASET, Decode: $DECODE, Token: $TOKEN"
 [ "$DECODE" == "vista" ] && echo "    VISTA: VSV=${USE_VSV:-off}(lambda=${VSV_LAMBDA}), SLA=${USE_SLA:-off}(alpha=${SLA_ALPHA})"
 [ "$DECODE" == "vti" ] && echo "    VTI: visual=${USE_VTI_VISUAL}(alpha=${ALPHA_VISUAL}), textual=${USE_VTI_TEXTUAL}(alpha=${ALPHA_TEXTUAL})"
 [ "$DECODE" == "damo" ] && echo "    DAMO: alpha=${DAMO_ALPHA}, beta1=${DAMO_BETA1}, beta2=${DAMO_BETA2}, tau=${DAMO_TAU}"
+[ "$DECODE" == "vcd" ] && echo "    VCD: alpha=${VCD_ALPHA}, beta=${VCD_BETA}, noise_step=${VCD_NOISE_STEP}, gamma=${VCD_GAMMA}, temperature=${TEMPERATURE}"
 
 # Set default VTI data dir to COCO if not specified
 if [ "$DECODE" == "vti" ] && [ -z "$VTI_DATA_DIR" ]; then
@@ -179,6 +207,8 @@ elif [ "$DECODE" == "vti" ]; then
     [ -n "$VTI_TEXTUAL_PATH" ] && DECODE_ARGS="${DECODE_ARGS} --vti-textual-path ${VTI_TEXTUAL_PATH}"
 elif [ "$DECODE" == "damo" ]; then
     DECODE_ARGS="--damo-alpha ${DAMO_ALPHA} --damo-beta1 ${DAMO_BETA1} --damo-beta2 ${DAMO_BETA2} --damo-tau ${DAMO_TAU} --damo-start-layer ${DAMO_START_LAYER}"
+elif [ "$DECODE" == "vcd" ]; then
+    DECODE_ARGS="--vcd-alpha ${VCD_ALPHA} --vcd-beta ${VCD_BETA} --vcd-noise-step ${VCD_NOISE_STEP} --vcd-gamma ${VCD_GAMMA}"
 fi
 
 # Run inference
@@ -191,7 +221,7 @@ for IDX in $(seq 0 $((CHUNKS-1))); do
         --num-chunks ${CHUNKS} \
         --chunk-idx ${IDX} \
         --visual_token_num ${TOKEN} \
-        --temperature 0 \
+        --temperature ${TEMPERATURE} \
         --conv-mode vicuna_v1 \
         --decode ${DECODE} \
         ${DECODE_ARGS} &
