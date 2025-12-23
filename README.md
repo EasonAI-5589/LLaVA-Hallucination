@@ -2,6 +2,21 @@
 
 Hallucination mitigation methods for Large Vision-Language Models (LVLMs), based on [LLaVA](https://github.com/haotian-liu/LLaVA).
 
+## TODO
+
+### LLaVA-1.5-7B
+- [ ] CHAIR + VISTA
+
+### mPLUG-Owl2
+- [ ] POPE + VCD (COCO, GQA, A-OKVQA)
+- [ ] POPE + DAMO (COCO, GQA, A-OKVQA)
+- [ ] POPE + VISTA (重新调参)
+- [ ] CHAIR + PAI
+- [ ] CHAIR + VCD
+- [ ] CHAIR + DAMO
+
+---
+
 ## Supported Models
 
 | Model                  | Base Model | Visual Tokens |
