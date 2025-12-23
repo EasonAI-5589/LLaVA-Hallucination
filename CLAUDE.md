@@ -1,7 +1,7 @@
 # LLaVA-Hallucination Project Memory
 
 ## Project Overview
-Hallucination mitigation methods benchmark for Vision-Language Models (LLaVA-1.5-7B, mPLUG-Owl2).
+Hallucination mitigation methods benchmark for Vision-Language Models (LLaVA-1.5-7B, mPLUG-Owl2, InstructBLIP).
 
 ## Completed Experiments
 
@@ -37,6 +37,24 @@ Hallucination mitigation methods benchmark for Vision-Language Models (LLaVA-1.5
 | Greedy | Done | Baseline |
 | PAI | Pending | alpha=0.5, gamma=1.1, cfg |
 | DAMO | Pending | beta1=0.60, beta2=0.80, tau=-0.30 (MME params) |
+
+### InstructBLIP POPE
+| Method | COCO | GQA | A-OKVQA | Status |
+|--------|------|-----|---------|--------|
+| Greedy | Pending | Pending | Pending | Baseline |
+| PAI (ECCV24) | Pending | Pending | Pending | alpha=0.2, gamma=1.1, cfg |
+| VISTA (ICML25) | Pending | Pending | Pending | vsv-lambda=0.01, sla-alpha=0.3 |
+| VCD (CVPR24) | Pending | Pending | Pending | alpha=1.0, beta=0.1, noise_step=999 |
+| DAMO (ICLR25) | Pending | Pending | Pending | beta1=0.20, beta2=0.40, tau=-0.30 |
+
+### InstructBLIP CHAIR
+| Method | Status | Hyperparameters |
+|--------|--------|-----------------|
+| Greedy | Pending | Baseline |
+| PAI | Pending | alpha=0.2, gamma=1.1, cfg |
+| VISTA | Pending | vsv-lambda=0.17, sla-alpha=0.3 |
+| VCD | Pending | alpha=1.0, beta=0.1, noise_step=500 |
+| DAMO | Pending | beta1=0.05, beta2=0.20, tau=-0.30 |
 
 ## Key Findings
 
@@ -107,7 +125,35 @@ CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/mplug_owl2/pope_decode.sh --de
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/mplug_owl2/pope_decode.sh --decode damo --dataset aokvqa
 ```
 
-### Priority 3: CHAIR Experiments
+### Priority 3: InstructBLIP POPE (All Methods)
+```bash
+# Greedy baseline
+bash scripts/instructblip/pope.sh --dataset coco --decode greedy
+bash scripts/instructblip/pope.sh --dataset gqa --decode greedy
+bash scripts/instructblip/pope.sh --dataset aokvqa --decode greedy
+
+# PAI (alpha=0.2 for resampler/Q-Former models)
+bash scripts/instructblip/pope.sh --dataset coco --decode pai --pai-alpha 0.2 --pai-gamma 1.1
+bash scripts/instructblip/pope.sh --dataset gqa --decode pai --pai-alpha 0.2 --pai-gamma 1.1
+bash scripts/instructblip/pope.sh --dataset aokvqa --decode pai --pai-alpha 0.2 --pai-gamma 1.1
+
+# VISTA (officially supported for InstructBLIP)
+bash scripts/instructblip/pope.sh --dataset coco --decode vista --vsv --vsv-lambda 0.01 --sla --sla-alpha 0.3
+bash scripts/instructblip/pope.sh --dataset gqa --decode vista --vsv --vsv-lambda 0.01 --sla --sla-alpha 0.3
+bash scripts/instructblip/pope.sh --dataset aokvqa --decode vista --vsv --vsv-lambda 0.01 --sla --sla-alpha 0.3
+
+# VCD (noise_step=999 for POPE)
+bash scripts/instructblip/pope.sh --dataset coco --decode vcd --vcd-noise-step 999
+bash scripts/instructblip/pope.sh --dataset gqa --decode vcd --vcd-noise-step 999
+bash scripts/instructblip/pope.sh --dataset aokvqa --decode vcd --vcd-noise-step 999
+
+# DAMO
+bash scripts/instructblip/pope.sh --dataset coco --decode damo --damo-alpha 0.7 --damo-beta1 0.20 --damo-beta2 0.40 --damo-tau -0.30
+bash scripts/instructblip/pope.sh --dataset gqa --decode damo --damo-alpha 0.7 --damo-beta1 0.20 --damo-beta2 0.40 --damo-tau -0.30
+bash scripts/instructblip/pope.sh --dataset aokvqa --decode damo --damo-alpha 0.7 --damo-beta1 0.20 --damo-beta2 0.40 --damo-tau -0.30
+```
+
+### Priority 4: CHAIR Experiments
 ```bash
 # LLaVA CHAIR
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/chair.sh --decode vista --vsv --vsv-lambda 0.17 --sla --sla-alpha 0.3
@@ -117,6 +163,13 @@ CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/chair.sh --decode damo
 # mPLUG CHAIR
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/mplug_owl2/chair.sh --decode pai
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/mplug_owl2/chair.sh --decode damo
+
+# InstructBLIP CHAIR
+bash scripts/instructblip/chair.sh --decode greedy
+bash scripts/instructblip/chair.sh --decode pai --pai-alpha 0.2 --pai-gamma 1.1
+bash scripts/instructblip/chair.sh --decode vista --vsv --vsv-lambda 0.17 --sla --sla-alpha 0.3
+bash scripts/instructblip/chair.sh --decode vcd --vcd-noise-step 500
+bash scripts/instructblip/chair.sh --decode damo --damo-alpha 0.7 --damo-beta1 0.05 --damo-beta2 0.20 --damo-tau -0.30
 ```
 
 ## Bug Fixes Made
@@ -148,3 +201,110 @@ CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/pope_decode.sh \
 - Model loaded with `pruning_method="damo"` to use DAMOLlavaLlamaModel
 - Hyperparameters set via `model.damo_params` dict
 - No cleanup needed - decoding is built into the model forward pass
+
+## InstructBLIP Integration (NEW)
+
+### Architecture Overview
+InstructBLIP uses a different architecture from LLaVA:
+- **Vision Encoder**: EVA-CLIP ViT-g (same as BLIP-2)
+- **Visual Token Processor**: Q-Former with 32 query tokens (vs LLaVA's 576)
+- **LLM**: Vicuna-7B/13B
+- **Key Difference**: Uses samples dict input format instead of input_ids + images
+
+### Directory Structure
+```
+instructblip/
+├── __init__.py
+├── constants.py          # VISUAL_TOKEN_NUM=32, MODEL_CONFIGS
+├── common/               # Utilities ported from LAVIS
+│   ├── dist_utils.py
+│   ├── registry.py
+│   └── utils.py
+├── model/
+│   ├── builder.py        # load_instructblip_model()
+│   ├── blip2.py          # Blip2Base class
+│   ├── blip2_vicuna_instruct.py  # Main model
+│   ├── Qformer.py        # Q-Former implementation
+│   └── eva_vit.py        # EVA-ViT vision encoder
+├── evaluate/
+│   ├── model_vqa_pope.py # POPE evaluation with PAI/VISTA/VCD support
+│   └── model_chair.py    # CHAIR evaluation
+├── decode/               # Decoding methods for hallucination mitigation
+│   ├── __init__.py
+│   ├── pai_attention.py  # PAI attention modification
+│   ├── pai_cfg.py        # PAI CFG logits processor
+│   ├── decode_utils.py   # PAI config and utilities
+│   ├── vista_layers.py   # VISTA VSV layers
+│   ├── vista_steering.py # VISTA steering vector computation
+│   ├── vista_utils.py    # VISTA config and utilities
+│   ├── vcd_noise.py      # VCD diffusion noise
+│   └── vcd_utils.py      # VCD config and utilities
+```
+
+### Usage
+```python
+from instructblip import load_instructblip_model
+
+# Load model
+model, vis_processor = load_instructblip_model(
+    model_type="vicuna7b",  # or "vicuna13b"
+    device="cuda",
+)
+
+# Prepare input
+image_tensor = vis_processor(image).unsqueeze(0).to(model.device)
+samples = {
+    "image": image_tensor,
+    "prompt": ["Describe this image."],
+}
+
+# Generate
+outputs = model.generate(samples)
+```
+
+### Running Evaluations
+```bash
+# POPE Greedy baseline
+bash scripts/instructblip/pope.sh --model-type vicuna7b --dataset coco
+
+# POPE with PAI (alpha=0.2 for resampler models like InstructBLIP)
+bash scripts/instructblip/pope.sh --dataset coco --decode pai --pai-alpha 0.2 --pai-gamma 1.1
+
+# POPE with VISTA (officially supported)
+bash scripts/instructblip/pope.sh --dataset coco --decode vista --vsv --vsv-lambda 0.01 --sla --sla-alpha 0.3
+
+# POPE with VCD
+bash scripts/instructblip/pope.sh --dataset coco --decode vcd --vcd-noise-step 999
+
+# CHAIR evaluation
+bash scripts/instructblip/chair.sh --model-type vicuna7b
+```
+
+### InstructBLIP Hyperparameters
+Note: InstructBLIP uses Q-Former (resampler) with 32 visual tokens, similar to MiniGPT-4.
+
+| Method | Parameter | Value | Notes |
+|--------|-----------|-------|-------|
+| PAI | alpha | 0.2 | (vs 0.5 for LLaVA linear projector) |
+| PAI | gamma | 1.1 | CFG guidance scale |
+| VISTA | vsv_lambda | 0.01 | (POPE), 0.17 (CHAIR) |
+| VISTA | sla_alpha | 0.3 | SLA mixing weight |
+| VCD | cd_alpha | 1.0 | Contrastive weight |
+| VCD | cd_beta | 0.1 | Plausibility threshold |
+| VCD | noise_step | 999 | (POPE), 500 (CHAIR) |
+
+### TODO for InstructBLIP
+**代码实现** (✅ 已完成，通过验证测试)
+- [x] Port PAI decoding method (`test_pai.py` 6/6 通过)
+- [x] Port VISTA decoding method (`test_vista.py` 通过)
+- [x] Port VCD decoding method (`test_vcd.py` 6/6 通过)
+- [x] Port DAMO decoding method (`test_damo.py` 通过)
+
+**实验运行** (⏳ 待运行)
+- [ ] Run POPE Greedy baseline (COCO, GQA, A-OKVQA)
+- [ ] Run POPE + PAI (alpha=0.2, gamma=1.1)
+- [ ] Run POPE + VISTA (vsv-lambda=0.01, sla-alpha=0.3)
+- [ ] Run POPE + VCD (noise_step=999)
+- [ ] Run POPE + DAMO (beta1=0.20, beta2=0.40, tau=-0.30)
+- [ ] Run CHAIR baseline
+- [ ] Run CHAIR + all methods

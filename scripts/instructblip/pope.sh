@@ -1,0 +1,267 @@
+#!/bin/bash
+
+# InstructBLIP POPE Evaluation Script
+# Usage:
+#   Greedy: bash scripts/instructblip/pope.sh --dataset coco
+#   PAI:    bash scripts/instructblip/pope.sh --dataset coco --decode pai
+#   VISTA:  bash scripts/instructblip/pope.sh --dataset coco --decode vista --vsv --vsv-lambda 0.01
+#   VCD:    bash scripts/instructblip/pope.sh --dataset coco --decode vcd --vcd-noise-step 999
+#   DAMO:   bash scripts/instructblip/pope.sh --dataset coco --decode damo
+
+set -e
+
+# Default values
+MODEL_TYPE="vicuna7b"
+DATASET="coco"
+DECODE="greedy"
+NUM_GPUS=1
+
+# PAI defaults
+PAI_ALPHA=0.2
+PAI_GAMMA=1.1
+PAI_CFG="--pai-cfg"
+
+# VISTA defaults
+VSV=""
+VSV_LAMBDA=0.01
+VSV_LAYERS=""
+SLA=""
+SLA_LAYERS="25,30"
+SLA_ALPHA=0.3
+
+# VCD defaults
+VCD_ALPHA=1.0
+VCD_BETA=0.1
+VCD_NOISE_STEP=999
+
+# DAMO defaults (Official ICLR 2025 Table 6 - LLaVA POPE)
+DAMO_ALPHA=0.7
+DAMO_BETA1=0.20
+DAMO_BETA2=0.40
+DAMO_TAU=-0.30
+DAMO_START_LAYER=16
+
+# Parse arguments
+while [[ $# -gt 0 ]]; do
+    case $1 in
+        --model-type)
+            MODEL_TYPE="$2"
+            shift 2
+            ;;
+        --dataset)
+            DATASET="$2"
+            shift 2
+            ;;
+        --decode)
+            DECODE="$2"
+            shift 2
+            ;;
+        --num-gpus)
+            NUM_GPUS="$2"
+            shift 2
+            ;;
+        # PAI options
+        --pai-alpha)
+            PAI_ALPHA="$2"
+            shift 2
+            ;;
+        --pai-gamma)
+            PAI_GAMMA="$2"
+            shift 2
+            ;;
+        --no-pai-cfg)
+            PAI_CFG=""
+            shift
+            ;;
+        # VISTA options
+        --vsv)
+            VSV="--vsv"
+            shift
+            ;;
+        --vsv-lambda)
+            VSV_LAMBDA="$2"
+            shift 2
+            ;;
+        --vsv-layers)
+            VSV_LAYERS="--vsv-layers $2"
+            shift 2
+            ;;
+        --sla)
+            SLA="--sla"
+            shift
+            ;;
+        --sla-layers)
+            SLA_LAYERS="$2"
+            shift 2
+            ;;
+        --sla-alpha)
+            SLA_ALPHA="$2"
+            shift 2
+            ;;
+        # VCD options
+        --vcd-alpha)
+            VCD_ALPHA="$2"
+            shift 2
+            ;;
+        --vcd-beta)
+            VCD_BETA="$2"
+            shift 2
+            ;;
+        --vcd-noise-step)
+            VCD_NOISE_STEP="$2"
+            shift 2
+            ;;
+        # DAMO options
+        --damo-alpha)
+            DAMO_ALPHA="$2"
+            shift 2
+            ;;
+        --damo-beta1)
+            DAMO_BETA1="$2"
+            shift 2
+            ;;
+        --damo-beta2)
+            DAMO_BETA2="$2"
+            shift 2
+            ;;
+        --damo-tau)
+            DAMO_TAU="$2"
+            shift 2
+            ;;
+        --damo-start-layer)
+            DAMO_START_LAYER="$2"
+            shift 2
+            ;;
+        *)
+            echo "Unknown option: $1"
+            exit 1
+            ;;
+    esac
+done
+
+# Paths
+PROJECT_DIR=$(dirname $(dirname $(dirname $(realpath $0))))
+POPE_DIR="${PROJECT_DIR}/playground/data/eval/pope"
+OUTPUT_DIR="${PROJECT_DIR}/results/instructblip/${MODEL_TYPE}/pope/${DATASET}/${DECODE}"
+
+# Image folder based on dataset
+case $DATASET in
+    coco)
+        IMAGE_FOLDER="/path/to/COCO/val2014"
+        QUESTION_FILES=(
+            "coco_pope_random.json"
+            "coco_pope_popular.json"
+            "coco_pope_adversarial.json"
+        )
+        ;;
+    gqa)
+        IMAGE_FOLDER="/path/to/GQA/images"
+        QUESTION_FILES=(
+            "gqa_pope_random.json"
+            "gqa_pope_popular.json"
+            "gqa_pope_adversarial.json"
+        )
+        ;;
+    aokvqa)
+        IMAGE_FOLDER="/path/to/COCO/val2014"
+        QUESTION_FILES=(
+            "aokvqa_pope_random.json"
+            "aokvqa_pope_popular.json"
+            "aokvqa_pope_adversarial.json"
+        )
+        ;;
+    *)
+        echo "Unknown dataset: $DATASET"
+        echo "Supported datasets: coco, gqa, aokvqa"
+        exit 1
+        ;;
+esac
+
+# Create output directory
+mkdir -p "$OUTPUT_DIR"
+
+echo "======================================"
+echo "InstructBLIP POPE Evaluation"
+echo "======================================"
+echo "Model Type: $MODEL_TYPE"
+echo "Dataset: $DATASET"
+echo "Decode Method: $DECODE"
+echo "Image Folder: $IMAGE_FOLDER"
+echo "Output Dir: $OUTPUT_DIR"
+echo "======================================"
+
+# Build decode-specific arguments
+DECODE_ARGS=""
+case $DECODE in
+    greedy)
+        DECODE_ARGS="--decode greedy"
+        ;;
+    pai)
+        DECODE_ARGS="--decode pai --pai-alpha $PAI_ALPHA --pai-gamma $PAI_GAMMA $PAI_CFG"
+        echo "PAI: alpha=$PAI_ALPHA, gamma=$PAI_GAMMA"
+        ;;
+    vista)
+        DECODE_ARGS="--decode vista $VSV --vsv-lambda $VSV_LAMBDA $VSV_LAYERS $SLA --sla-layers $SLA_LAYERS --sla-alpha $SLA_ALPHA"
+        echo "VISTA: vsv=$VSV, vsv_lambda=$VSV_LAMBDA, sla=$SLA, sla_alpha=$SLA_ALPHA"
+        ;;
+    vcd)
+        DECODE_ARGS="--decode vcd --vcd-alpha $VCD_ALPHA --vcd-beta $VCD_BETA --vcd-noise-step $VCD_NOISE_STEP"
+        echo "VCD: alpha=$VCD_ALPHA, beta=$VCD_BETA, noise_step=$VCD_NOISE_STEP"
+        ;;
+    damo)
+        DECODE_ARGS="--decode damo --damo-alpha $DAMO_ALPHA --damo-beta1 $DAMO_BETA1 --damo-beta2 $DAMO_BETA2 --damo-tau $DAMO_TAU --damo-start-layer $DAMO_START_LAYER"
+        echo "DAMO: alpha=$DAMO_ALPHA, beta1=$DAMO_BETA1, beta2=$DAMO_BETA2, tau=$DAMO_TAU, start_layer=$DAMO_START_LAYER"
+        ;;
+    *)
+        echo "Unknown decode method: $DECODE"
+        echo "Supported: greedy, pai, vista, vcd, damo"
+        exit 1
+        ;;
+esac
+echo "======================================"
+
+# Run evaluation for each question file
+for QUESTION_FILE in "${QUESTION_FILES[@]}"; do
+    SPLIT=$(echo $QUESTION_FILE | sed 's/.*_pope_//' | sed 's/.json//')
+    ANSWER_FILE="${OUTPUT_DIR}/answers_${SPLIT}.jsonl"
+
+    echo ""
+    echo "Processing $SPLIT split..."
+    echo "Question file: ${POPE_DIR}/${QUESTION_FILE}"
+    echo "Answer file: $ANSWER_FILE"
+
+    python -m instructblip.evaluate.model_vqa_pope \
+        --model-type "$MODEL_TYPE" \
+        --question-file "${POPE_DIR}/${QUESTION_FILE}" \
+        --image-folder "$IMAGE_FOLDER" \
+        --answers-file "$ANSWER_FILE" \
+        --num-beams 1 \
+        --max-new-tokens 10 \
+        --temperature 1.0 \
+        $DECODE_ARGS
+
+    echo "Completed $SPLIT split"
+done
+
+echo ""
+echo "======================================"
+echo "Evaluation completed!"
+echo "Results saved to: $OUTPUT_DIR"
+echo "======================================"
+
+# Run POPE evaluation script if available
+EVAL_SCRIPT="${PROJECT_DIR}/llava/eval/eval_pope.py"
+if [ -f "$EVAL_SCRIPT" ]; then
+    echo ""
+    echo "Running POPE metrics evaluation..."
+    for QUESTION_FILE in "${QUESTION_FILES[@]}"; do
+        SPLIT=$(echo $QUESTION_FILE | sed 's/.*_pope_//' | sed 's/.json//')
+        ANSWER_FILE="${OUTPUT_DIR}/answers_${SPLIT}.jsonl"
+
+        echo "Evaluating $SPLIT..."
+        python "$EVAL_SCRIPT" \
+            --annotation-dir "$POPE_DIR" \
+            --question-file "${POPE_DIR}/${QUESTION_FILE}" \
+            --result-file "$ANSWER_FILE"
+    done
+fi

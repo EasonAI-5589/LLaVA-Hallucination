@@ -15,14 +15,27 @@ Hallucination mitigation methods for Large Vision-Language Models (LVLMs), based
 - [ ] CHAIR + VCD
 - [ ] CHAIR + DAMO
 
+### InstructBLIP
+- [x] POPE + Greedy (COCO, GQA, A-OKVQA) ✅ Implemented
+- [x] POPE + PAI (COCO, GQA, A-OKVQA) ✅ Implemented
+- [x] POPE + VISTA (COCO, GQA, A-OKVQA) ✅ Implemented
+- [x] POPE + VCD (COCO, GQA, A-OKVQA) ✅ Implemented
+- [x] POPE + DAMO (COCO, GQA, A-OKVQA) ✅ Implemented
+- [ ] CHAIR + Greedy
+- [ ] CHAIR + PAI
+- [ ] CHAIR + VISTA
+- [ ] CHAIR + VCD
+- [ ] CHAIR + DAMO
+
 ---
 
 ## Supported Models
 
-| Model                  | Base Model | Visual Tokens |
-| ---------------------- | ---------- | ------------- |
-| **LLaVA-1.5-7B** | Vicuna-7B  | 576           |
-| **mPLUG-Owl2**   | LLaMA-2-7B | 65            |
+| Model                  | Base Model | Visual Tokens | Architecture |
+| ---------------------- | ---------- | ------------- | ------------ |
+| **LLaVA-1.5-7B** | Vicuna-7B  | 576           | MLP Projector |
+| **mPLUG-Owl2**   | LLaMA-2-7B | 65            | Visual Abstractor |
+| **InstructBLIP** | Vicuna-7B  | 32            | Q-Former |
 
 ## Supported Methods
 
@@ -373,6 +386,108 @@ Update paths in `scripts/mplug_owl2/*.sh`:
 
 - `CKPT_DIR`: Path to mPLUG-Owl2 checkpoint
 - `DATA_DIR`: Path to evaluation data
+
+---
+
+## InstructBLIP Quick Start
+
+InstructBLIP uses Q-Former architecture with 32 visual tokens. All hallucination mitigation methods are supported.
+
+### Supported Methods
+
+| Method | Status | Hyperparameters |
+|--------|--------|-----------------|
+| **PAI** (ECCV 2024) | ✅ Verified | alpha=0.2 (resampler), gamma=1.1 |
+| **VISTA** (ICML 2025) | ✅ Verified | vsv_lambda=0.01 (POPE), sla_alpha=0.3 |
+| **VCD** (CVPR 2024) | ✅ Verified | alpha=1.0, beta=0.1, noise_step=999 (POPE) |
+| **DAMO** (ICLR 2025) | ✅ Verified | alpha=0.7, beta1=0.20, beta2=0.40, tau=-0.30 |
+
+### POPE Evaluation
+
+```bash
+# Greedy baseline
+bash scripts/instructblip/pope.sh --dataset coco
+
+# ========== PAI [ECCV 2024] ==========
+# Official Section 5.1: alpha=0.2 for resampler models (MiniGPT-4, InstructBLIP)
+bash scripts/instructblip/pope.sh \
+    --decode pai \
+    --dataset coco \
+    --pai-alpha 0.2 \
+    --pai-gamma 1.1
+
+# ========== VISTA [ICML 2025] ==========
+# Official GitHub: vsv-lambda=0.01 for POPE
+bash scripts/instructblip/pope.sh \
+    --decode vista \
+    --dataset coco \
+    --vsv \
+    --vsv-lambda 0.01 \
+    --sla \
+    --sla-alpha 0.3
+
+# ========== VCD [CVPR 2024 Highlight] ==========
+# Official Section 4.1: alpha=1.0, beta=0.1, noise_step=999 for POPE
+bash scripts/instructblip/pope.sh \
+    --decode vcd \
+    --dataset coco \
+    --vcd-alpha 1.0 \
+    --vcd-beta 0.1 \
+    --vcd-noise-step 999
+
+# ========== DAMO [ICLR 2025] ==========
+# Using LLaVA POPE hyperparameters (Table 6)
+bash scripts/instructblip/pope.sh \
+    --decode damo \
+    --dataset coco \
+    --damo-alpha 0.7 \
+    --damo-beta1 0.20 \
+    --damo-beta2 0.40 \
+    --damo-tau -0.30
+```
+
+### Verification Tests
+
+All methods include verification tests to ensure correctness:
+
+```bash
+cd instructblip/decode
+
+# Run all verification tests
+python test_pai.py    # PAI: 6/6 tests
+python test_vista.py  # VISTA: 5/5 tests
+python test_vcd.py    # VCD: 6/6 tests
+python test_damo.py   # DAMO: 6/6 tests
+```
+
+### Implementation Files
+
+```
+instructblip/decode/
+├── __init__.py           # Module exports
+├── pai_attention.py      # PAI attention modification
+├── pai_cfg.py            # PAI CFG logits processor
+├── decode_utils.py       # PAI config and utilities
+├── vista_steering.py     # VISTA VSV computation
+├── vista_layers.py       # VISTA VSV/SLA layers
+├── vista_utils.py        # VISTA config
+├── vcd_noise.py          # VCD diffusion noise
+├── vcd_utils.py          # VCD config and logits processor
+├── damo.py               # DAMO momentum decoding
+├── test_pai.py           # PAI verification tests
+├── test_vista.py         # VISTA verification tests
+├── test_vcd.py           # VCD verification tests
+└── test_damo.py          # DAMO verification tests
+```
+
+### Key Differences from LLaVA
+
+| Aspect | LLaVA | InstructBLIP |
+|--------|-------|--------------|
+| Visual Tokens | 576 | 32 |
+| Projector | MLP | Q-Former |
+| PAI alpha | 0.5 | 0.2 (resampler) |
+| Architecture | inputs_embeds concat | inputs_embeds concat |
 
 ---
 
