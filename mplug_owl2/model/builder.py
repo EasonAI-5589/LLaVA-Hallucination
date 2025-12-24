@@ -21,8 +21,12 @@ from transformers import AutoTokenizer, AutoModelForCausalLM, AutoConfig, BitsAn
 from transformers.models.clip.image_processing_clip import CLIPImageProcessor
 import torch
 from . import *
+from .modeling_mplug_owl2 import DAMOMPLUGOwl2LlamaModel
 
 def load_pretrained_model(model_path, model_base, model_name, load_8bit=False, load_4bit=False, device_map="auto", device="cuda", **kwargs):
+    # Extract pruning_method before passing kwargs to from_pretrained
+    pruning_method = kwargs.pop("pruning_method", None)
+
     kwargs = {"device_map": device_map, "ignore_mismatched_sizes": False, **kwargs}
 
 
@@ -97,6 +101,20 @@ def load_pretrained_model(model_path, model_base, model_name, load_8bit=False, l
                 model = MPLUGOwl2QWenForCausalLM.from_pretrained(model_path, low_cpu_mem_usage=True, **kwargs)
             else:
                 model = MPLUGOwl2LlamaForCausalLM.from_pretrained(model_path, low_cpu_mem_usage=True, **kwargs)
+
+            # Handle DAMO (probability-space momentum decoding) after model loading
+            if pruning_method == "damo" and not isinstance(model.model, DAMOMPLUGOwl2LlamaModel):
+                print(f"Use DAMO (probability-space momentum decoding)!")
+                # Save current state dict
+                old_state_dict = model.model.state_dict()
+                # Create new DAMO model
+                damo_model = DAMOMPLUGOwl2LlamaModel(model.config)
+                # Load weights from old model
+                damo_model.load_state_dict(old_state_dict, strict=False)
+                # Move to same device and dtype
+                damo_model = damo_model.to(device=model.device, dtype=model.dtype)
+                # Replace the model
+                model.model = damo_model
     else:
         # Load language model
         if model_base is not None:

@@ -126,6 +126,11 @@ def mplug_owl2_pai_forward(
         use_cfg = False
 
     if use_attn and not use_cfg:
+        # Debug: Print once per forward to verify PAI is active
+        if not hasattr(self, '_pai_debug_printed'):
+            self._pai_debug_printed = True
+            print(f"[PAI] Attention modification active: img_range=[{img_start_idx}:{img_end_idx}], alpha={self.alpha}")
+
         # Amplify attention to image tokens
         attn_weights[:, :, -1, img_start_idx:img_end_idx] = (
             attn_weights[:, :, -1, img_start_idx:img_end_idx].abs() * self.alpha
@@ -164,14 +169,16 @@ def mplug_owl2_modify(model, start_layer, end_layer, use_attn, alpha, use_cfg,
         end_layer: Ending layer index for modification
         use_attn: Whether to enable attention intervention
         alpha: Attention amplification coefficient
-        use_cfg: Whether CFG mode is enabled
+        use_cfg: Whether CFG mode is enabled (stored for CFGLogitsProcessor to toggle)
         img_start_idx: Start index of image tokens
         img_end_idx: End index of image tokens
     """
     for i in range(start_layer, end_layer):
         model.model.layers[i].self_attn.use_attn = use_attn
         model.model.layers[i].self_attn.alpha = alpha
-        model.model.layers[i].self_attn.use_cfg = use_cfg
+        # Initialize use_cfg=False so attention modification is applied by default
+        # CFGLogitsProcessor will toggle this to True during uncond forward
+        model.model.layers[i].self_attn.use_cfg = False
         model.model.layers[i].self_attn.img_start_idx = img_start_idx
         model.model.layers[i].self_attn.img_end_idx = img_end_idx
         model.model.layers[i].self_attn.forward = types.MethodType(
@@ -260,16 +267,21 @@ class PAILogitsProcessor(LogitsProcessor):
     """Logits processor that applies PAI attention modification during generation."""
 
     def __init__(self, model, input_ids, visual_token_num, pai_config: PAIConfig,
-                 uncond_input_ids: Optional[torch.Tensor] = None):
+                 uncond_input_ids: Optional[torch.Tensor] = None,
+                 img_start_idx: Optional[int] = None, img_end_idx: Optional[int] = None):
         self.model = model
         self.pai_config = pai_config
         self.visual_token_num = visual_token_num
         self.original_forwards = {}
 
-        # Find image token position (typically after system prompt)
-        # For mPLUG-Owl2, image tokens start after the image token placeholder
-        self.img_start_idx = 1  # After BOS
-        self.img_end_idx = self.img_start_idx + visual_token_num
+        # Use provided image token range or compute default
+        if img_start_idx is not None and img_end_idx is not None:
+            self.img_start_idx = img_start_idx
+            self.img_end_idx = img_end_idx
+        else:
+            # Fallback: assume image tokens start after BOS
+            self.img_start_idx = 1
+            self.img_end_idx = self.img_start_idx + visual_token_num
 
         # Save original forwards
         for i in range(pai_config.start_layer, pai_config.end_layer):
@@ -314,6 +326,49 @@ class PAILogitsProcessor(LogitsProcessor):
         )
 
 
+def compute_image_token_range(input_ids: torch.Tensor, visual_token_num: int):
+    """
+    Compute the range of image tokens in the input sequence.
+
+    Args:
+        input_ids: Input token IDs tensor (batch_size, seq_len)
+        visual_token_num: Number of visual tokens (default 65 for mPLUG-Owl2)
+
+    Returns:
+        Tuple of (img_start_idx, img_end_idx) or (None, None) if no image token found
+    """
+    from mplug_owl2.constants import IMAGE_TOKEN_INDEX
+
+    # Find IMAGE_TOKEN_INDEX position
+    img_positions = (input_ids[0] == IMAGE_TOKEN_INDEX).nonzero(as_tuple=True)[0]
+
+    if len(img_positions) == 0:
+        return None, None
+
+    img_start_idx = img_positions[0].item()
+    img_end_idx = img_start_idx + visual_token_num
+
+    return img_start_idx, img_end_idx
+
+
+def build_negative_prompt(input_ids: torch.Tensor, img_start_idx: int):
+    """
+    Build negative prompt (without image token) for CFG.
+
+    Args:
+        input_ids: Original input IDs with IMAGE_TOKEN_INDEX
+        img_start_idx: Start index of the image token
+
+    Returns:
+        Tensor with image token removed
+    """
+    neg_prompt = torch.cat([
+        input_ids[:, :img_start_idx],
+        input_ids[:, img_start_idx + 1:]  # Skip the IMAGE_TOKEN_INDEX
+    ], dim=1)
+    return neg_prompt
+
+
 def apply_pai_decode(model, input_ids, visual_token_num, pai_config: PAIConfig,
                      uncond_input_ids: Optional[torch.Tensor] = None):
     """
@@ -324,14 +379,27 @@ def apply_pai_decode(model, input_ids, visual_token_num, pai_config: PAIConfig,
         input_ids: Input token IDs (with image)
         visual_token_num: Number of visual tokens (default 65 for mPLUG-Owl2)
         pai_config: PAI configuration
-        uncond_input_ids: Input token IDs without image (for CFG)
+        uncond_input_ids: Input token IDs without image (for CFG), built internally if not provided
 
     Returns:
         LogitsProcessorList with PAI processor
     """
     from transformers import LogitsProcessorList
 
+    # Compute image token range
+    img_start_idx, img_end_idx = compute_image_token_range(input_ids, visual_token_num)
+
+    if img_start_idx is None:
+        # No image token found, skip PAI
+        return None
+
+    # Build uncond_input_ids internally if CFG is enabled but not provided
+    if pai_config.use_cfg and uncond_input_ids is None:
+        uncond_input_ids = build_negative_prompt(input_ids, img_start_idx)
+        uncond_input_ids = uncond_input_ids.to(input_ids.device)
+
     processor = PAILogitsProcessor(
-        model, input_ids, visual_token_num, pai_config, uncond_input_ids
+        model, input_ids, visual_token_num, pai_config, uncond_input_ids,
+        img_start_idx=img_start_idx, img_end_idx=img_end_idx
     )
     return LogitsProcessorList([processor])

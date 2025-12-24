@@ -86,17 +86,34 @@ class SoftWeightAggregator(nn.Module):
 
 @dataclass
 class DAMOState:
-    """State for tracking hidden states across layers."""
+    """State for tracking hidden states across layers.
+
+    Official DAMO (ICLR 2025) uses probability-space momentum decoding:
+    - Computes probability deltas between consecutive layers
+    - Tracks momentum of probability deltas
+    - Applies correction when cosine similarity of deltas < tau
+    """
+    # Layer-wise state
     previous_hidden: List[torch.Tensor] = field(default_factory=list)
     aggregator: Optional[SoftWeightAggregator] = None
+
+    # DAMO hyperparameters
+    alpha: float = 0.7      # momentum decay for delta_p
     tau: float = -0.30
-    beta1: float = 0.20
-    beta2: float = 0.40
+    beta1: float = 0.20     # weight for current increasement
+    beta2: float = 0.40     # weight when correction triggered
     start_layer: int = 1
+
+    # Probability-space momentum state (official DAMO)
+    lm_head: Optional[nn.Module] = None
+    prev_hidden_states: Optional[torch.Tensor] = None      # momentum of hidden increasement
+    delta_hidden_states: Optional[torch.Tensor] = None     # momentum of probability delta
 
     def reset(self):
         """Reset state for new generation."""
         self.previous_hidden = []
+        self.prev_hidden_states = None
+        self.delta_hidden_states = None
 
 
 def compute_batch_cosine_similarity(x: torch.Tensor, y: torch.Tensor) -> float:
@@ -111,9 +128,11 @@ class DAMOLayerHook:
     """
     Forward hook for DAMO layer-wise correction.
 
-    Official correction formula:
-        if cos_sim < tau:
-            hidden = beta1 * current + beta2 * aggregated
+    Official DAMO (ICLR 2025) probability-space momentum decoding:
+    1. Compute probability deltas: delta_p = P(layer_i) - P(layer_{i-1})
+    2. Track momentum of delta_p with exponential decay (alpha)
+    3. If cosine_similarity(current_delta_p, momentum_delta_p) < tau:
+       - Apply hidden states correction using momentum
     """
 
     def __init__(self, damo_state: DAMOState, layer_idx: int):
@@ -130,45 +149,104 @@ class DAMOLayerHook:
             hidden_states = output
             rest = ()
 
-        # Reset previous_hidden at the start of each forward pass (Layer 0)
-        # This is critical for autoregressive generation where:
-        # - Prefill: hidden states have shape [batch, seq_len, hidden_dim]
-        # - Decode: hidden states have shape [batch, 1, hidden_dim]
-        # Without reset, torch.stack fails due to mismatched tensor sizes
+        # Reset state at the start of each forward pass (Layer 0)
         if self.layer_idx == 0:
+            # Check if we're transitioning from prefill to decode (seq_len changes)
+            if (self.damo_state.previous_hidden and
+                len(self.damo_state.previous_hidden) > 0 and
+                self.damo_state.previous_hidden[0].shape[1] != hidden_states.shape[1]):
+                # Reset momentum states when transitioning
+                self.damo_state.prev_hidden_states = None
+                self.damo_state.delta_hidden_states = None
+
             self.damo_state.previous_hidden = []
 
-        # Skip if before start layer
+        # Store hidden states for all layers
+        self.damo_state.previous_hidden.append(hidden_states.detach())
+
+        # Skip if before start layer or not enough previous layers
         if self.layer_idx < self.damo_state.start_layer:
-            self.damo_state.previous_hidden.append(hidden_states.detach())
             return output
 
-        # Skip if no previous hidden states
-        if not self.damo_state.previous_hidden:
-            self.damo_state.previous_hidden.append(hidden_states.detach())
+        # Need at least 3 layers of hidden states for probability delta comparison
+        if len(self.damo_state.previous_hidden) < 3:
             return output
 
-        # Compute aggregated hidden states from previous layers
-        agg_hidden = self.damo_state.aggregator(self.damo_state.previous_hidden)
+        # Check if lm_head is available
+        if self.damo_state.lm_head is None:
+            return output
 
-        # Compute cosine similarity
-        cos_sim = compute_batch_cosine_similarity(agg_hidden, hidden_states)
+        # Get last 3 hidden states (current and 2 previous layers)
+        h_current = hidden_states[:, -1:, :]  # [batch, 1, hidden]
+        h_prev1 = self.damo_state.previous_hidden[-2][:, -1:, :]
+        h_prev2 = self.damo_state.previous_hidden[-3][:, -1:, :]
 
-        # Apply correction if similarity is below threshold
-        if cos_sim < self.damo_state.tau:
-            beta1 = self.damo_state.beta1
-            beta2 = self.damo_state.beta2
-            corrected_hidden = beta1 * hidden_states + beta2 * agg_hidden
+        # Compute current increasement (for hidden states momentum)
+        current_increasement = h_current - h_prev1
 
-            self.damo_state.previous_hidden.append(corrected_hidden.detach())
+        # Compute probabilities using lm_head
+        with torch.no_grad():
+            logits_3 = self.damo_state.lm_head(h_current)
+            logits_2 = self.damo_state.lm_head(h_prev1)
+            logits_1 = self.damo_state.lm_head(h_prev2)
+
+            P_3 = F.softmax(logits_3, dim=-1)
+            P_2 = F.softmax(logits_2, dim=-1)
+            P_1 = F.softmax(logits_1, dim=-1)
+
+            # Probability deltas
+            delta_p2 = P_3 - P_2  # current delta
+            delta_p1 = P_2 - P_1  # previous delta
+
+        # Update momentum of probability delta
+        alpha = self.damo_state.alpha
+        if self.damo_state.delta_hidden_states is None:
+            self.damo_state.delta_hidden_states = delta_p1
+        else:
+            # Exponential moving average of probability deltas
+            self.damo_state.delta_hidden_states = (
+                alpha * self.damo_state.delta_hidden_states +
+                (1 - alpha) * delta_p1
+            )
+
+        # Compute cosine similarity between current delta and momentum
+        cos_sim = compute_batch_cosine_similarity(delta_p2, self.damo_state.delta_hidden_states)
+
+        # Determine if correction should be applied for THIS token
+        # Bug fix: This should be per-token decision, not a permanent flag
+        apply_correction = cos_sim < self.damo_state.tau
+
+        # Determine beta based on cosine similarity
+        beta = self.damo_state.beta2 if apply_correction else self.damo_state.beta1
+
+        # Update hidden states momentum
+        if self.damo_state.prev_hidden_states is None:
+            self.damo_state.prev_hidden_states = current_increasement
+        else:
+            self.damo_state.prev_hidden_states = (
+                beta * self.damo_state.prev_hidden_states +
+                (1 - beta) * current_increasement
+            )
+
+        # Apply correction only when cos_sim < tau for current token
+        if apply_correction:
+            # Official formula: hidden = hidden - current_increasement + prev_hidden_states
+            corrected_hidden = hidden_states.clone()
+            corrected_hidden[:, -1:, :] = (
+                hidden_states[:, -1:, :] -
+                current_increasement +
+                self.damo_state.prev_hidden_states
+            )
+
+            # Update stored hidden states with corrected version
+            self.damo_state.previous_hidden[-1] = corrected_hidden.detach()
 
             if rest:
                 return (corrected_hidden,) + rest
             else:
                 return corrected_hidden
-        else:
-            self.damo_state.previous_hidden.append(hidden_states.detach())
-            return output
+
+        return output
 
 
 # Store hooks for cleanup
@@ -212,6 +290,9 @@ def apply_damo_decode(model, damo_config: DAMOConfig) -> Callable:
     """
     Apply DAMO decoding to mPLUG-Owl2.
 
+    Official DAMO (ICLR 2025) uses probability-space momentum decoding.
+    This requires access to lm_head to compute probabilities at each layer.
+
     Args:
         model: The mPLUG-Owl2 model
         damo_config: DAMO configuration
@@ -219,13 +300,25 @@ def apply_damo_decode(model, damo_config: DAMOConfig) -> Callable:
     Returns:
         cleanup_fn: Function to call after generation to remove hooks
     """
+    # Get lm_head from model for probability computation
+    lm_head = None
+    if hasattr(model, 'lm_head'):
+        lm_head = model.lm_head
+    elif hasattr(model, 'model') and hasattr(model.model, 'lm_head'):
+        lm_head = model.model.lm_head
+
+    if lm_head is None:
+        print("[DAMO] Warning: lm_head not found, DAMO may not work correctly")
+
     damo_state = DAMOState(
         previous_hidden=[],
         aggregator=SoftWeightAggregator(alpha=damo_config.alpha),
+        alpha=damo_config.alpha,
         tau=damo_config.tau,
         beta1=damo_config.beta1,
         beta2=damo_config.beta2,
         start_layer=damo_config.start_layer,
+        lm_head=lm_head,
     )
 
     add_damo_hooks(model, damo_state)
