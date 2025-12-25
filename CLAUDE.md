@@ -14,29 +14,32 @@ Hallucination mitigation methods benchmark for Vision-Language Models (LLaVA-1.5
 | VCD (CVPR24) | Done | Done | Done | alpha=1.0, beta=0.1, noise_step=999 |
 | DAMO (ICLR25) | Done | Done | Done | beta1=0.20, beta2=0.40, tau=-0.30 |
 
-### LLaVA-1.5-7B CHAIR
+### LLaVA-1.5-7B CHAIR ✅ 全部完成
 | Method | Status | Hyperparameters |
 |--------|--------|-----------------|
 | Greedy | Done | Baseline |
 | PAI | Done | alpha=0.5, gamma=1.1, cfg |
-| VISTA | Pending | vsv-lambda=0.17, sla-alpha=0.3 |
+| VISTA | Done | vsv-lambda=0.17, sla-alpha=0.3, **CHAIR_s=19.2 best** |
 | VCD | Done | alpha=1.0, beta=0.1, noise_step=500 |
 | DAMO | Done | beta1=0.05, beta2=0.20, tau=-0.30 |
 
-### mPLUG-Owl2 POPE
+### mPLUG-Owl2 POPE ✅ 全部完成
 | Method | COCO | GQA | A-OKVQA | Status |
 |--------|------|-----|---------|--------|
 | Greedy | Done | Done | Done | Baseline |
 | PAI (ECCV24) | Done | Done | Done | alpha=0.5, gamma=1.1, cfg |
+| VCD (CVPR24) | Done | Done | Done | alpha=1.0, beta=0.1, noise_step=999 |
+| DAMO (ICLR25) | Done | Done | Done | beta1=0.40, beta2=0.60, tau=-0.30 |
 | VISTA (ICML25) | Done | Done | Done | **No improvement** (not officially supported) |
-| DAMO (ICLR25) | Pending | Pending | Pending | beta1=0.40, beta2=0.60, tau=-0.30 |
 
 ### mPLUG-Owl2 CHAIR
 | Method | Status | Hyperparameters |
 |--------|--------|-----------------|
 | Greedy | Done | Baseline |
-| PAI | Pending | alpha=0.5, gamma=1.1, cfg |
-| DAMO | Pending | beta1=0.60, beta2=0.80, tau=-0.30 (MME params) |
+| PAI | Done | alpha=0.5, gamma=1.1, cfg |
+| VCD | Done | alpha=1.0, beta=0.1, noise_step=500 |
+| DAMO | Done | beta1=0.60, beta2=0.80, tau=-0.30 |
+| VISTA | Pending | Not officially supported, may skip |
 
 ### InstructBLIP POPE
 | Method | COCO | GQA | A-OKVQA | Status |
@@ -105,33 +108,12 @@ Hallucination mitigation methods benchmark for Vision-Language Models (LLaVA-1.5
 
 ## Next Steps
 
-### Priority 1: LLaVA CHAIR (VISTA only remaining)
+### Priority 1: mPLUG-Owl2 CHAIR VISTA (optional, not officially supported)
 ```bash
-CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/chair.sh --decode vista --vsv --vsv-lambda 0.17 --sla --sla-alpha 0.3
-```
-
-### Priority 2: mPLUG-Owl2 POPE (VCD, DAMO)
-```bash
-# VCD
-CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/mplug_owl2/pope_decode.sh --decode vcd --dataset coco
-CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/mplug_owl2/pope_decode.sh --decode vcd --dataset gqa
-CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/mplug_owl2/pope_decode.sh --decode vcd --dataset aokvqa
-
-# DAMO
-CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/mplug_owl2/pope_decode.sh --decode damo --dataset coco
-CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/mplug_owl2/pope_decode.sh --decode damo --dataset gqa
-CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/mplug_owl2/pope_decode.sh --decode damo --dataset aokvqa
-```
-
-### Priority 3: mPLUG-Owl2 CHAIR (PAI, VCD, VISTA, DAMO)
-```bash
-CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/mplug_owl2/chair.sh --decode pai
-CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/mplug_owl2/chair.sh --decode vcd
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/mplug_owl2/chair.sh --decode vista --vsv --vsv-lambda 0.17 --sla --sla-alpha 0.3
-CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/mplug_owl2/chair.sh --decode damo
 ```
 
-### Priority 4: InstructBLIP POPE (All Methods)
+### Priority 2: InstructBLIP POPE (All Methods)
 ```bash
 # Greedy baseline
 bash scripts/instructblip/pope.sh --dataset coco --decode greedy
@@ -159,7 +141,7 @@ bash scripts/instructblip/pope.sh --dataset gqa --decode damo --damo-alpha 0.7 -
 bash scripts/instructblip/pope.sh --dataset aokvqa --decode damo --damo-alpha 0.7 --damo-beta1 0.20 --damo-beta2 0.40 --damo-tau -0.30
 ```
 
-### Priority 5: InstructBLIP CHAIR (All Methods)
+### Priority 3: InstructBLIP CHAIR (All Methods)
 ```bash
 bash scripts/instructblip/chair.sh --decode greedy
 bash scripts/instructblip/chair.sh --decode pai --pai-alpha 0.2 --pai-gamma 1.1
