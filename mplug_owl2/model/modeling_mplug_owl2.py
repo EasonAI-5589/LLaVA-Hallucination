@@ -27,6 +27,8 @@ from .configuration_mplug_owl2 import MPLUGOwl2Config, MplugOwlVisionConfig, Mpl
 from .visual_encoder import MplugOwlVisionModel, MplugOwlVisualAbstractorModel
 from .modeling_llama2 import replace_llama_modality_adaptive
 from .modeling_qwen import QWenLMHeadModel, QWenModel
+# DAMO: Import from local modified modeling_llama with probability-space momentum decoding
+from .modeling_llama_damo import LlamaModel as DAMOLlamaModel
 from mplug_owl2.constants import IMAGE_TOKEN_INDEX, IGNORE_INDEX
 from transformers.modeling_utils import PreTrainedModel
 
@@ -319,6 +321,24 @@ class MPLUGOwl2LlamaModel(MPLUGOwl2MetaModel, LlamaModel):
     def __init__(self, config: MPLUGOwl2Config):
         super(MPLUGOwl2LlamaModel, self).__init__(config)
 
+
+class DAMOMPLUGOwl2LlamaModel(MPLUGOwl2MetaModel, DAMOLlamaModel):
+    """
+    mPLUG-Owl2 model with DAMO (Decoding by Accumulating Activations Momentum) support.
+
+    DAMO performs momentum decoding in probability space to mitigate hallucinations.
+    Reference: ICLR 2025 paper
+
+    Official hyperparameters (Table 6 - mPLUG-Owl2):
+        POPE: alpha=0.7, beta1=0.40, beta2=0.60, tau=-0.30
+        CHAIR/MME: alpha=0.7, beta1=0.60, beta2=0.80, tau=-0.30
+    """
+    config_class = MPLUGOwl2Config
+
+    def __init__(self, config: MPLUGOwl2Config):
+        super(DAMOMPLUGOwl2LlamaModel, self).__init__(config)
+
+
 class MPLUGOwl2QWenModel(MPLUGOwl2MetaModel, QWenModel):
     config_class = MPLUGOwl2QwenConfig
 
@@ -328,9 +348,13 @@ class MPLUGOwl2QWenModel(MPLUGOwl2MetaModel, QWenModel):
 class MPLUGOwl2LlamaForCausalLM(LlamaForCausalLM, MPLUGOwl2MetaForCausalLM):
     config_class = MPLUGOwl2Config
 
-    def __init__(self, config):
+    def __init__(self, config, pruning_method=None):
         super(LlamaForCausalLM, self).__init__(config)
-        self.model = MPLUGOwl2LlamaModel(config)
+        if pruning_method == "damo":
+            print(f"Use DAMO (probability-space momentum decoding)!")
+            self.model = DAMOMPLUGOwl2LlamaModel(config)
+        else:
+            self.model = MPLUGOwl2LlamaModel(config)
 
         self.lm_head = nn.Linear(config.hidden_size, config.vocab_size, bias=False)
 
@@ -362,8 +386,15 @@ class MPLUGOwl2LlamaForCausalLM(LlamaForCausalLM, MPLUGOwl2MetaForCausalLM):
         # Check if SLA (Self-Logits Augmentation) is enabled
         use_sla = hasattr(self, 'logits_aug') and self.logits_aug
 
+        # Check if DAMO (probability-space momentum decoding) is enabled
+        use_damo = isinstance(self.model, DAMOMPLUGOwl2LlamaModel)
+
         if use_sla:
             # Force output_hidden_states=True for SLA
+            output_hidden_states = True
+
+        if use_damo:
+            # Force output_hidden_states=True for DAMO (needs hidden states from all layers)
             output_hidden_states = True
 
         output_attentions = output_attentions if output_attentions is not None else self.config.output_attentions
@@ -374,8 +405,8 @@ class MPLUGOwl2LlamaForCausalLM(LlamaForCausalLM, MPLUGOwl2MetaForCausalLM):
         input_ids, modality_indicators, attention_mask, past_key_values, inputs_embeds, labels = \
             self.prepare_inputs_labels_for_multimodal(input_ids, attention_mask, past_key_values, labels, images)
 
-        # decoder outputs consists of (dec_features, layer_state, dec_hidden, dec_attn)
-        outputs = self.model(
+        # Build model kwargs
+        model_kwargs = dict(
             input_ids=input_ids,
             modality_indicators=modality_indicators,
             attention_mask=attention_mask,
@@ -386,6 +417,15 @@ class MPLUGOwl2LlamaForCausalLM(LlamaForCausalLM, MPLUGOwl2MetaForCausalLM):
             output_hidden_states=output_hidden_states,
             return_dict=return_dict,
         )
+
+        # Pass lm_head and DAMO params to DAMO model for probability-space momentum decoding
+        if use_damo:
+            model_kwargs['lm_head'] = self.lm_head
+            # Pass DAMO hyperparameters from model attributes (set by model_vqa_loader.py)
+            model_kwargs['damo_params'] = getattr(self, 'damo_params', {})
+
+        # decoder outputs consists of (dec_features, layer_state, dec_hidden, dec_attn)
+        outputs = self.model(**model_kwargs)
 
         hidden_states = outputs[0]
         logits = self.lm_head(hidden_states)

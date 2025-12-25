@@ -28,7 +28,7 @@ from mplug_owl2.mm_utils import (
     KeywordsStoppingCriteria
 )
 
-# Import decode methods - PAI, DAMO, VISTA, VCD from mplug_owl2, VTI from llava
+# Import decode methods - PAI, VISTA, VCD, DAMO from mplug_owl2, VTI from llava
 from mplug_owl2.decode import PAIConfig, apply_pai_decode
 from mplug_owl2.decode import DAMOConfig, apply_damo_decode
 from mplug_owl2.decode import VISTAConfig, obtain_vsv, add_vsv_layers, remove_vsv_layers, add_logits_flag, remove_logits_flag
@@ -70,9 +70,13 @@ def eval_model(args):
     model_path = os.path.expanduser(args.model_path)
     model_name = get_model_name_from_path(model_path)
 
+    # DAMO uses hook-based momentum decoding (not model replacement)
+    if args.decode == "damo":
+        print(f"[DAMO] Using hook-based momentum decoding")
+
     print(f"[INFO] Loading model: {model_name}")
     tokenizer, model, image_processor, context_len = load_pretrained_model(
-        model_path, args.model_base, model_name
+        model_path, args.model_base, model_name,
     )
     tokenizer.padding_side = "left"
     if not hasattr(tokenizer, "pad_token_id") or tokenizer.pad_token_id is None:
@@ -144,8 +148,7 @@ def eval_model(args):
         vti_cleanup = apply_vti_decode(model, visual_direction, textual_direction, vti_config)
         print("[VTI] VTI directions injected into model")
 
-    # DAMO configuration (only used when --decode damo)
-    damo_config = None
+    # DAMO: Use hook-based momentum decoding
     damo_cleanup = None
     if args.decode == 'damo':
         damo_config = DAMOConfig(
@@ -155,8 +158,9 @@ def eval_model(args):
             tau=args.damo_tau,
             start_layer=args.damo_start_layer,
         )
-        print(f"[DAMO] Config: alpha={damo_config.alpha}, beta1={damo_config.beta1}, "
-              f"beta2={damo_config.beta2}, tau={damo_config.tau}, start_layer={damo_config.start_layer}")
+        damo_cleanup = apply_damo_decode(model, damo_config)
+        print(f"[DAMO] Config: alpha={args.damo_alpha}, beta1={args.damo_beta1}, "
+              f"beta2={args.damo_beta2}, tau={args.damo_tau}, start_layer={args.damo_start_layer}")
 
     # VCD configuration (Official CVPR 2024 Section 4.1)
     vcd_config = None
@@ -235,9 +239,7 @@ def eval_model(args):
         if vista_config is not None and vista_config.use_sla:
             add_logits_flag(model, True, vista_config.sla_layers, vista_config.sla_alpha)
 
-        # Apply DAMO decoding if enabled
-        if damo_config is not None:
-            damo_cleanup = apply_damo_decode(model, damo_config)
+        # DAMO: No runtime apply needed - momentum decoding is built into the model
 
         with torch.inference_mode():
             # VCD uses custom generation loop
@@ -286,10 +288,7 @@ def eval_model(args):
         if vista_config is not None and vista_config.use_sla:
             remove_logits_flag(model)
 
-        # Cleanup DAMO
-        if damo_cleanup is not None:
-            damo_cleanup()
-            damo_cleanup = None
+        # DAMO: No cleanup needed - momentum decoding is built into the model
 
         outputs = tokenizer.decode(output_ids[0, input_ids.shape[1]:], skip_special_tokens=True).strip()
 
@@ -310,6 +309,11 @@ def eval_model(args):
     if vti_cleanup is not None:
         vti_cleanup()
         print("[VTI] VTI directions removed from model")
+
+    # Cleanup DAMO
+    if damo_cleanup is not None:
+        damo_cleanup()
+        print("[DAMO] DAMO hooks removed from model")
 
 
 if __name__ == "__main__":

@@ -124,9 +124,9 @@ gpu_list="${CUDA_VISIBLE_DEVICES:-0,1,2,3,4,5,6,7}"
 IFS=',' read -ra GPULIST <<< "$gpu_list"
 CHUNKS=${#GPULIST[@]}
 
-# Paths - Uses HuggingFace model by default
-MODEL="${MODEL:-MAGAer13/mplug-owl2-llama2-7b}"
-DATA_DIR="${DATA_DIR:-/mnt/bn/bes-mllm-shared/data/LLaVA/LLaVA-Eval}"
+# Paths - Local model and data
+MODEL="${MODEL:-/mnt/kai_ckp/model/mplug-owl2-llama2-7b}"
+DATA_DIR="${DATA_DIR:-/mnt/kai_ckp/datasets/eval}"
 IMAGE_DIR="${DATA_DIR}/pope/val2014"
 COCO_ANNOTATION="${DATA_DIR}/pope/annotations"
 CHAIR_CACHE="./chair.pkl"
@@ -157,11 +157,19 @@ case $DECODE in
         ;;
 esac
 
+# Set temperature (VCD uses 1.0 per official paper, others use 0)
+if [ "$DECODE" == "vcd" ]; then
+    TEMPERATURE=1
+else
+    TEMPERATURE=0
+fi
+
 echo "========================================"
 echo "mPLUG-Owl2 CHAIR Evaluation"
 echo "========================================"
 echo "Model:      $MODEL"
 echo "Decode:     $DECODE"
+echo "Temp:       $TEMPERATURE"
 echo "Subset:     $SUBSET_SIZE images"
 echo "GPUs:       ${#GPULIST[@]} ($gpu_list)"
 echo "Output:     $OUTPUT_DIR"
@@ -177,7 +185,7 @@ for IDX in $(seq 0 $((CHUNKS-1))); do
         --chunk-idx $IDX \
         --subset-size $SUBSET_SIZE \
         --seed $SEED \
-        --temperature 0 \
+        --temperature $TEMPERATURE \
         --conv-mode mplug_owl2 \
         --decode $DECODE \
         --visual_token_num $TOKEN \

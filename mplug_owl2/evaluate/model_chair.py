@@ -34,9 +34,9 @@ from mplug_owl2.mm_utils import (
 
 # Import decode methods - use mPLUG-specific implementations where available
 from mplug_owl2.decode import PAIConfig, apply_pai_decode
+from mplug_owl2.decode import DAMOConfig, apply_damo_decode
 from mplug_owl2.decode import VISTAConfig, obtain_vsv, add_vsv_layers, remove_vsv_layers, add_logits_flag, remove_logits_flag
 from mplug_owl2.decode import VTIConfig, compute_vti_directions, apply_vti_decode
-from mplug_owl2.decode import DAMOConfig, apply_damo_decode
 from mplug_owl2.decode import VCDConfig, prepare_vcd_inputs, vcd_generate
 
 
@@ -62,9 +62,13 @@ def eval_model(args):
     model_path = os.path.expanduser(args.model_path)
     model_name = get_model_name_from_path(model_path)
 
+    # DAMO uses hook-based momentum decoding (not model replacement)
+    if args.decode == "damo":
+        print(f"[DAMO] Using hook-based momentum decoding")
+
     print(f"[INFO] Loading model: {model_name}")
     tokenizer, model, image_processor, context_len = load_pretrained_model(
-        model_path, args.model_base, model_name
+        model_path, args.model_base, model_name,
     )
     tokenizer.padding_side = "left"
     if not hasattr(tokenizer, "pad_token_id") or tokenizer.pad_token_id is None:
@@ -141,20 +145,19 @@ def eval_model(args):
         vti_cleanup = apply_vti_decode(model, visual_direction, textual_direction, vti_config)
         print(f"[VTI] Directions injected")
 
-    # DAMO configuration
-    damo_config = None
+    # DAMO: Use hook-based momentum decoding
     damo_cleanup = None
     if args.decode == 'damo':
         damo_config = DAMOConfig(
-            use_momentum=args.damo_use_momentum,
-            momentum_weight=args.damo_momentum_weight,
+            alpha=args.damo_alpha,
+            beta1=args.damo_beta1,
+            beta2=args.damo_beta2,
+            tau=args.damo_tau,
             start_layer=args.damo_start_layer,
-            num_layers=32,
-            use_sla=args.damo_use_sla,
-            sla_layers=[int(x) for x in args.damo_sla_layers.split(",")],
-            sla_alpha=args.damo_sla_alpha,
         )
-        print(f"[DAMO] Config: momentum={damo_config.use_momentum}, sla={damo_config.use_sla}")
+        damo_cleanup = apply_damo_decode(model, damo_config)
+        print(f"[DAMO] Config: alpha={args.damo_alpha}, beta1={args.damo_beta1}, "
+              f"beta2={args.damo_beta2}, tau={args.damo_tau}, start_layer={args.damo_start_layer}")
 
     # VCD configuration (CVPR 2024 Highlight)
     vcd_config = None
@@ -227,10 +230,6 @@ def eval_model(args):
         if vista_config is not None and vista_config.use_sla:
             add_logits_flag(model, True, vista_config.sla_layers, vista_config.sla_alpha)
 
-        # Apply DAMO decoding if enabled
-        if damo_config is not None:
-            damo_cleanup = apply_damo_decode(model, damo_config)
-
         with torch.inference_mode():
             # VCD uses custom generation loop
             if vcd_config is not None:
@@ -250,16 +249,36 @@ def eval_model(args):
                     pad_token_id=pad_token_id,
                 )
             else:
-                generate_kwargs = {
-                    'do_sample': True if args.temperature > 0 else False,
-                    'temperature': args.temperature if args.temperature > 0 else None,
-                    'top_p': args.top_p,
-                    'num_beams': args.num_beams,
-                    'max_new_tokens': args.max_new_tokens,
-                    'use_cache': True,
-                    'stopping_criteria': [stopping_criteria],
-                    'pad_token_id': pad_token_id,
-                }
+                # VISTA (ICML 2025) official settings from chair_eval.py:
+                # - do_sample=False (greedy), temperature=1.0, num_beams=1
+                # - output_hidden_states=True (for SLA), repetition_penalty=1.0
+                # - no_repeat_ngram_size=3 to prevent sentence-level repetition
+                if vista_config is not None:
+                    generate_kwargs = {
+                        'do_sample': False,
+                        'temperature': 1.0,
+                        'num_beams': args.num_beams,
+                        'max_new_tokens': args.max_new_tokens,
+                        'use_cache': True,
+                        'output_hidden_states': vista_config.use_sla,
+                        'repetition_penalty': getattr(args, 'repetition_penalty', 1.0),
+                        'no_repeat_ngram_size': 3,
+                        'stopping_criteria': [stopping_criteria],
+                        'pad_token_id': pad_token_id,
+                    }
+                else:
+                    temperature = args.temperature
+                    do_sample = True if args.temperature > 0 else False
+                    generate_kwargs = {
+                        'do_sample': do_sample,
+                        'temperature': temperature if temperature > 0 else None,
+                        'top_p': args.top_p,
+                        'num_beams': args.num_beams,
+                        'max_new_tokens': args.max_new_tokens,
+                        'use_cache': True,
+                        'stopping_criteria': [stopping_criteria],
+                        'pad_token_id': pad_token_id,
+                    }
                 if logits_processor is not None:
                     generate_kwargs['logits_processor'] = logits_processor
 
@@ -276,11 +295,6 @@ def eval_model(args):
         if vista_config is not None and vista_config.use_sla:
             remove_logits_flag(model)
 
-        # Cleanup DAMO
-        if damo_cleanup is not None:
-            damo_cleanup()
-            damo_cleanup = None
-
         outputs = tokenizer.decode(output_ids[0, input_ids.shape[1]:], skip_special_tokens=True).strip()
 
         # Write in CHAIR format: {"image_id": int, "caption": str}
@@ -292,6 +306,11 @@ def eval_model(args):
     # Cleanup VTI
     if vti_cleanup is not None:
         vti_cleanup()
+
+    # Cleanup DAMO
+    if damo_cleanup is not None:
+        damo_cleanup()
+        print("[DAMO] DAMO hooks removed from model")
 
     print(f"[INFO] Captions saved to {answers_file}")
 
@@ -352,15 +371,17 @@ if __name__ == "__main__":
     parser.add_argument("--vti-demo-file", type=str, default="llava/decode/vti_demos.jsonl")
     parser.add_argument("--vti-data-dir", type=str, default=None)
 
-    # DAMO arguments
-    parser.add_argument("--damo-use-momentum", action="store_true", default=True)
-    parser.add_argument("--no-damo-use-momentum", action="store_false", dest="damo_use_momentum")
-    parser.add_argument("--damo-momentum-weight", type=float, default=0.3)
-    parser.add_argument("--damo-start-layer", type=int, default=2)
-    parser.add_argument("--damo-use-sla", action="store_true", default=True)
-    parser.add_argument("--no-damo-use-sla", action="store_false", dest="damo_use_sla")
-    parser.add_argument("--damo-sla-layers", type=str, default="25,30")
-    parser.add_argument("--damo-sla-alpha", type=float, default=0.3)
+    # DAMO arguments (Official ICLR 2025 hyperparameters - Table 6 mPLUG-Owl2 CHAIR/MME)
+    parser.add_argument("--damo-alpha", type=float, default=0.7,
+                        help="DAMO: Soft weight exponential decay (default: 0.7)")
+    parser.add_argument("--damo-beta1", type=float, default=0.60,
+                        help="DAMO: Weight for current hidden states (default: 0.60 for CHAIR)")
+    parser.add_argument("--damo-beta2", type=float, default=0.80,
+                        help="DAMO: Weight for aggregated hidden states (default: 0.80 for CHAIR)")
+    parser.add_argument("--damo-tau", type=float, default=-0.30,
+                        help="DAMO: Cosine similarity threshold (default: -0.30)")
+    parser.add_argument("--damo-start-layer", type=int, default=16,
+                        help="DAMO: Start layer for correction (default: 16)")
 
     # VCD arguments (CVPR 2024 Highlight - Section 4.1 & Appendix A)
     parser.add_argument("--vcd-alpha", type=float, default=1.0,

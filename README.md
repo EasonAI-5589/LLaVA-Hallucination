@@ -79,18 +79,18 @@ Hallucination mitigation methods for Large Vision-Language Models (LVLMs), based
 |                       |             |                 | Acc    | F1   | Acc     | F1   | Acc  | F1   |
 | **Random**      | Regular     | Greedy          | 88.2   | 87.4 | 88.5    | 88.4 | 86.9 | 86.1 |
 |                       | Attention   | PAI (ECCV24)    | 88.5   | 87.8 | 88.4    | 88.2 | 86.6 | 85.7 |
-|                       | Contrastive | VCD (CVPR24)    | -      | -    | -       | -    | -    | -    |
-|                       | Layer-Wise  | DAMO (ICLR25)   | -      | -    | -       | -    | -    | -    |
+|                       | Contrastive | VCD (CVPR24)    | 87.9   | 88.1 | 85.0    | 85.9 | 85.2 | 85.6 |
+|                       | Layer-Wise  | DAMO (ICLR25)   | 87.9   | 87.0 | 88.6    | 88.4 | 86.2 | 85.2 |
 |                       | Latent      | VISTA (ICML25)* | 88.2   | 87.4 | 88.5    | 88.4 | 86.7 | 85.8 |
 | **Popular**     | Regular     | Greedy          | 86.2   | 85.5 | 84.6    | 85.0 | 80.0 | 80.2 |
 |                       | Attention   | PAI (ECCV24)    | 86.4   | 85.9 | 84.6    | 85.0 | 79.9 | 80.0 |
-|                       | Contrastive | VCD (CVPR24)    | -      | -    | -       | -    | -    | -    |
-|                       | Layer-Wise  | DAMO (ICLR25)   | -      | -    | -       | -    | -    | -    |
+|                       | Contrastive | VCD (CVPR24)    | 83.6   | 84.4 | 81.2    | 82.9 | 77.5 | 79.4 |
+|                       | Layer-Wise  | DAMO (ICLR25)   | 86.4   | 85.6 | 84.9    | 85.2 | 80.2 | 80.0 |
 |                       | Latent      | VISTA (ICML25)* | 86.2   | 85.6 | 84.7    | 85.1 | 80.0 | 80.1 |
 | **Adversarial** | Regular     | Greedy          | 84.0   | 83.6 | 77.6    | 79.7 | 78.5 | 79.0 |
 |                       | Attention   | PAI (ECCV24)    | 84.2   | 83.9 | 77.7    | 79.7 | 78.4 | 78.8 |
-|                       | Contrastive | VCD (CVPR24)    | -      | -    | -       | -    | -    | -    |
-|                       | Layer-Wise  | DAMO (ICLR25)   | -      | -    | -       | -    | -    | -    |
+|                       | Contrastive | VCD (CVPR24)    | 79.9   | 81.6 | 73.7    | 77.9 | 75.0 | 77.9 |
+|                       | Layer-Wise  | DAMO (ICLR25)   | 84.2   | 83.6 | 78.2    | 80.0 | 78.6 | 78.7 |
 |                       | Latent      | VISTA (ICML25)* | 84.0   | 83.6 | 77.7    | 79.7 | 78.5 | 78.9 |
 
 *\*VISTA shows no improvement on mPLUG-Owl2 (official repo only supports LLaVA, InstructBLIP, Shikra, MiniGPT-4). Hyperparameters require tuning for unsupported architectures.*
@@ -104,7 +104,7 @@ Hallucination mitigation methods for Large Vision-Language Models (LVLMs), based
 | LLaVA-1.5-7B | Greedy         | 49.8       | 14.8       | 80.6      | 101.2    |
 |              | PAI (ECCV24)   | 35.6       | 9.8        | 74.8      | 107.6    |
 |              | VCD (CVPR24)   | 58.6       | 16.5       | 82.1      | 105.5    |
-|              | VISTA (ICML25) | -          | -          | -         | -        |
+|              | VISTA (ICML25) | 19.2       | 6.5        | 62.6      | 86.2     |
 |              | DAMO (ICLR25)  | 56.6       | 16.7       | 81.6      | 106.7    |
 
 ### mPLUG-Owl2-7B
@@ -112,10 +112,10 @@ Hallucination mitigation methods for Large Vision-Language Models (LVLMs), based
 | Model      | Method         | CHAIR_s ↓ | CHAIR_i ↓ | Recall ↑ | Avg. Len |
 | ---------- | -------------- | ---------- | ---------- | --------- | -------- |
 | mPLUG-Owl2 | Greedy         | 57.8       | 17.1       | 78.6      | 105.6    |
-|            | PAI (ECCV24)   | -          | -          | -         | -        |
-|            | VCD (CVPR24)   | -          | -          | -         | -        |
+|            | PAI (ECCV24)   | 57.4       | 14.5       | 79.7      | 105.7    |
+|            | VCD (CVPR24)   | 64.4       | 18.1       | 77.9      | 110.4    |
 |            | VISTA (ICML25) | -          | -          | -         | -        |
-|            | DAMO (ICLR25)  | -          | -          | -         | -        |
+|            | DAMO (ICLR25)  | 58.6       | 17.5       | 77.3      | 106.4    |
 
 *CHAIR_s: sentence-level hallucination rate, CHAIR_i: instance-level hallucination rate. Lower is better.*
 
@@ -367,8 +367,8 @@ CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/mplug_owl2/chair.sh \
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/mplug_owl2/chair.sh \
     --decode damo \
     --damo-alpha 0.7 \
-    --damo-beta1 0.60 \
-    --damo-beta2 0.80 \
+    --damo-beta1 0.40 \
+    --damo-beta2 0.60 \
     --damo-tau -0.30
 
 # ========== VCD [CVPR 2024 Highlight] ==========
