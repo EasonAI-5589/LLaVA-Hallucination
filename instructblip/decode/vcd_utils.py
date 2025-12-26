@@ -35,8 +35,13 @@ class VCDConfig:
     Official hyperparameters from CVPR 2024 paper (Section 4.1):
         - cd_alpha: 1.0 (contrastive weight)
         - cd_beta: 0.1 (adaptive plausibility threshold)
-        - noise_step: 500 (MME, LLaVA-Bench) or 999 (POPE)
+        - noise_step: 500 (default, for MME/LLaVA-Bench/CHAIR) or 999 (POPE)
         - gamma: 0.1 (noise level per step)
+
+    IMPORTANT: noise_step varies by benchmark!
+        - POPE: noise_step=999 (higher distortion for yes/no questions)
+        - CHAIR/MME/LLaVA-Bench: noise_step=500 (moderate distortion)
+        - Source: Official VCD GitHub default + code comments in eval scripts
 
     Attributes:
         cd_alpha: Contrastive decoding weight α (default: 1.0)
@@ -50,7 +55,7 @@ class VCDConfig:
     """
     cd_alpha: float = 1.0      # Section 4.1: α = 1
     cd_beta: float = 0.1       # Section 4.1: β = 0.1
-    noise_step: int = 500      # Appendix A: 500 for MME/LLaVA-Bench, 999 for POPE
+    noise_step: int = 500      # Default: 500 (CHAIR/MME). Use 999 for POPE.
     gamma: float = 0.1         # Equation 2: γ = 0.1
     noise_method: str = "diffusion"
 

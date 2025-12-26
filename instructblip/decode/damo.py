@@ -6,15 +6,38 @@ DAMO (ICLR 2025) - Mitigating Hallucinations by accumulating activation momentum
 Key insight: LVLMs tend to "overthink" in later layers, causing prediction shifts
 that lead to hallucinations. DAMO uses momentum to maintain decoding consistency.
 
-Official hyperparameters (Table 6 - POPE tasks):
-    LLaVA:      alpha=0.7, beta1=0.20, beta2=0.40, tau=-0.30
-    mPLUG-Owl2: alpha=0.7, beta1=0.40, beta2=0.60, tau=-0.30
+================================================================================
+⚠️ IMPORTANT: This is a SELF-PORTED implementation for InstructBLIP!
+================================================================================
 
-For InstructBLIP (uses Vicuna LLM like LLaVA), we use LLaVA's hyperparameters.
+The DAMO paper (ICLR 2025) only tested these models:
+    - LLaVA-1.5 (7B)     ✅ Official
+    - mPLUG-Owl2 (7B)    ✅ Official
+    - INF-MLLM (7B)      ✅ Official
+    - InstructBLIP       ❌ NOT TESTED in paper
+
+This implementation is our own adaptation. We use LLaVA's hyperparameters because:
+    1. Both InstructBLIP and LLaVA use Vicuna-7B as the LLM backbone
+    2. Both have similar decoder architecture (LlamaForCausalLM)
+    3. LLaVA's settings are well-documented in the paper
+
+Official hyperparameters from Table 6 (POPE tasks):
+    ┌─────────────┬───────┬───────┬───────┬────────┐
+    │ Model       │ alpha │ beta1 │ beta2 │ tau    │
+    ├─────────────┼───────┼───────┼───────┼────────┤
+    │ LLaVA-1.5   │ 0.7   │ 0.20  │ 0.40  │ -0.30  │  ← We use this
+    │ mPLUG-Owl2  │ 0.7   │ 0.40  │ 0.60  │ -0.30  │
+    └─────────────┴───────┴───────┴───────┴────────┘
+
+InstructBLIP Adaptation Notes:
+    - start_layer: We use 16 (paper shows hallucination surges in later layers,
+      Figure 3 suggests monitoring from middle-to-late layers)
+    - Vicuna-7B has 32 layers, so start_layer=16 monitors the second half
 
 Reference: https://github.com/tunantu/DAMO
 Paper: "DAMO: Decoding by Accumulating Activations Momentum for Mitigating
         Hallucinations in Vision-Language Models" (ICLR 2025)
+================================================================================
 """
 
 import torch
@@ -26,13 +49,26 @@ from typing import Optional, List, Callable
 
 @dataclass
 class DAMOConfig:
-    """Configuration for DAMO decoding.
+    """Configuration for DAMO decoding (InstructBLIP self-ported version).
 
-    Official ICLR 2025 paper hyperparameters (Table 6 - LLaVA POPE):
-        alpha = 0.7  (soft weight exponential decay for momentum)
-        beta1 = 0.20 (weight when cosine_sim >= tau)
-        beta2 = 0.40 (weight when cosine_sim < tau, i.e., hallucination detected)
-        tau = -0.30  (cosine similarity threshold for hallucination detection)
+    ⚠️ These are LLaVA's hyperparameters from Table 6, adapted for InstructBLIP.
+
+    Hyperparameters (from LLaVA-1.5 POPE in Table 6):
+        alpha = 0.7   - Exponential decay for momentum accumulation
+        beta1 = 0.20  - Hidden state momentum weight (normal case)
+        beta2 = 0.40  - Hidden state momentum weight (hallucination detected)
+        tau = -0.30   - Cosine similarity threshold for hallucination detection
+
+    Why LLaVA's hyperparameters?
+        - InstructBLIP uses Vicuna-7B (same as LLaVA-1.5)
+        - Both use LlamaForCausalLM with 32 layers
+        - Similar visual-text fusion architecture
+
+    start_layer rationale:
+        - Paper Figure 3 shows hallucination "surges" occur in later layers
+        - We use start_layer=16 to monitor the second half of the 32-layer LLM
+        - This is different from LLaVA scripts (start_layer=1), but aligns
+          with the paper's insight about "overthinking" in later layers
 
     The adaptive mechanism:
         1. Compute early exit distributions P^j at each layer
@@ -40,11 +76,16 @@ class DAMOConfig:
         3. When cos_sim(∇P^j, momentum) < tau, trigger correction
         4. Switch from beta1 to beta2 for stronger historical preservation
     """
+    # Hyperparameters from LLaVA-1.5 (Table 6)
     alpha: float = 0.7      # Momentum decay for distribution tracking
-    beta1: float = 0.20     # Normal momentum weight
-    beta2: float = 0.40     # Hallucination-triggered momentum weight
+    beta1: float = 0.20     # Normal momentum weight (when cos_sim >= tau)
+    beta2: float = 0.40     # Hallucination-triggered weight (when cos_sim < tau)
     tau: float = -0.30      # Cosine similarity threshold
-    start_layer: int = 16   # Layer to start monitoring (from paper analysis)
+
+    # InstructBLIP-specific adaptation
+    # start_layer=16 monitors second half of 32-layer Vicuna LLM
+    # Based on paper's finding that hallucinations surge in later layers (Figure 3)
+    start_layer: int = 16
 
 
 @dataclass

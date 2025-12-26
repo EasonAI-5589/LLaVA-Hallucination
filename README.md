@@ -896,6 +896,171 @@ For detailed implementation notes and hyperparameter verification for each metho
 
 ---
 
+## 🔴 Hyperparameter Audit Report
+
+> **Last Updated**: 2024-12-26
+>
+> This section documents the verification status of hyperparameters against official papers and repositories.
+> **审查目的**: 确保实验复现的准确性，所有超参数必须有明确的官方来源。
+
+### Summary
+
+| Method | Model | Status | Issues |
+|--------|-------|--------|--------|
+| **PAI** | LLaVA-1.5-7B | ⚠️ 待验证 | `alpha=0.5` vs 官方 `alpha=0.2` |
+| **PAI** | mPLUG-Owl2 | ⚠️ 待验证 | `alpha=0.5` vs 官方 `alpha=0.2` |
+| **PAI** | InstructBLIP | ✅ 已验证 | `alpha=0.2` 与官方一致 |
+| **VCD** | All Models | ⚠️ 待验证 | `noise_step=999` 需确认来源 |
+| **DAMO** | LLaVA-1.5-7B | ⚠️ 待验证 | `start_layer=1` vs InstructBLIP 的 `16` |
+| **DAMO** | mPLUG-Owl2 | ⚠️ 待验证 | 官方论文 Table 6 需核对 |
+| **VISTA** | All Models | ✅ 已验证 | 与官方 GitHub 一致 |
+
+---
+
+### PAI (ECCV 2024) - 详细审查
+
+**官方来源**:
+- Paper: [arXiv:2407.21771](https://arxiv.org/abs/2407.21771)
+- GitHub: [LALBJ/PAI](https://github.com/LALBJ/PAI)
+- 官方示例命令: `--alpha 0.2 --gamma 1.1 --use-cfg`
+
+**官方 GitHub README 原文**:
+```bash
+python pope_eval.py --model MODEL_NAME --data-path /path/to/COCO --pope-type random \
+    --use-attn --alpha 0.2 --use-cfg --gamma 1.1 --start-layer 2 --end-layer 32
+```
+
+**当前实现对比**:
+
+| Parameter | 官方值 | LLaVA 脚本 | mPLUG-Owl2 脚本 | InstructBLIP 脚本 |
+|-----------|--------|------------|-----------------|-------------------|
+| `alpha` | **0.2** | ❌ 0.5 | ❌ 0.5 | ✅ 0.2 |
+| `gamma` | 1.1 | ✅ 1.1 | ✅ 1.1 | ✅ 1.1 |
+| `use_cfg` | True | ✅ True | ✅ True | ✅ True |
+| `start_layer` | 2 | ✅ 2 | ✅ 2 | ✅ 2 |
+| `end_layer` | 32 | ✅ 32 | ✅ 32 | ✅ 32 |
+
+**⚠️ 问题**:
+- LLaVA 和 mPLUG-Owl2 使用 `alpha=0.5`，但官方 GitHub 示例使用 `alpha=0.2`
+- 论文 Section 5.1 是否有不同模型的不同设置？需要验证
+
+**待验证**:
+- [ ] 检查论文 Section 5.1 是否对 MLP projector (LLaVA) 和 Resampler (InstructBLIP) 有不同的 alpha 设置
+- [ ] 确认 0.5 vs 0.2 的来源
+
+---
+
+### VCD (CVPR 2024 Highlight) - 详细审查
+
+**官方来源**:
+- Paper: [arXiv:2311.16922](https://arxiv.org/abs/2311.16922)
+- GitHub: [DAMO-NLP-SG/VCD](https://github.com/DAMO-NLP-SG/VCD)
+- 官方默认值 (DeepWiki): `cd_alpha=1.0, cd_beta=0.1, noise_step=500`
+
+**当前实现对比**:
+
+| Parameter | 官方默认 | LLaVA 脚本 | mPLUG-Owl2 脚本 | InstructBLIP 脚本 |
+|-----------|----------|------------|-----------------|-------------------|
+| `cd_alpha` | 1.0 | ✅ 1.0 | ✅ 1.0 | ✅ 1.0 |
+| `cd_beta` | 0.1 | ✅ 0.1 | ✅ 0.1 | ✅ 0.1 |
+| `noise_step` | **500** | ⚠️ 999 | ⚠️ 999 | ⚠️ 999 |
+
+**⚠️ 问题**:
+- 所有脚本使用 `noise_step=999`，但官方 GitHub 默认值是 `500`
+- 代码注释说 "999 for POPE, 500 for CHAIR"，需要找到这个说法的官方来源
+
+**待验证**:
+- [ ] 检查论文 Section 4.1 或 Appendix 是否说明 POPE 使用 999
+- [ ] 检查官方 VCD 仓库的 eval 脚本中 POPE 评估使用的 noise_step
+
+---
+
+### DAMO (ICLR 2025) - 详细审查
+
+**官方来源**:
+- Paper: [OpenReview](https://openreview.net/forum?id=JUr0YOMvZA)
+- GitHub: [tunantu/DAMO](https://github.com/tunantu/DAMO)
+- 论文实验使用的模型: **LLaVA-1.5, mPLUG-Owl2, INF-MLLM** (7B LLMs)
+
+**🚨 重要发现**:
+- **DAMO 论文没有测试 InstructBLIP**
+- InstructBLIP 的 DAMO 实现是我们自行移植的，需要独立验证效果
+
+**论文支持的模型**:
+
+| 模型 | 论文官方支持 | 本仓库实现 |
+|------|-------------|-----------|
+| LLaVA-1.5 | ✅ 官方支持 | ✅ 已实现 |
+| mPLUG-Owl2 | ✅ 官方支持 | ✅ 已实现 |
+| INF-MLLM | ✅ 官方支持 | ❌ 未实现 |
+| InstructBLIP | ❌ **未测试** | ⚠️ 自行移植 |
+
+**当前实现对比**:
+
+| Parameter | LLaVA 脚本 | mPLUG-Owl2 脚本 | InstructBLIP 脚本 | 一致性 |
+|-----------|------------|-----------------|-------------------|--------|
+| `alpha` | 0.7 | 0.7 | 0.7 | ✅ |
+| `beta1` | 0.20 | 0.40 | 0.20 | ⚠️ 不一致 |
+| `beta2` | 0.40 | 0.60 | 0.40 | ⚠️ 不一致 |
+| `tau` | -0.30 | -0.30 | -0.30 | ✅ |
+| `start_layer` | **1** | **1** | **16** | ❌ 不一致 |
+
+**⚠️ 问题**:
+1. `start_layer`: LLaVA/mPLUG-Owl2 使用 `1`，InstructBLIP 使用 `16`，需要验证哪个正确
+2. `beta1/beta2`: mPLUG-Owl2 使用不同的值 (0.40/0.60)，脚本注释声称来自 Table 6，需要验证
+3. **InstructBLIP 是自行移植**，需要验证效果是否符合预期
+
+**待验证**:
+- [ ] 获取 DAMO 论文 Table 6 原文，核对各模型的官方超参数
+- [ ] 确认 `start_layer` 的正确值
+- [ ] 验证 InstructBLIP 移植版本的效果
+
+---
+
+### VISTA (ICML 2025) - 详细审查
+
+**官方来源**:
+- Paper: [arXiv:2502.03628](https://arxiv.org/abs/2502.03628)
+- GitHub: [LzVv123456/VISTA](https://github.com/LzVv123456/VISTA)
+
+**官方 GitHub 说明**:
+- VSV lambda: 需要根据模型调整 ("Different LVLMs favor different lambda scales")
+- SLA: "A rule of thumb is to use a smaller alpha for larger window sizes"
+
+**当前实现对比**:
+
+| Parameter | 官方建议 | LLaVA 脚本 | mPLUG-Owl2 脚本 | InstructBLIP 脚本 |
+|-----------|----------|------------|-----------------|-------------------|
+| `vsv_lambda` (POPE) | 0.01 | ✅ 0.01 | ✅ 0.01 | ✅ 0.01 |
+| `vsv_lambda` (CHAIR) | 0.17 | ✅ 0.17 | ✅ 0.17 | N/A |
+| `sla_layers` | "25,30" | ✅ "25,30" | ✅ "25,30" | ✅ "25,30" |
+| `sla_alpha` | 0.3 | ✅ 0.3 | ✅ 0.3 | ✅ 0.3 |
+
+**状态**: ✅ 已验证，与官方 GitHub 一致
+
+**注意**:
+- 官方仓库只支持 LLaVA, InstructBLIP, Shikra, MiniGPT-4
+- mPLUG-Owl2 不在官方支持列表中，实验结果可能不理想
+
+---
+
+### 审查待办清单
+
+**高优先级 (影响实验结果)**:
+- [ ] **PAI alpha**: 验证论文 Section 5.1 对 linear projector 和 resampler 的不同设置
+- [ ] **VCD noise_step**: 找到 POPE=999, CHAIR=500 的官方来源
+- [ ] **DAMO start_layer**: 核对论文 Table 6 确认正确值
+
+**中优先级**:
+- [ ] 获取 DAMO 论文 PDF 完整版本，核对 Table 6 所有超参数
+- [ ] 验证 mPLUG-Owl2 上 DAMO 的 beta1/beta2 值
+
+**低优先级**:
+- [ ] 记录所有超参数来源到代码注释中
+- [ ] 添加单元测试验证超参数配置
+
+---
+
 ## Acknowledgement
 
 - [LLaVA](https://github.com/haotian-liu/LLaVA)

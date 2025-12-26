@@ -34,11 +34,17 @@ VCD_ALPHA=1.0
 VCD_BETA=0.1
 VCD_NOISE_STEP=999
 
-# DAMO defaults (Official ICLR 2025 Table 6 - LLaVA POPE)
+# DAMO defaults - SELF-PORTED using LLaVA hyperparameters from Table 6
+# ⚠️ NOTE: DAMO paper did NOT test InstructBLIP!
+# We use LLaVA's hyperparameters because:
+#   - InstructBLIP uses Vicuna-7B (same as LLaVA-1.5)
+#   - Both have 32-layer LlamaForCausalLM decoder
+# Source: ICLR 2025 Table 6 - LLaVA-1.5 POPE row
 DAMO_ALPHA=0.7
 DAMO_BETA1=0.20
 DAMO_BETA2=0.40
 DAMO_TAU=-0.30
+# start_layer=16: monitor second half of 32 layers (paper shows hallucination surges in later layers)
 DAMO_START_LAYER=16
 
 # Parse arguments
@@ -144,10 +150,13 @@ PROJECT_DIR=$(dirname $(dirname $(dirname $(realpath $0))))
 POPE_DIR="${PROJECT_DIR}/playground/data/eval/pope"
 OUTPUT_DIR="${PROJECT_DIR}/results/instructblip/${MODEL_TYPE}/pope/${DATASET}/${DECODE}"
 
+# Data directory (same as LLaVA/mPLUG-Owl2 scripts)
+DATA_DIR="${DATA_DIR:-/mnt/kai_ckp/datasets/eval}"
+
 # Image folder based on dataset
 case $DATASET in
     coco)
-        IMAGE_FOLDER="/path/to/COCO/val2014"
+        IMAGE_FOLDER="${DATA_DIR}/pope/val2014"
         QUESTION_FILES=(
             "coco_pope_random.json"
             "coco_pope_popular.json"
@@ -155,7 +164,7 @@ case $DATASET in
         )
         ;;
     gqa)
-        IMAGE_FOLDER="/path/to/GQA/images"
+        IMAGE_FOLDER="${DATA_DIR}/gqa/data/images"
         QUESTION_FILES=(
             "gqa_pope_random.json"
             "gqa_pope_popular.json"
@@ -163,7 +172,7 @@ case $DATASET in
         )
         ;;
     aokvqa)
-        IMAGE_FOLDER="/path/to/COCO/val2014"
+        IMAGE_FOLDER="${DATA_DIR}/pope/val2014"
         QUESTION_FILES=(
             "aokvqa_pope_random.json"
             "aokvqa_pope_popular.json"
@@ -211,6 +220,7 @@ case $DECODE in
     damo)
         DECODE_ARGS="--decode damo --damo-alpha $DAMO_ALPHA --damo-beta1 $DAMO_BETA1 --damo-beta2 $DAMO_BETA2 --damo-tau $DAMO_TAU --damo-start-layer $DAMO_START_LAYER"
         echo "DAMO: alpha=$DAMO_ALPHA, beta1=$DAMO_BETA1, beta2=$DAMO_BETA2, tau=$DAMO_TAU, start_layer=$DAMO_START_LAYER"
+        echo "⚠️  WARNING: DAMO paper did NOT test InstructBLIP! This is our own adaptation."
         ;;
     *)
         echo "Unknown decode method: $DECODE"
