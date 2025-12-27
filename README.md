@@ -97,24 +97,24 @@ Hallucination mitigation methods for Large Vision-Language Models (LVLMs), based
 
 ### InstructBLIP-Vicuna-7B
 
-| Setting               | Paradigm    | Decoding       | MSCOCO |      |
-| --------------------- | ----------- | -------------- | ------ | ---- |
-|                       |             |                | Acc    | F1   |
-| **Random**      | Regular     | Greedy         | 87.2   | 85.8 |
-|                       | Attention   | PAI (ECCV24)   | -      | -    |
-|                       | Contrastive | VCD (CVPR24)   | -      | -    |
-|                       | Layer-Wise  | DAMO (ICLR25)  | -      | -    |
-|                       | Latent      | VISTA (ICML25) | -      | -    |
-| **Popular**     | Regular     | Greedy         | 84.8   | 83.6 |
-|                       | Attention   | PAI (ECCV24)   | -      | -    |
-|                       | Contrastive | VCD (CVPR24)   | -      | -    |
-|                       | Layer-Wise  | DAMO (ICLR25)  | -      | -    |
-|                       | Latent      | VISTA (ICML25) | -      | -    |
-| **Adversarial** | Regular     | Greedy         | 83.0   | 82.0 |
-|                       | Attention   | PAI (ECCV24)   | -      | -    |
-|                       | Contrastive | VCD (CVPR24)   | -      | -    |
-|                       | Layer-Wise  | DAMO (ICLR25)  | -      | -    |
-|                       | Latent      | VISTA (ICML25) | -      | -    |
+| Setting               | Paradigm    | Decoding       | MSCOCO |      | A-OKVQA |      | GQA  |      |
+| --------------------- | ----------- | -------------- | ------ | ---- | ------- | ---- | ---- | ---- |
+|                       |             |                | Acc    | F1   | Acc     | F1   | Acc  | F1   |
+| **Random**      | Regular     | Greedy         | 87.2   | 85.8 | 88.6    | 88.4 | -    | -    |
+|                       | Attention   | PAI (ECCV24)   | -      | -    | -       | -    | -    | -    |
+|                       | Contrastive | VCD (CVPR24)   | -      | -    | -       | -    | -    | -    |
+|                       | Layer-Wise  | DAMO (ICLR25)  | -      | -    | -       | -    | -    | -    |
+|                       | Latent      | VISTA (ICML25) | -      | -    | -       | -    | -    | -    |
+| **Popular**     | Regular     | Greedy         | 84.8   | 83.6 | 81.3    | 82.2 | -    | -    |
+|                       | Attention   | PAI (ECCV24)   | -      | -    | -       | -    | -    | -    |
+|                       | Contrastive | VCD (CVPR24)   | -      | -    | -       | -    | -    | -    |
+|                       | Layer-Wise  | DAMO (ICLR25)  | -      | -    | -       | -    | -    | -    |
+|                       | Latent      | VISTA (ICML25) | -      | -    | -       | -    | -    | -    |
+| **Adversarial** | Regular     | Greedy         | 83.0   | 82.0 | 74.6    | 77.3 | -    | -    |
+|                       | Attention   | PAI (ECCV24)   | -      | -    | -       | -    | -    | -    |
+|                       | Contrastive | VCD (CVPR24)   | -      | -    | -       | -    | -    | -    |
+|                       | Layer-Wise  | DAMO (ICLR25)  | -      | -    | -       | -    | -    | -    |
+|                       | Latent      | VISTA (ICML25) | -      | -    | -       | -    | -    | -    |
 
 ## CHAIR Benchmark Results
 
