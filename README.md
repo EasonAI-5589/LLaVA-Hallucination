@@ -100,21 +100,21 @@ Hallucination mitigation methods for Large Vision-Language Models (LVLMs), based
 | Setting               | Paradigm    | Decoding       | MSCOCO |      | A-OKVQA |      | GQA  |      |
 | --------------------- | ----------- | -------------- | ------ | ---- | ------- | ---- | ---- | ---- |
 |                       |             |                | Acc    | F1   | Acc     | F1   | Acc  | F1   |
-| **Random**      | Regular     | Greedy         | 87.2   | 85.8 | 88.6    | 88.4 | -    | -    |
-|                       | Attention   | PAI (ECCV24)†  | 69.0   | 73.1 | 66.2    | 71.8 | -    | -    |
-|                       | Contrastive | VCD (CVPR24)   | 89.1   | 88.6 | 87.1    | 87.7 | -    | -    |
-|                       | Layer-Wise  | DAMO (ICLR25)‡ | 88.2   | 88.1 | 83.7    | 85.2 | -    | -    |
-|                       | Latent      | VISTA (ICML25) | 88.0   | 86.9 | 88.5    | 88.6 | -    | -    |
-| **Popular**     | Regular     | Greedy         | 84.8   | 83.6 | 81.3    | 82.2 | -    | -    |
-|                       | Attention   | PAI (ECCV24)†  | 65.0   | 70.6 | 59.2    | 66.8 | -    | -    |
-|                       | Contrastive | VCD (CVPR24)   | 85.2   | 85.2 | 79.9    | 82.0 | -    | -    |
-|                       | Layer-Wise  | DAMO (ICLR25)‡ | 82.4   | 83.3 | 74.7    | 78.8 | -    | -    |
-|                       | Latent      | VISTA (ICML25) | 85.5   | 84.6 | 80.3    | 81.9 | -    | -    |
-| **Adversarial** | Regular     | Greedy         | 83.0   | 82.0 | 74.6    | 77.3 | -    | -    |
-|                       | Attention   | PAI (ECCV24)†  | 62.8   | 69.3 | 55.7    | 63.0 | -    | -    |
-|                       | Contrastive | VCD (CVPR24)   | 82.0   | 82.5 | 72.0    | 76.6 | -    | -    |
-|                       | Layer-Wise  | DAMO (ICLR25)‡ | 79.4   | 81.0 | 67.3    | 74.2 | -    | -    |
-|                       | Latent      | VISTA (ICML25) | 83.0   | 82.5 | 73.3    | 76.9 | -    | -    |
+| **Random**      | Regular     | Greedy         | 87.2   | 85.8 | 88.6    | 88.4 | 87.4 | 87.1 |
+|                       | Attention   | PAI (ECCV24)†  | 69.0   | 73.1 | 66.2    | 71.8 | 64.4 | 70.6 |
+|                       | Contrastive | VCD (CVPR24)   | 89.1   | 88.6 | 87.1    | 87.7 | 86.3 | 87.0 |
+|                       | Layer-Wise  | DAMO (ICLR25)‡ | 88.2   | 88.1 | 83.7    | 85.2 | 84.4 | 85.8 |
+|                       | Latent      | VISTA (ICML25) | 88.0   | 86.9 | 88.5    | 88.6 | 87.7 | 87.8 |
+| **Popular**     | Regular     | Greedy         | 84.8   | 83.6 | 81.3    | 82.2 | 77.1 | 78.8 |
+|                       | Attention   | PAI (ECCV24)†  | 65.0   | 70.6 | 59.2    | 66.8 | 55.7 | 65.9 |
+|                       | Contrastive | VCD (CVPR24)   | 85.2   | 85.2 | 79.9    | 82.0 | 77.1 | 80.0 |
+|                       | Layer-Wise  | DAMO (ICLR25)‡ | 82.4   | 83.3 | 74.7    | 78.8 | 71.5 | 76.8 |
+|                       | Latent      | VISTA (ICML25) | 85.5   | 84.6 | 80.3    | 81.9 | 75.8 | 78.5 |
+| **Adversarial** | Regular     | Greedy         | 83.0   | 82.0 | 74.6    | 77.3 | 75.1 | 77.3 |
+|                       | Attention   | PAI (ECCV24)†  | 62.8   | 69.3 | 55.7    | 63.0 | 55.4 | 65.7 |
+|                       | Contrastive | VCD (CVPR24)   | 82.0   | 82.5 | 72.0    | 76.6 | 72.9 | 77.2 |
+|                       | Layer-Wise  | DAMO (ICLR25)‡ | 79.4   | 81.0 | 67.3    | 74.2 | 68.1 | 74.7 |
+|                       | Latent      | VISTA (ICML25) | 83.0   | 82.5 | 73.3    | 76.9 | 73.6 | 76.9 |
 
 *†PAI on InstructBLIP shows degraded performance with current hyperparameters (alpha=0.2, gamma=1.1). May require tuning.*
 
