@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# InstructBLIP POPE Evaluation Script
+# InstructBLIP POPE Evaluation Script with Multi-GPU Support
 # Usage:
 #   Greedy: bash scripts/instructblip/pope.sh --dataset coco
 #   PAI:    bash scripts/instructblip/pope.sh --dataset coco --decode pai
@@ -14,7 +14,6 @@ set -e
 MODEL_TYPE="vicuna7b"
 DATASET="coco"
 DECODE="greedy"
-NUM_GPUS=1
 
 # PAI defaults
 PAI_ALPHA=0.2
@@ -60,10 +59,6 @@ while [[ $# -gt 0 ]]; do
             ;;
         --decode)
             DECODE="$2"
-            shift 2
-            ;;
-        --num-gpus)
-            NUM_GPUS="$2"
             shift 2
             ;;
         # PAI options
@@ -144,6 +139,15 @@ while [[ $# -gt 0 ]]; do
             ;;
     esac
 done
+
+# GPU setup (default: 8 GPUs)
+gpu_list="${CUDA_VISIBLE_DEVICES:-0,1,2,3,4,5,6,7}"
+IFS=',' read -ra GPULIST <<< "$gpu_list"
+CHUNKS=${#GPULIST[@]}
+
+echo "======================================"
+echo "Using ${CHUNKS} GPUs: ${gpu_list}"
+echo "======================================"
 
 # Paths
 PROJECT_DIR=$(dirname $(dirname $(dirname $(realpath $0))))
@@ -235,23 +239,39 @@ echo "======================================"
 # Run evaluation for each question file
 for QUESTION_FILE in "${QUESTION_FILES[@]}"; do
     SPLIT=$(echo $QUESTION_FILE | sed 's/.*_pope_//' | sed 's/.json//')
-    ANSWER_FILE="${OUTPUT_DIR}/answers_${SPLIT}.jsonl"
+    SPLIT_OUTPUT_DIR="${OUTPUT_DIR}/chunks_${SPLIT}"
+    mkdir -p "$SPLIT_OUTPUT_DIR"
 
     echo ""
-    echo "Processing $SPLIT split..."
+    echo "Processing $SPLIT split with ${CHUNKS} GPUs..."
     echo "Question file: ${POPE_DIR}/${QUESTION_FILE}"
-    echo "Answer file: $ANSWER_FILE"
 
-    python -m instructblip.evaluate.model_vqa_pope \
-        --model-type "$MODEL_TYPE" \
-        --question-file "${POPE_DIR}/${QUESTION_FILE}" \
-        --image-folder "$IMAGE_FOLDER" \
-        --answers-file "$ANSWER_FILE" \
-        --num-beams 1 \
-        --max-new-tokens 10 \
-        --temperature 1.0 \
-        $DECODE_ARGS
+    # Run parallel inference on all GPUs
+    for IDX in $(seq 0 $((CHUNKS-1))); do
+        CUDA_VISIBLE_DEVICES=${GPULIST[$IDX]} python -m instructblip.evaluate.model_vqa_pope \
+            --model-type "$MODEL_TYPE" \
+            --question-file "${POPE_DIR}/${QUESTION_FILE}" \
+            --image-folder "$IMAGE_FOLDER" \
+            --answers-file "${SPLIT_OUTPUT_DIR}/${CHUNKS}_${IDX}.jsonl" \
+            --num-chunks ${CHUNKS} \
+            --chunk-idx ${IDX} \
+            --num-beams 1 \
+            --max-new-tokens 10 \
+            --temperature 1.0 \
+            $DECODE_ARGS &
+    done
 
+    # Wait for all parallel jobs to complete
+    wait
+
+    # Merge results
+    ANSWER_FILE="${OUTPUT_DIR}/answers_${SPLIT}.jsonl"
+    > "$ANSWER_FILE"
+    for IDX in $(seq 0 $((CHUNKS-1))); do
+        cat "${SPLIT_OUTPUT_DIR}/${CHUNKS}_${IDX}.jsonl" >> "$ANSWER_FILE"
+    done
+
+    echo "Saved answers to $ANSWER_FILE"
     echo "Completed $SPLIT split"
 done
 
