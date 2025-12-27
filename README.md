@@ -101,20 +101,22 @@ Hallucination mitigation methods for Large Vision-Language Models (LVLMs), based
 | --------------------- | ----------- | -------------- | ------ | ---- | ------- | ---- | ---- | ---- |
 |                       |             |                | Acc    | F1   | Acc     | F1   | Acc  | F1   |
 | **Random**      | Regular     | Greedy         | 87.2   | 85.8 | 88.6    | 88.4 | -    | -    |
-|                       | Attention   | PAI (ECCV24)   | -      | -    | -       | -    | -    | -    |
+|                       | Attention   | PAI (ECCV24)†  | 69.0   | 73.1 | -       | -    | -    | -    |
 |                       | Contrastive | VCD (CVPR24)   | -      | -    | -       | -    | -    | -    |
 |                       | Layer-Wise  | DAMO (ICLR25)  | -      | -    | -       | -    | -    | -    |
 |                       | Latent      | VISTA (ICML25) | -      | -    | -       | -    | -    | -    |
 | **Popular**     | Regular     | Greedy         | 84.8   | 83.6 | 81.3    | 82.2 | -    | -    |
-|                       | Attention   | PAI (ECCV24)   | -      | -    | -       | -    | -    | -    |
+|                       | Attention   | PAI (ECCV24)†  | 65.0   | 70.6 | -       | -    | -    | -    |
 |                       | Contrastive | VCD (CVPR24)   | -      | -    | -       | -    | -    | -    |
 |                       | Layer-Wise  | DAMO (ICLR25)  | -      | -    | -       | -    | -    | -    |
 |                       | Latent      | VISTA (ICML25) | -      | -    | -       | -    | -    | -    |
 | **Adversarial** | Regular     | Greedy         | 83.0   | 82.0 | 74.6    | 77.3 | -    | -    |
-|                       | Attention   | PAI (ECCV24)   | -      | -    | -       | -    | -    | -    |
+|                       | Attention   | PAI (ECCV24)†  | 62.8   | 69.3 | -       | -    | -    | -    |
 |                       | Contrastive | VCD (CVPR24)   | -      | -    | -       | -    | -    | -    |
 |                       | Layer-Wise  | DAMO (ICLR25)  | -      | -    | -       | -    | -    | -    |
 |                       | Latent      | VISTA (ICML25) | -      | -    | -       | -    | -    | -    |
+
+*†PAI on InstructBLIP shows degraded performance with current hyperparameters (alpha=0.2, gamma=1.1). May require tuning.*
 
 ## CHAIR Benchmark Results
 
