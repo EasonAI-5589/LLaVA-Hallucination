@@ -30,7 +30,7 @@ NUM_DEMOS=50
 VTI_DATA_DIR=""
 VTI_VISUAL_PATH=""
 VTI_TEXTUAL_PATH=""
-DEFAULT_COCO_DIR="/mnt/kai_ckp/datasets/POPE"  # Default COCO directory for VTI
+DEFAULT_COCO_DIR="/share/project/guoyichen/eval/pope"  # Default COCO directory for VTI
 
 # DAMO parameters (Official ICLR 2025 hyperparameters - Table 6 LLaVA POPE)
 DAMO_ALPHA=0.7        # Soft weight exponential decay
@@ -133,15 +133,15 @@ IFS=',' read -ra GPULIST <<< "$gpu_list"
 CHUNKS=${#GPULIST[@]}
 
 # Paths
-CKPT_DIR="/mnt/kai_ckp/model"
-DATA_DIR="/mnt/kai_ckp/datasets/eval"
-IMAGE_BASE="/mnt/kai_ckp/datasets/POPE"
+CKPT_DIR="/share/project/guoyichen/models"
+DATA_DIR="/share/project/guoyichen/eval"
+IMAGE_BASE="/share/project/guoyichen/eval/pope"
 CKPT="llava-v1.5-7b"
 
 # Dataset configuration
 if [ "$DATASET" == "gqa" ]; then
     SPLIT="gqa_test"
-    IMAGE_FOLDER=/mnt/kai_ckp/datasets/GQA/images
+    IMAGE_FOLDER=/share/project/guoyichen/eval/gqa/data/images
     ANNO_DIR=${DATA_DIR}/pope/gqa
 elif [ "$DATASET" == "aokvqa" ]; then
     SPLIT="aokvqa_test"
@@ -211,9 +211,12 @@ elif [ "$DECODE" == "vcd" ]; then
     DECODE_ARGS="--vcd-alpha ${VCD_ALPHA} --vcd-beta ${VCD_BETA} --vcd-noise-step ${VCD_NOISE_STEP} --vcd-gamma ${VCD_GAMMA}"
 fi
 
+# Python path (use conda env if available)
+PYTHON="${LLAVA_PYTHON:-/opt/conda/envs/llava/bin/python}"
+
 # Run inference
 for IDX in $(seq 0 $((CHUNKS-1))); do
-    CUDA_VISIBLE_DEVICES=${GPULIST[$IDX]} python -m llava.eval.model_vqa_loader \
+    CUDA_VISIBLE_DEVICES=${GPULIST[$IDX]} $PYTHON -m llava.eval.model_vqa_loader \
         --model-path ${CKPT_DIR}/${CKPT} \
         --question-file ${DATA_DIR}/pope/${SPLIT}.jsonl \
         --image-folder ${IMAGE_FOLDER} \
@@ -239,7 +242,7 @@ for IDX in $(seq 0 $((CHUNKS-1))); do
 done
 
 # Evaluate
-python llava/eval/eval_pope.py \
+$PYTHON llava/eval/eval_pope.py \
     --annotation-dir ${ANNO_DIR} \
     --question-file ${DATA_DIR}/pope/${SPLIT}.jsonl \
     --result-file $output_file

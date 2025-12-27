@@ -95,6 +95,27 @@ Hallucination mitigation methods for Large Vision-Language Models (LVLMs), based
 
 *\*VISTA shows no improvement on mPLUG-Owl2 (official repo only supports LLaVA, InstructBLIP, Shikra, MiniGPT-4). Hyperparameters require tuning for unsupported architectures.*
 
+### InstructBLIP-Vicuna-7B
+
+| Setting               | Paradigm    | Decoding       | MSCOCO |      |
+| --------------------- | ----------- | -------------- | ------ | ---- |
+|                       |             |                | Acc    | F1   |
+| **Random**      | Regular     | Greedy         | 87.2   | 85.8 |
+|                       | Attention   | PAI (ECCV24)   | -      | -    |
+|                       | Contrastive | VCD (CVPR24)   | -      | -    |
+|                       | Layer-Wise  | DAMO (ICLR25)  | -      | -    |
+|                       | Latent      | VISTA (ICML25) | -      | -    |
+| **Popular**     | Regular     | Greedy         | 84.8   | 83.6 |
+|                       | Attention   | PAI (ECCV24)   | -      | -    |
+|                       | Contrastive | VCD (CVPR24)   | -      | -    |
+|                       | Layer-Wise  | DAMO (ICLR25)  | -      | -    |
+|                       | Latent      | VISTA (ICML25) | -      | -    |
+| **Adversarial** | Regular     | Greedy         | 83.0   | 82.0 |
+|                       | Attention   | PAI (ECCV24)   | -      | -    |
+|                       | Contrastive | VCD (CVPR24)   | -      | -    |
+|                       | Layer-Wise  | DAMO (ICLR25)  | -      | -    |
+|                       | Latent      | VISTA (ICML25) | -      | -    |
+
 ## CHAIR Benchmark Results
 
 ### LLaVA-1.5-7B

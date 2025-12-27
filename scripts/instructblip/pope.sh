@@ -147,11 +147,13 @@ done
 
 # Paths
 PROJECT_DIR=$(dirname $(dirname $(dirname $(realpath $0))))
-POPE_DIR="${PROJECT_DIR}/playground/data/eval/pope"
 OUTPUT_DIR="${PROJECT_DIR}/results/instructblip/${MODEL_TYPE}/pope/${DATASET}/${DECODE}"
 
 # Data directory (same as LLaVA/mPLUG-Owl2 scripts)
-DATA_DIR="${DATA_DIR:-/mnt/kai_ckp/datasets/eval}"
+DATA_DIR="${DATA_DIR:-/share/project/guoyichen/eval}"
+
+# POPE directory (annotation files)
+POPE_DIR="${DATA_DIR}/pope/${DATASET}"
 
 # Image folder based on dataset
 case $DATASET in
