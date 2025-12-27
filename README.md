@@ -103,20 +103,22 @@ Hallucination mitigation methods for Large Vision-Language Models (LVLMs), based
 | **Random**      | Regular     | Greedy         | 87.2   | 85.8 | 88.6    | 88.4 | -    | -    |
 |                       | Attention   | PAI (ECCV24)†  | 69.0   | 73.1 | -       | -    | -    | -    |
 |                       | Contrastive | VCD (CVPR24)   | 89.1   | 88.6 | -       | -    | -    | -    |
-|                       | Layer-Wise  | DAMO (ICLR25)  | -      | -    | -       | -    | -    | -    |
+|                       | Layer-Wise  | DAMO (ICLR25)‡ | 88.2   | 88.1 | -       | -    | -    | -    |
 |                       | Latent      | VISTA (ICML25) | 87.6   | 86.4 | -       | -    | -    | -    |
 | **Popular**     | Regular     | Greedy         | 84.8   | 83.6 | 81.3    | 82.2 | -    | -    |
 |                       | Attention   | PAI (ECCV24)†  | 65.0   | 70.6 | -       | -    | -    | -    |
 |                       | Contrastive | VCD (CVPR24)   | 85.2   | 85.2 | -       | -    | -    | -    |
-|                       | Layer-Wise  | DAMO (ICLR25)  | -      | -    | -       | -    | -    | -    |
+|                       | Layer-Wise  | DAMO (ICLR25)‡ | 82.4   | 83.3 | -       | -    | -    | -    |
 |                       | Latent      | VISTA (ICML25) | 85.1   | 84.1 | -       | -    | -    | -    |
 | **Adversarial** | Regular     | Greedy         | 83.0   | 82.0 | 74.6    | 77.3 | -    | -    |
 |                       | Attention   | PAI (ECCV24)†  | 62.8   | 69.3 | -       | -    | -    | -    |
 |                       | Contrastive | VCD (CVPR24)   | 82.0   | 82.5 | -       | -    | -    | -    |
-|                       | Layer-Wise  | DAMO (ICLR25)  | -      | -    | -       | -    | -    | -    |
+|                       | Layer-Wise  | DAMO (ICLR25)‡ | 79.4   | 81.0 | -       | -    | -    | -    |
 |                       | Latent      | VISTA (ICML25) | 83.1   | 82.3 | -       | -    | -    | -    |
 
 *†PAI on InstructBLIP shows degraded performance with current hyperparameters (alpha=0.2, gamma=1.1). May require tuning.*
+
+*‡DAMO paper did NOT test InstructBLIP. We use LLaVA hyperparameters (Table 6) as both use Vicuna-7B decoder.*
 
 ## CHAIR Benchmark Results
 
