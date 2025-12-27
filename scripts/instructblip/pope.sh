@@ -286,14 +286,24 @@ EVAL_SCRIPT="${PROJECT_DIR}/llava/eval/eval_pope.py"
 if [ -f "$EVAL_SCRIPT" ]; then
     echo ""
     echo "Running POPE metrics evaluation..."
+
+    # Use the merged test file with category field for evaluation
+    # (e.g., coco_test.jsonl, aokvqa_test.jsonl, gqa_test.jsonl)
+    QUESTION_FILE_WITH_CATEGORY="${DATA_DIR}/pope/${DATASET}_test.jsonl"
+
+    # Merge all answer files for unified evaluation
+    MERGED_ANSWER_FILE="${OUTPUT_DIR}/answers_merged.jsonl"
+    > "$MERGED_ANSWER_FILE"
     for QUESTION_FILE in "${QUESTION_FILES[@]}"; do
         SPLIT=$(echo $QUESTION_FILE | sed 's/.*_pope_//' | sed 's/.json//')
-        ANSWER_FILE="${OUTPUT_DIR}/answers_${SPLIT}.jsonl"
-
-        echo "Evaluating $SPLIT..."
-        python "$EVAL_SCRIPT" \
-            --annotation-dir "$POPE_DIR" \
-            --question-file "${POPE_DIR}/${QUESTION_FILE}" \
-            --result-file "$ANSWER_FILE"
+        cat "${OUTPUT_DIR}/answers_${SPLIT}.jsonl" >> "$MERGED_ANSWER_FILE"
     done
+
+    echo "Using question file with category: $QUESTION_FILE_WITH_CATEGORY"
+    echo "Merged answer file: $MERGED_ANSWER_FILE"
+
+    python "$EVAL_SCRIPT" \
+        --annotation-dir "$POPE_DIR" \
+        --question-file "$QUESTION_FILE_WITH_CATEGORY" \
+        --result-file "$MERGED_ANSWER_FILE"
 fi
