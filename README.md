@@ -101,17 +101,17 @@ Hallucination mitigation methods for Large Vision-Language Models (LVLMs), based
 | --------------------- | ----------- | -------------- | ------ | ---- | ------- | ---- | ---- | ---- |
 |                       |             |                | Acc    | F1   | Acc     | F1   | Acc  | F1   |
 | **Random**      | Regular     | Greedy         | 87.2   | 85.8 | 88.6    | 88.4 | -    | -    |
-|                       | Attention   | PAI (ECCV24)†  | 69.0   | 73.1 | -       | -    | -    | -    |
+|                       | Attention   | PAI (ECCV24)†  | 69.0   | 73.1 | 66.2    | 71.8 | -    | -    |
 |                       | Contrastive | VCD (CVPR24)   | 89.1   | 88.6 | 87.1    | 87.7 | -    | -    |
 |                       | Layer-Wise  | DAMO (ICLR25)‡ | 88.2   | 88.1 | 83.7    | 85.2 | -    | -    |
 |                       | Latent      | VISTA (ICML25) | 87.6   | 86.4 | -       | -    | -    | -    |
 | **Popular**     | Regular     | Greedy         | 84.8   | 83.6 | 81.3    | 82.2 | -    | -    |
-|                       | Attention   | PAI (ECCV24)†  | 65.0   | 70.6 | -       | -    | -    | -    |
+|                       | Attention   | PAI (ECCV24)†  | 65.0   | 70.6 | 59.2    | 66.8 | -    | -    |
 |                       | Contrastive | VCD (CVPR24)   | 85.2   | 85.2 | 79.9    | 82.0 | -    | -    |
 |                       | Layer-Wise  | DAMO (ICLR25)‡ | 82.4   | 83.3 | 74.7    | 78.8 | -    | -    |
 |                       | Latent      | VISTA (ICML25) | 85.1   | 84.1 | -       | -    | -    | -    |
 | **Adversarial** | Regular     | Greedy         | 83.0   | 82.0 | 74.6    | 77.3 | -    | -    |
-|                       | Attention   | PAI (ECCV24)†  | 62.8   | 69.3 | -       | -    | -    | -    |
+|                       | Attention   | PAI (ECCV24)†  | 62.8   | 69.3 | 55.7    | 63.0 | -    | -    |
 |                       | Contrastive | VCD (CVPR24)   | 82.0   | 82.5 | 72.0    | 76.6 | -    | -    |
 |                       | Layer-Wise  | DAMO (ICLR25)‡ | 79.4   | 81.0 | 67.3    | 74.2 | -    | -    |
 |                       | Latent      | VISTA (ICML25) | 83.1   | 82.3 | -       | -    | -    | -    |
