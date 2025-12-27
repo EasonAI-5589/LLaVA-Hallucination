@@ -5,6 +5,7 @@
 #   Greedy: bash scripts/instructblip/pope.sh --dataset coco
 #   PAI:    bash scripts/instructblip/pope.sh --dataset coco --decode pai
 #   VISTA:  bash scripts/instructblip/pope.sh --dataset coco --decode vista --vsv --vsv-lambda 0.01
+#   VISTA (fast): bash scripts/instructblip/pope.sh --dataset coco --decode vista --vsv --vsv-precomputed vsv.pt
 #   VCD:    bash scripts/instructblip/pope.sh --dataset coco --decode vcd --vcd-noise-step 999
 #   DAMO:   bash scripts/instructblip/pope.sh --dataset coco --decode damo
 
@@ -24,6 +25,7 @@ PAI_CFG="--pai-cfg"
 VSV=""
 VSV_LAMBDA=0.01
 VSV_LAYERS=""
+VSV_PRECOMPUTED=""  # Path to pre-computed VSV file for ~2x speedup
 SLA=""
 SLA_LAYERS="25,30"
 SLA_ALPHA=0.3
@@ -85,6 +87,10 @@ while [[ $# -gt 0 ]]; do
             ;;
         --vsv-layers)
             VSV_LAYERS="--vsv-layers $2"
+            shift 2
+            ;;
+        --vsv-precomputed)
+            VSV_PRECOMPUTED="--vsv-precomputed $2"
             shift 2
             ;;
         --sla)
@@ -216,8 +222,13 @@ case $DECODE in
         echo "PAI: alpha=$PAI_ALPHA, gamma=$PAI_GAMMA"
         ;;
     vista)
-        DECODE_ARGS="--decode vista $VSV --vsv-lambda $VSV_LAMBDA $VSV_LAYERS $SLA --sla-layers $SLA_LAYERS --sla-alpha $SLA_ALPHA"
-        echo "VISTA: vsv=$VSV, vsv_lambda=$VSV_LAMBDA, sla=$SLA, sla_alpha=$SLA_ALPHA"
+        DECODE_ARGS="--decode vista $VSV --vsv-lambda $VSV_LAMBDA $VSV_LAYERS $VSV_PRECOMPUTED $SLA --sla-layers $SLA_LAYERS --sla-alpha $SLA_ALPHA"
+        if [ -n "$VSV_PRECOMPUTED" ]; then
+            echo "VISTA: vsv=$VSV, vsv_lambda=$VSV_LAMBDA, PRECOMPUTED (FAST MODE)"
+        else
+            echo "VISTA: vsv=$VSV, vsv_lambda=$VSV_LAMBDA, sla=$SLA, sla_alpha=$SLA_ALPHA"
+            echo "⚠️  TIP: Use --vsv-precomputed for ~2x speedup"
+        fi
         ;;
     vcd)
         DECODE_ARGS="--decode vcd --vcd-alpha $VCD_ALPHA --vcd-beta $VCD_BETA --vcd-noise-step $VCD_NOISE_STEP"

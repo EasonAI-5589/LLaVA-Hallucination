@@ -423,7 +423,7 @@ InstructBLIP uses Q-Former architecture with 32 visual tokens. All hallucination
 | Method | Status | Hyperparameters |
 |--------|--------|-----------------|
 | **PAI** (ECCV 2024) | ✅ Verified | alpha=0.2 (resampler), gamma=1.1 |
-| **VISTA** (ICML 2025) | ✅ Verified | vsv_lambda=0.01 (POPE), sla_alpha=0.3 |
+| **VISTA** (ICML 2025) | ✅ Verified | vsv_lambda=0.01 (POPE), sla_alpha=0.3 ⚡ Fast mode available |
 | **VCD** (CVPR 2024) | ✅ Verified | alpha=1.0, beta=0.1, noise_step=999 (POPE) |
 | **DAMO** (ICLR 2025) | ✅ Verified | alpha=0.7, beta1=0.20, beta2=0.40, tau=-0.30 |
 
@@ -448,6 +448,19 @@ bash scripts/instructblip/pope.sh \
     --dataset coco \
     --vsv \
     --vsv-lambda 0.01 \
+    --sla \
+    --sla-alpha 0.3
+
+# ========== VISTA (FAST MODE) ==========
+# Pre-compute VSV once, then reuse for ~2x speedup
+# Step 1: Pre-compute VSV (one-time)
+bash scripts/instructblip/precompute_vsv.sh
+# Step 2: Use pre-computed VSV
+bash scripts/instructblip/pope.sh \
+    --decode vista \
+    --dataset coco \
+    --vsv \
+    --vsv-precomputed results/instructblip/vicuna7b/vsv_precomputed.pt \
     --sla \
     --sla-alpha 0.3
 

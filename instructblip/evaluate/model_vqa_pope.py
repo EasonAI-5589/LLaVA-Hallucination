@@ -332,6 +332,7 @@ def generate_with_vista(model, samples, args):
         use_vsv=args.vsv,
         vsv_lambda=args.vsv_lambda,
         vsv_layers=args.vsv_layers,
+        vsv_precomputed=args.vsv_precomputed,  # Pre-computed VSV for speedup
         use_sla=args.sla,
         sla_layers=args.sla_layers,
         sla_alpha=args.sla_alpha,
@@ -560,6 +561,8 @@ def main():
                         help="VSV lambda (0.01 for POPE, 0.17 for CHAIR)")
     parser.add_argument("--vsv-layers", type=str, default=None,
                         help="VSV target layers (e.g., '2,32')")
+    parser.add_argument("--vsv-precomputed", type=str, default=None,
+                        help="Path to pre-computed VSV file (.pt) for ~2x speedup")
     parser.add_argument("--sla", action="store_true",
                         help="Enable SLA (Self-Logits Augmentation)")
     parser.add_argument("--sla-layers", type=str, default="25,30",

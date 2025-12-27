@@ -25,7 +25,8 @@ from .vista_layers import (
     VSVLayer, add_vsv_layers, remove_vsv_layers,
     SLALogitsProcessor, add_sla_hook, get_lm_pipeline
 )
-from .vista_utils import VISTAConfig, apply_vista_decode_instructblip
+from .vista_utils import VISTAConfig, apply_vista_decode_instructblip, load_precomputed_vsv
+from .vista_precompute import precompute_vsv_from_demos, load_demo_images, save_vsv, load_vsv
 
 # VCD
 from .vcd_noise import add_diffusion_noise, add_gaussian_noise
@@ -42,7 +43,8 @@ __all__ = [
     'obtain_vsv', 'add_logits_flag', 'remove_logits_flag',
     'VSVLayer', 'add_vsv_layers', 'remove_vsv_layers',
     'SLALogitsProcessor', 'add_sla_hook', 'get_lm_pipeline',
-    'VISTAConfig', 'apply_vista_decode_instructblip',
+    'VISTAConfig', 'apply_vista_decode_instructblip', 'load_precomputed_vsv',
+    'precompute_vsv_from_demos', 'load_demo_images', 'save_vsv', 'load_vsv',
     # VCD
     'add_diffusion_noise', 'add_gaussian_noise',
     'VCDConfig', 'VCDLogitsProcessorInstructBLIP', 'create_distorted_image', 'apply_vcd_decode_instructblip',
