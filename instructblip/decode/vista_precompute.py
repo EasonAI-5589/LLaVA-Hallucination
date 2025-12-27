@@ -126,8 +126,12 @@ def precompute_vsv_from_demos(
             attention_mask = torch.cat([atts_llm, llm_tokens.attention_mask], dim=1)
 
         # Prepare pos/neg pairs (with/without visual tokens)
-        neg_inputs_embeds = inputs_embeds[:, visual_token_num:, :]
+        # Ensure dtype matches model (half precision)
+        neg_inputs_embeds = inputs_embeds[:, visual_token_num:, :].half()
         neg_attention_mask = attention_mask[:, visual_token_num:]
+
+        pos_inputs_embeds = inputs_embeds.half()
+        pos_attention_mask = attention_mask
 
         neg_kwargs = {
             "inputs_embeds": neg_inputs_embeds,
@@ -135,8 +139,8 @@ def precompute_vsv_from_demos(
         }
 
         pos_kwargs = {
-            "inputs_embeds": inputs_embeds,
-            "attention_mask": attention_mask,
+            "inputs_embeds": pos_inputs_embeds,
+            "attention_mask": pos_attention_mask,
         }
 
         all_pos_neg_pairs.append([neg_kwargs, pos_kwargs])
