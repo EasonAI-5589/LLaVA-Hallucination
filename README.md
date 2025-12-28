@@ -21,11 +21,11 @@ Hallucination mitigation methods for Large Vision-Language Models (LVLMs), based
 - [x] POPE + VISTA (COCO, GQA, A-OKVQA) ✅ Implemented
 - [x] POPE + VCD (COCO, GQA, A-OKVQA) ✅ Implemented
 - [x] POPE + DAMO (COCO, GQA, A-OKVQA) ✅ Implemented
-- [ ] CHAIR + Greedy
-- [ ] CHAIR + PAI
-- [ ] CHAIR + VISTA
-- [ ] CHAIR + VCD
-- [ ] CHAIR + DAMO
+- [x] CHAIR + Greedy ✅ Implemented
+- [x] CHAIR + PAI ✅ Implemented
+- [x] CHAIR + VISTA ✅ Implemented
+- [x] CHAIR + VCD ✅ Implemented
+- [x] CHAIR + DAMO ✅ Implemented
 
 ---
 
@@ -141,6 +141,20 @@ Hallucination mitigation methods for Large Vision-Language Models (LVLMs), based
 |            | VCD (CVPR24)   | 64.4       | 18.1       | 77.9      | 110.4    |
 |            | VISTA (ICML25) | -          | -          | -         | -        |
 |            | DAMO (ICLR25)  | 58.6       | 17.5       | 77.3      | 106.4    |
+
+### InstructBLIP-Vicuna-7B
+
+| Model        | Method         | CHAIR_s ↓ | CHAIR_i ↓ | Recall ↑ | Avg. Len |
+| ------------ | -------------- | ---------- | ---------- | --------- | -------- |
+| InstructBLIP | Greedy         | 63.4       | 38.5       | 73.7      | 101.6    |
+|              | PAI (ECCV24)†  | **48.6**   | **37.9**   | 58.1      | 68.8     |
+|              | VCD (CVPR24)   | 57.2       | 40.1       | 63.5      | 87.8     |
+|              | VISTA (ICML25) | 54.0       | 41.3       | 60.4      | 85.6     |
+|              | DAMO (ICLR25)‡ | 65.6       | 39.5       | **73.5**  | 104.7    |
+
+*†PAI shows improved CHAIR_s on InstructBLIP despite degraded POPE performance.*
+
+*‡DAMO paper did NOT test InstructBLIP. We use LLaVA hyperparameters (Table 6).*
 
 *CHAIR_s: sentence-level hallucination rate, CHAIR_i: instance-level hallucination rate. Lower is better.*
 
@@ -482,6 +496,32 @@ bash scripts/instructblip/pope.sh \
     --damo-beta1 0.20 \
     --damo-beta2 0.40 \
     --damo-tau -0.30
+```
+
+### CHAIR Evaluation
+
+```bash
+# Greedy baseline
+bash scripts/instructblip/chair.sh --decode greedy
+
+# ========== PAI [ECCV 2024] ==========
+# Official Section 5.1: alpha=0.2 for resampler models
+bash scripts/instructblip/chair.sh --decode pai
+
+# ========== VISTA [ICML 2025] ==========
+# Official GitHub: vsv-lambda=0.17 for CHAIR
+bash scripts/instructblip/chair.sh --decode vista
+
+# ========== VCD [CVPR 2024 Highlight] ==========
+# Official Section 4.1/Appendix A: noise_step=500 for CHAIR
+bash scripts/instructblip/chair.sh --decode vcd
+
+# ========== DAMO [ICLR 2025] ==========
+# Using LLaVA hyperparameters (Table 6)
+bash scripts/instructblip/chair.sh --decode damo
+
+# ========== Run all methods in parallel ==========
+bash scripts/instructblip/run_all_chair.sh
 ```
 
 ### Verification Tests
