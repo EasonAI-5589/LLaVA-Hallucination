@@ -2,16 +2,7 @@
 
 Hallucination mitigation methods for Large Vision-Language Models (LVLMs), based on [LLaVA](https://github.com/haotian-liu/LLaVA).
 
-## TODO
-
-### InstructBLIP
-- [ ] COCO POPE VISTA popular/adversarial (random done)
-- [ ] A-OKVQA POPE Greedy random (popular/adversarial done)
-
-### mPLUG-Owl2
-- [ ] POPE + VISTA
-- [ ] CHAIR + DAMO
-- [ ] CHAIR + VISTA
+See [TODO.md](./TODO.md) for remaining tasks.
 
 ---
 
