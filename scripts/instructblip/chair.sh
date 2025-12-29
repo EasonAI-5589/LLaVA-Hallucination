@@ -7,6 +7,10 @@
 source /share/project/guoyichen/miniconda3/etc/profile.d/conda.sh
 conda activate llava
 
+# Force offline mode to avoid HuggingFace SSL issues
+export HF_HUB_OFFLINE=1
+export TRANSFORMERS_OFFLINE=1
+
 set -e
 
 # Default values

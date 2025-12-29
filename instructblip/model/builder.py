@@ -19,8 +19,10 @@ PRETRAINED_MODEL_URLS = {
 }
 
 # LLM model paths (local or HuggingFace)
+# Use local paths if available, otherwise fall back to HuggingFace
+LOCAL_MODEL_PATH = "/share/project/guoyichen/models/instructblip-vicuna-7b"
 LLM_MODEL_PATHS = {
-    "vicuna7b": "lmsys/vicuna-7b-v1.1",
+    "vicuna7b": LOCAL_MODEL_PATH if os.path.exists(LOCAL_MODEL_PATH) else "lmsys/vicuna-7b-v1.1",
     "vicuna13b": "lmsys/vicuna-13b-v1.1",
 }
 

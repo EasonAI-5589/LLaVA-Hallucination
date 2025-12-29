@@ -17,6 +17,10 @@ from instructblip.model.Qformer import BertConfig, BertLMHeadModel
 from instructblip.model.eva_vit import create_eva_vit_g
 
 
+# Local bert-base-uncased path (avoid network issues)
+BERT_BASE_UNCASED_PATH = "/share/project/guoyichen/models/AI-ModelScope/bert-base-uncased"
+
+
 class LayerNorm(nn.LayerNorm):
     """Subclass torch's LayerNorm to handle fp16."""
 
@@ -70,7 +74,7 @@ class Blip2Base(BaseModel):
     def init_tokenizer(cls, truncation_side="right"):
         """Initialize BERT tokenizer for Q-Former."""
         tokenizer = BertTokenizer.from_pretrained(
-            "bert-base-uncased", truncation_side=truncation_side
+            BERT_BASE_UNCASED_PATH, truncation_side=truncation_side
         )
         tokenizer.add_special_tokens({"bos_token": "[DEC]"})
         return tokenizer
@@ -87,14 +91,14 @@ class Blip2Base(BaseModel):
     @classmethod
     def init_Qformer(cls, num_query_token, vision_width, cross_attention_freq=2):
         """Initialize Q-Former with learnable query tokens."""
-        encoder_config = BertConfig.from_pretrained("bert-base-uncased")
+        encoder_config = BertConfig.from_pretrained(BERT_BASE_UNCASED_PATH)
         encoder_config.encoder_width = vision_width
         encoder_config.add_cross_attention = True
         encoder_config.cross_attention_freq = cross_attention_freq
         encoder_config.query_length = num_query_token
 
         Qformer = BertLMHeadModel.from_pretrained(
-            "bert-base-uncased", config=encoder_config
+            BERT_BASE_UNCASED_PATH, config=encoder_config
         )
         query_tokens = nn.Parameter(
             torch.zeros(1, num_query_token, encoder_config.hidden_size)
