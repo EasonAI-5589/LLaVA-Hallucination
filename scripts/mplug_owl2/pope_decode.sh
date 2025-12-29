@@ -3,6 +3,10 @@
 # Usage: bash scripts/mplug_owl2/pope_decode.sh --decode pai --dataset coco
 #        bash scripts/mplug_owl2/pope_decode.sh --decode vista --dataset coco --vsv --vsv-lambda 0.1
 
+# Activate conda environment
+source /share/project/guoyichen/miniconda3/etc/profile.d/conda.sh
+conda activate llava
+
 # Default arguments
 DECODE="greedy"
 DATASET="coco"
@@ -119,8 +123,8 @@ IFS=',' read -ra GPULIST <<< "$gpu_list"
 CHUNKS=${#GPULIST[@]}
 
 # Paths - Local model and data
-MODEL="${MODEL:-/mnt/kai_ckp/model/mplug-owl2-llama2-7b}"
-DATA_DIR="${DATA_DIR:-/mnt/kai_ckp/datasets/eval}"
+MODEL="${MODEL:-/share/project/guoyichen/models/mplug-owl2-llama2-7b}"
+DATA_DIR="${DATA_DIR:-/share/project/guoyichen/eval}"
 
 # Dataset paths (same structure as LLaVA)
 case $DATASET in
@@ -130,8 +134,9 @@ case $DATASET in
     *)      echo "Unknown dataset: $DATASET"; exit 1 ;;
 esac
 
-# Output directory
-OUTPUT_DIR="./playground/data/eval/pope/answers/${MODEL}/${DATASET}/${DECODE}"
+# Output directory (use basename to avoid path issues)
+MODEL_NAME=$(basename "$MODEL")
+OUTPUT_DIR="./results/mplug_owl2/pope/${MODEL_NAME}/${DATASET}/${DECODE}"
 mkdir -p "$OUTPUT_DIR"
 
 # Build decode-specific arguments

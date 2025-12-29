@@ -4,28 +4,10 @@ Hallucination mitigation methods for Large Vision-Language Models (LVLMs), based
 
 ## TODO
 
-### LLaVA-1.5-7B
-- [ ] CHAIR + VISTA
-
 ### mPLUG-Owl2
-- [ ] POPE + VCD (COCO, GQA, A-OKVQA)
-- [ ] POPE + DAMO (COCO, GQA, A-OKVQA)
-- [ ] POPE + VISTA (重新调参)
-- [ ] CHAIR + PAI
-- [ ] CHAIR + VCD
+- [ ] POPE + VISTA
 - [ ] CHAIR + DAMO
-
-### InstructBLIP
-- [x] POPE + Greedy (COCO, GQA, A-OKVQA) ✅ Implemented
-- [x] POPE + PAI (COCO, GQA, A-OKVQA) ✅ Implemented
-- [x] POPE + VISTA (COCO, GQA, A-OKVQA) ✅ Implemented
-- [x] POPE + VCD (COCO, GQA, A-OKVQA) ✅ Implemented
-- [x] POPE + DAMO (COCO, GQA, A-OKVQA) ✅ Implemented
-- [x] CHAIR + Greedy ✅ Implemented
-- [x] CHAIR + PAI ✅ Implemented
-- [x] CHAIR + VISTA ✅ Implemented
-- [x] CHAIR + VCD ✅ Implemented
-- [x] CHAIR + DAMO ✅ Implemented
+- [ ] CHAIR + VISTA
 
 ---
 
@@ -129,8 +111,10 @@ Hallucination mitigation methods for Large Vision-Language Models (LVLMs), based
 | LLaVA-1.5-7B | Greedy         | 49.8       | 14.8       | 80.6      | 101.2    |
 |              | PAI (ECCV24)   | 35.6       | 9.8        | 74.8      | 107.6    |
 |              | VCD (CVPR24)   | 58.6       | 16.5       | 82.1      | 105.5    |
-|              | VISTA (ICML25) | 19.2       | 6.5        | 62.6      | 86.2     |
+|              | VISTA (ICML25) | **19.2**   | **6.5**    | 62.6      | 86.2     |
 |              | DAMO (ICLR25)  | 56.6       | 16.7       | 81.6      | 106.7    |
+
+*VISTA achieves best CHAIR scores on LLaVA-1.5-7B, significantly reducing hallucination.*
 
 ### mPLUG-Owl2-7B
 
@@ -462,19 +446,6 @@ bash scripts/instructblip/pope.sh \
     --dataset coco \
     --vsv \
     --vsv-lambda 0.01 \
-    --sla \
-    --sla-alpha 0.3
-
-# ========== VISTA (FAST MODE) ==========
-# Pre-compute VSV once, then reuse for ~2x speedup
-# Step 1: Pre-compute VSV (one-time)
-bash scripts/instructblip/precompute_vsv.sh
-# Step 2: Use pre-computed VSV
-bash scripts/instructblip/pope.sh \
-    --decode vista \
-    --dataset coco \
-    --vsv \
-    --vsv-precomputed results/instructblip/vicuna7b/vsv_precomputed.pt \
     --sla \
     --sla-alpha 0.3
 

@@ -4,6 +4,10 @@
 #        bash scripts/mplug_owl2/chair.sh --decode pai  # uses official alpha=0.5, gamma=1.1, cfg
 #        bash scripts/mplug_owl2/chair.sh --decode vista --vsv --vsv-lambda 0.1
 
+# Activate conda environment
+source /share/project/guoyichen/miniconda3/etc/profile.d/conda.sh
+conda activate llava
+
 # Default arguments
 DECODE="greedy"
 TOKEN=65  # mPLUG-Owl2 default visual tokens
@@ -125,14 +129,15 @@ IFS=',' read -ra GPULIST <<< "$gpu_list"
 CHUNKS=${#GPULIST[@]}
 
 # Paths - Local model and data
-MODEL="${MODEL:-/mnt/kai_ckp/model/mplug-owl2-llama2-7b}"
-DATA_DIR="${DATA_DIR:-/mnt/kai_ckp/datasets/eval}"
+MODEL="${MODEL:-/share/project/guoyichen/models/mplug-owl2-llama2-7b}"
+DATA_DIR="${DATA_DIR:-/share/project/guoyichen/eval}"
 IMAGE_DIR="${DATA_DIR}/pope/val2014"
-COCO_ANNOTATION="${DATA_DIR}/pope/annotations"
-CHAIR_CACHE="./chair.pkl"
+COCO_ANNOTATION="${DATA_DIR}/coco/annotations"
+CHAIR_CACHE="./results/chair_cache.pkl"
 
-# Output directory
-OUTPUT_DIR="./playground/data/eval/chair/answers/${MODEL}/${DECODE}"
+# Output directory (use basename to avoid path issues)
+MODEL_NAME=$(basename "$MODEL")
+OUTPUT_DIR="./results/mplug_owl2/chair/${MODEL_NAME}/${DECODE}"
 mkdir -p "$OUTPUT_DIR"
 
 # Build decode-specific arguments

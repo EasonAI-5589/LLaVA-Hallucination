@@ -19,14 +19,13 @@ from .pai_attention import llama_modify_instructblip
 from .pai_cfg import CFGLogitsInstructBLIP
 from .decode_utils import PAIConfig, apply_pai_decode_instructblip, reset_pai_decode_instructblip
 
-# VISTA
+# VISTA (per-sample VSV, official approach)
 from .vista_steering import obtain_vsv, add_logits_flag, remove_logits_flag
 from .vista_layers import (
     VSVLayer, add_vsv_layers, remove_vsv_layers,
     SLALogitsProcessor, add_sla_hook, get_lm_pipeline
 )
-from .vista_utils import VISTAConfig, apply_vista_decode_instructblip, load_precomputed_vsv
-from .vista_precompute import precompute_vsv_from_demos, load_demo_images, save_vsv, load_vsv
+from .vista_utils import VISTAConfig, apply_vista_decode_instructblip
 
 # VCD
 from .vcd_noise import add_diffusion_noise, add_gaussian_noise
@@ -39,12 +38,11 @@ __all__ = [
     # PAI
     'llama_modify_instructblip', 'CFGLogitsInstructBLIP',
     'PAIConfig', 'apply_pai_decode_instructblip', 'reset_pai_decode_instructblip',
-    # VISTA
+    # VISTA (per-sample VSV, official approach)
     'obtain_vsv', 'add_logits_flag', 'remove_logits_flag',
     'VSVLayer', 'add_vsv_layers', 'remove_vsv_layers',
     'SLALogitsProcessor', 'add_sla_hook', 'get_lm_pipeline',
-    'VISTAConfig', 'apply_vista_decode_instructblip', 'load_precomputed_vsv',
-    'precompute_vsv_from_demos', 'load_demo_images', 'save_vsv', 'load_vsv',
+    'VISTAConfig', 'apply_vista_decode_instructblip',
     # VCD
     'add_diffusion_noise', 'add_gaussian_noise',
     'VCDConfig', 'VCDLogitsProcessorInstructBLIP', 'create_distorted_image', 'apply_vcd_decode_instructblip',

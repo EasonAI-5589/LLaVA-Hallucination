@@ -270,12 +270,11 @@ def generate_with_vista(model, samples, args):
     """
     from instructblip.decode import VISTAConfig, apply_vista_decode_instructblip
 
-    # Build VISTA config
+    # Build VISTA config (per-sample VSV computation, official approach)
     vista_config = VISTAConfig(
         use_vsv=args.vsv,
         vsv_lambda=args.vsv_lambda,
         vsv_layers=args.vsv_layers,
-        vsv_precomputed=args.vsv_precomputed,
         use_sla=args.sla,
         sla_layers=args.sla_layers,
         sla_alpha=args.sla_alpha,
@@ -482,15 +481,13 @@ def main():
     parser.add_argument("--pai-cfg", action="store_true", default=True,
                         help="Enable PAI CFG")
 
-    # VISTA parameters
+    # VISTA parameters (per-sample VSV, official approach)
     parser.add_argument("--vsv", action="store_true",
                         help="Enable VSV (Visual Steering Vector)")
     parser.add_argument("--vsv-lambda", type=float, default=0.17,
                         help="VSV lambda (0.17 for CHAIR per paper, 0.01 for POPE)")
     parser.add_argument("--vsv-layers", type=str, default=None,
                         help="VSV target layers")
-    parser.add_argument("--vsv-precomputed", type=str, default=None,
-                        help="Path to pre-computed VSV file (.pt)")
     parser.add_argument("--sla", action="store_true",
                         help="Enable SLA (Self-Logits Augmentation)")
     parser.add_argument("--sla-layers", type=str, default="25,30",

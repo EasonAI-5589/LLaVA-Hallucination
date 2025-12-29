@@ -3,6 +3,10 @@
 # InstructBLIP CHAIR Evaluation Script
 # Usage: bash scripts/instructblip/chair.sh [--decode greedy|pai|vista|vcd|damo]
 
+# Activate conda environment
+source /share/project/guoyichen/miniconda3/etc/profile.d/conda.sh
+conda activate llava
+
 set -e
 
 # Default values
@@ -11,9 +15,6 @@ SUBSET_SIZE=500
 SEED=42
 NUM_BEAMS=5
 DECODE="greedy"
-
-# VISTA parameters
-VSV_PRECOMPUTED=""
 
 # Parse arguments
 while [[ $# -gt 0 ]]; do
@@ -36,10 +37,6 @@ while [[ $# -gt 0 ]]; do
             ;;
         --decode)
             DECODE="$2"
-            shift 2
-            ;;
-        --vsv-precomputed)
-            VSV_PRECOMPUTED="$2"
             shift 2
             ;;
         *)
@@ -73,13 +70,10 @@ case $DECODE in
     vista)
         ANSWER_FILE="${OUTPUT_DIR}/captions_vista.jsonl"
         # vsv_lambda=0.17 for CHAIR per VISTA paper
-        if [ -n "$VSV_PRECOMPUTED" ]; then
-            DECODE_ARGS="--decode vista --vsv --vsv-lambda 0.17 --sla --sla-alpha 0.3 --vsv-precomputed $VSV_PRECOMPUTED"
-            echo "[INFO] FAST MODE: Using pre-computed VSV from $VSV_PRECOMPUTED"
-        else
-            DECODE_ARGS="--decode vista --vsv --vsv-lambda 0.17 --sla --sla-alpha 0.3"
-        fi
+        # Per-sample VSV computation (official approach)
+        DECODE_ARGS="--decode vista --vsv --vsv-lambda 0.17 --sla --sla-alpha 0.3"
         NUM_BEAMS=1  # VISTA requires greedy decoding
+        echo "[INFO] Per-sample VSV computation (official, slower)"
         ;;
     vcd)
         ANSWER_FILE="${OUTPUT_DIR}/captions_vcd.jsonl"

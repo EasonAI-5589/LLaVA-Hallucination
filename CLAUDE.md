@@ -32,32 +32,32 @@ Hallucination mitigation methods benchmark for Vision-Language Models (LLaVA-1.5
 | DAMO (ICLR25) | Done | Done | Done | beta1=0.40, beta2=0.60, tau=-0.30 |
 | VISTA (ICML25) | Done | Done | Done | **No improvement** (not officially supported) |
 
-### mPLUG-Owl2 CHAIR
+### mPLUG-Owl2 CHAIR ✅ 全部完成
+| Method | Status | Hyperparameters | Results |
+|--------|--------|-----------------|---------|
+| Greedy | Done | Baseline | - |
+| PAI | Done | alpha=0.5, gamma=1.1, cfg | - |
+| VCD | Done | alpha=1.0, beta=0.1, noise_step=500 | - |
+| DAMO | Done | beta1=0.60, beta2=0.80, tau=-0.30 | - |
+| VISTA | Done | vsv-lambda=0.17, sla-alpha=0.3 | CHAIRs=69.8, CHAIRi=42.1, F1=59.7 |
+
+### InstructBLIP POPE ✅ 大部分完成
+| Method | COCO | GQA | A-OKVQA | Status |
+|--------|------|-----|---------|--------|
+| Greedy | Done | Done | Done | Baseline |
+| PAI (ECCV24) | Done | Done | Done | alpha=0.2, gamma=1.1, cfg |
+| VISTA (ICML25) | ⚠️ Missing adversarial | Done | Done | vsv-lambda=0.01, sla-alpha=0.3 |
+| VCD (CVPR24) | Done | Done | Done | alpha=1.0, beta=0.1, noise_step=999 |
+| DAMO (ICLR25) | Done | Done | Done | beta1=0.20, beta2=0.40, tau=-0.30 |
+
+### InstructBLIP CHAIR ✅ 全部完成
 | Method | Status | Hyperparameters |
 |--------|--------|-----------------|
 | Greedy | Done | Baseline |
-| PAI | Done | alpha=0.5, gamma=1.1, cfg |
+| PAI | Done | alpha=0.2, gamma=1.1, cfg |
+| VISTA | Done | vsv-lambda=0.17, sla-alpha=0.3 |
 | VCD | Done | alpha=1.0, beta=0.1, noise_step=500 |
-| DAMO | Done | beta1=0.60, beta2=0.80, tau=-0.30 |
-| VISTA | Pending | Not officially supported, may skip |
-
-### InstructBLIP POPE
-| Method | COCO | GQA | A-OKVQA | Status |
-|--------|------|-----|---------|--------|
-| Greedy | Pending | Pending | Pending | Baseline |
-| PAI (ECCV24) | Pending | Pending | Pending | alpha=0.2, gamma=1.1, cfg |
-| VISTA (ICML25) | Pending | Pending | Pending | vsv-lambda=0.01, sla-alpha=0.3 |
-| VCD (CVPR24) | Pending | Pending | Pending | alpha=1.0, beta=0.1, noise_step=999 |
-| DAMO (ICLR25) | Pending | Pending | Pending | beta1=0.20, beta2=0.40, tau=-0.30 |
-
-### InstructBLIP CHAIR
-| Method | Status | Hyperparameters |
-|--------|--------|-----------------|
-| Greedy | Pending | Baseline |
-| PAI | Pending | alpha=0.2, gamma=1.1, cfg |
-| VISTA | Pending | vsv-lambda=0.17, sla-alpha=0.3 |
-| VCD | Pending | alpha=1.0, beta=0.1, noise_step=500 |
-| DAMO | Pending | beta1=0.05, beta2=0.20, tau=-0.30 |
+| DAMO | Done | beta1=0.05, beta2=0.20, tau=-0.30 |
 
 ## Key Findings
 
@@ -108,12 +108,19 @@ Hallucination mitigation methods benchmark for Vision-Language Models (LLaVA-1.5
 
 ## Next Steps
 
-### Priority 1: mPLUG-Owl2 CHAIR VISTA (optional, not officially supported)
+### Priority 1: InstructBLIP COCO VISTA adversarial (缺失)
 ```bash
+# 只需要跑 adversarial split
+bash scripts/instructblip/pope.sh --dataset coco --decode vista --vsv --vsv-lambda 0.01 --sla --sla-alpha 0.3
+```
+
+### ~~Priority 2: mPLUG-Owl2 CHAIR VISTA~~ ✅ 已完成
+```bash
+# 已完成 - CHAIRs=69.8, CHAIRi=42.1, F1=59.7
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/mplug_owl2/chair.sh --decode vista --vsv --vsv-lambda 0.17 --sla --sla-alpha 0.3
 ```
 
-### Priority 2: InstructBLIP POPE (All Methods)
+### ~~Priority 3: InstructBLIP POPE (All Methods)~~ ✅ 大部分完成
 ```bash
 # Greedy baseline
 bash scripts/instructblip/pope.sh --dataset coco --decode greedy
@@ -156,6 +163,12 @@ bash scripts/instructblip/chair.sh --decode damo --damo-alpha 0.7 --damo-beta1 0
 2. **mPLUG VISTA obtain_vsv error**: Fixed hidden states format in `mplug_owl2/decode/vista.py`
 3. **model_chair.py import**: Changed from `llava.decode` to `mplug_owl2.decode`
 4. **VISTA config print**: Added SLA status to debug output
+5. **mPLUG-Owl2 scripts path fix**: Updated MODEL and DATA_DIR paths in `scripts/mplug_owl2/*.sh`
+   - MODEL: `/share/project/guoyichen/models/mplug-owl2-llama2-7b`
+   - DATA_DIR: `/share/project/guoyichen/eval`
+6. **Conda environment activation**: Added `source conda.sh && conda activate llava` to mPLUG-Owl2 scripts
+7. **COCO annotation path**: CHAIR evaluation needs `--coco_path /share/project/guoyichen/eval/coco/annotations`
+8. **NLTK data**: Required `punkt_tab` and `averaged_perceptron_tagger_eng` packages
 
 ## DAMO Integration (Latest)
 
