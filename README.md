@@ -14,6 +14,29 @@ See [TODO.md](./TODO.md) for remaining tasks.
 | **mPLUG-Owl2**   | LLaMA-2-7B | 65            | Visual Abstractor |
 | **InstructBLIP** | Vicuna-7B  | 32            | Q-Former |
 
+### Model Weights Download
+
+| Model | HuggingFace | ModelScope (国内推荐) |
+|-------|-------------|----------------------|
+| LLaVA-1.5-7B | [liuhaotian/llava-v1.5-7b](https://huggingface.co/liuhaotian/llava-v1.5-7b) | [AI-ModelScope/llava-v1.5-7b](https://modelscope.cn/models/AI-ModelScope/llava-v1.5-7b) |
+| mPLUG-Owl2 | [MAGAer13/mplug-owl2-llama2-7b](https://huggingface.co/MAGAer13/mplug-owl2-llama2-7b) | [iic/mPLUG-Owl2](https://modelscope.cn/models/iic/mPLUG-Owl2) |
+| InstructBLIP | [Salesforce/instructblip-vicuna-7b](https://huggingface.co/Salesforce/instructblip-vicuna-7b) | [AI-ModelScope/instructblip-vicuna-7b](https://modelscope.cn/models/AI-ModelScope/instructblip-vicuna-7b) |
+
+**Download with ModelScope (recommended for China):**
+
+```bash
+pip install modelscope
+
+# LLaVA-1.5-7B
+python -c "from modelscope import snapshot_download; snapshot_download('AI-ModelScope/llava-v1.5-7b', cache_dir='./models')"
+
+# mPLUG-Owl2
+python -c "from modelscope import snapshot_download; snapshot_download('iic/mPLUG-Owl2', cache_dir='./models')"
+
+# InstructBLIP
+python -c "from modelscope import snapshot_download; snapshot_download('AI-ModelScope/instructblip-vicuna-7b', cache_dir='./models')"
+```
+
 ## Supported Methods
 
 | Method          | Paper                                                | Code                                       | Description                    |
@@ -118,8 +141,10 @@ See [TODO.md](./TODO.md) for remaining tasks.
 | mPLUG-Owl2 | Greedy         | 57.8       | 17.1       | 78.6      | 105.6    |
 |            | PAI (ECCV24)   | 57.4       | 14.5       | 79.7      | 105.7    |
 |            | VCD (CVPR24)   | 64.4       | 18.1       | 77.9      | 110.4    |
-|            | VISTA (ICML25) | -          | -          | -         | -        |
+|            | VISTA (ICML25)* | 69.8       | 42.1       | 78.7      | 105.5    |
 |            | DAMO (ICLR25)  | 58.6       | 17.5       | 77.3      | 106.4    |
+
+*\*VISTA shows degraded CHAIR performance on mPLUG-Owl2 (higher hallucination). Official repo only supports LLaVA, InstructBLIP, Shikra, MiniGPT-4.*
 
 ### InstructBLIP-Vicuna-7B
 
@@ -136,6 +161,37 @@ See [TODO.md](./TODO.md) for remaining tasks.
 *‡DAMO paper did NOT test InstructBLIP. We use LLaVA hyperparameters (Table 6).*
 
 *CHAIR_s: sentence-level hallucination rate, CHAIR_i: instance-level hallucination rate. Lower is better.*
+
+## MME Benchmark Results
+
+MME (Multi-Modal Evaluation) is a comprehensive benchmark with 14 subtasks (10 perception + 4 cognition). Scores are calculated as accuracy metrics, higher is better.
+
+### LLaVA-1.5-7B
+
+| Model | Decoding | Existence | Count | Position | Color | Posters | Celebrity | Scene | Landmark | Artwork | OCR | Total | Memory |
+|-------|----------|-----------|-------|----------|-------|---------|-----------|-------|----------|---------|-----|-------|--------|
+| LLaVA1.5 | Greedy | 190.00 | 155.00 | 128.33 | 170.00 | 147.62 | 136.76 | 158.00 | 163.00 | 119.50 | 137.50 | 1505.72 | - |
+| LLaVA1.5 | PAI | 190.00 | 155.00 | 133.33 | 170.00 | 145.58 | 136.47 | 157.75 | 163.00 | 117.75 | 140.00 | 1508.88 | - |
+| LLaVA1.5 | DAMO | 190.00 | 148.33 | 133.33 | 160.00 | 136.39 | 131.76 | 159.00 | 162.00 | 113.50 | 140.00 | 1474.33 | - |
+
+**Perception Tasks (10)**: Existence, Count, Position, Color, Posters, Celebrity, Scene, Landmark, Artwork, OCR
+**Cognition Tasks (4)**: Commonsense Reasoning, Numerical Calculation, Text Translation, Code Reasoning
+
+### mPLUG-Owl2-7B
+
+| Model | Decoding | Existence | Count | Position | Color | Posters | Celebrity | Scene | Landmark | Artwork | OCR | Total | Memory |
+|-------|----------|-----------|-------|----------|-------|---------|-----------|-------|----------|---------|-----|-------|--------|
+| mPLUG-Owl2 | Greedy | 185.00 | 160.00 | 85.00 | 150.00 | 160.20 | 163.53 | 152.75 | 163.25 | 137.25 | 102.50 | 1459.48 | - |
+| mPLUG-Owl2 | PAI | 185.00 | 160.00 | 90.00 | 150.00 | 152.04 | 161.76 | 154.25 | 157.25 | 140.50 | 102.50 | 1453.31 | - |
+| mPLUG-Owl2 | DAMO | 185.00 | 170.00 | 78.33 | 150.00 | 164.63 | 160.88 | 156.00 | 170.50 | 130.50 | 95.00 | 1460.84 | - |
+
+### InstructBLIP-Vicuna-7B
+
+| Model | Decoding | Existence | Count | Position | Color | Posters | Celebrity | Scene | Landmark | Artwork | OCR | Total | Memory |
+|-------|----------|-----------|-------|----------|-------|---------|-----------|-------|----------|---------|-----|-------|--------|
+| InstructBLIP | Greedy | - | - | - | - | - | - | - | - | - | - | - | - |
+
+*Results are being evaluated.*
 
 ## Quick Start
 
@@ -245,6 +301,49 @@ CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/chair.sh \
 # ========== VCD [CVPR 2024 Highlight] ==========
 # Official Section 4.1/Appendix A: alpha=1.0, beta=0.1, noise_step=500 for CHAIR
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/chair.sh \
+    --decode vcd \
+    --vcd-alpha 1.0 \
+    --vcd-beta 0.1 \
+    --vcd-noise-step 500
+```
+
+### MME Evaluation
+
+MME benchmark evaluates comprehensive perception and cognition capabilities across 14 subtasks.
+
+```bash
+# Greedy baseline
+bash scripts/v1_5/7b/mme_decode.sh --decode greedy
+
+# ========== PAI [ECCV 2024] ==========
+# Official Section 5.1: alpha=0.5, gamma=1.1 for LLaVA
+bash scripts/v1_5/7b/mme_decode.sh \
+    --decode pai \
+    --alpha 0.5 \
+    --cfg \
+    --gamma 1.1
+
+# ========== VISTA [ICML 2025] ==========
+# Official GitHub: vsv-lambda=0.01 (same as POPE)
+bash scripts/v1_5/7b/mme_decode.sh \
+    --decode vista \
+    --vsv \
+    --vsv-lambda 0.01 \
+    --sla \
+    --sla-alpha 0.3
+
+# ========== DAMO [ICLR 2025] ==========
+# Official Table 6 LLaVA MME: alpha=0.7, beta1=0.05, beta2=0.20, tau=-0.30
+bash scripts/v1_5/7b/mme_decode.sh \
+    --decode damo \
+    --damo-alpha 0.7 \
+    --damo-beta1 0.05 \
+    --damo-beta2 0.20 \
+    --damo-tau -0.30
+
+# ========== VCD [CVPR 2024 Highlight] ==========
+# Official Section 4.1: noise_step=500 for MME/CHAIR
+bash scripts/v1_5/7b/mme_decode.sh \
     --decode vcd \
     --vcd-alpha 1.0 \
     --vcd-beta 0.1 \
