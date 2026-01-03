@@ -71,20 +71,24 @@ class ILDLlamaModel(LlamaModel):
     ):
         """
         Forward pass with ILD denoising in critical layers.
+
+        This is a complete copy of transformers.LlamaModel.forward()
+        with ILD logic inserted into the decoder layer loop.
         """
-        # Force output_hidden_states=True for ILD (needs historical states)
+        from transformers.cache_utils import Cache, DynamicCache
+        from transformers.modeling_attn_mask_utils import (
+            _prepare_4d_causal_attention_mask,
+            _prepare_4d_causal_attention_mask_for_sdpa,
+        )
+
+        # Force output_hidden_states=True for ILD
         output_hidden_states = True
 
-        # Call parent forward to get base outputs
-        # We'll intercept and modify hidden states in the layer loop
-        # For simplicity, use a hook-based approach
-
-        # Standard forward preparation
         output_attentions = output_attentions if output_attentions is not None else self.config.output_attentions
         use_cache = use_cache if use_cache is not None else self.config.use_cache
         return_dict = return_dict if return_dict is not None else self.config.use_return_dict
 
-        # Standard LlamaModel forward (copied from parent, with ILD insertion)
+        # retrieve input_ids and inputs_embeds
         if input_ids is not None and inputs_embeds is not None:
             raise ValueError("You cannot specify both input_ids and inputs_embeds at the same time")
         elif input_ids is not None:
@@ -94,9 +98,12 @@ class ILDLlamaModel(LlamaModel):
         else:
             raise ValueError("You have to specify either input_ids or inputs_embeds")
 
+        if self.gradient_checkpointing and self.training:
+            if use_cache:
+                use_cache = False
+
         past_key_values_length = 0
-        if use_cache and past_key_values is not None:
-            from transformers.cache_utils import Cache, DynamicCache
+        if use_cache:
             use_legacy_cache = not isinstance(past_key_values, Cache)
             if use_legacy_cache:
                 past_key_values = DynamicCache.from_legacy_cache(past_key_values)
@@ -105,69 +112,98 @@ class ILDLlamaModel(LlamaModel):
         if position_ids is None:
             device = input_ids.device if input_ids is not None else inputs_embeds.device
             position_ids = torch.arange(
-                past_key_values_length, seq_length + past_key_values_length,
-                dtype=torch.long, device=device
+                past_key_values_length, seq_length + past_key_values_length, dtype=torch.long, device=device
             )
             position_ids = position_ids.unsqueeze(0)
 
         if inputs_embeds is None:
             inputs_embeds = self.embed_tokens(input_ids)
 
-        # Attention mask preparation (simplified)
-        attention_mask = self._prepare_attention_mask(
-            attention_mask, (batch_size, seq_length), inputs_embeds, past_key_values_length
-        ) if hasattr(self, '_prepare_attention_mask') else None
+        if self._use_flash_attention_2:
+            # 2d mask is passed through the layers
+            attention_mask = attention_mask if (attention_mask is not None and 0 in attention_mask) else None
+        elif self._use_sdpa and not output_attentions:
+            # output_attentions=True can not be supported when using SDPA, and we fall back on
+            # the manual implementation that requires a 4D causal mask in all cases.
+            attention_mask = _prepare_4d_causal_attention_mask_for_sdpa(
+                attention_mask,
+                (batch_size, seq_length),
+                inputs_embeds,
+                past_key_values_length,
+            )
+        else:
+            # 4d mask is passed through the layers
+            attention_mask = _prepare_4d_causal_attention_mask(
+                attention_mask, (batch_size, seq_length), inputs_embeds, past_key_values_length
+            )
 
-        # Decoder layers with ILD
+        # embed positions
         hidden_states = inputs_embeds
-        all_hidden_states = [hidden_states]  # Track all layers for ILD
+
+        # decoder layers
+        all_hidden_states = () if output_hidden_states else None
         all_self_attns = () if output_attentions else None
         next_decoder_cache = None
 
         for idx, decoder_layer in enumerate(self.layers):
-            if output_attentions:
-                all_self_attns += (None,)  # Placeholder
+            if output_hidden_states:
+                all_hidden_states += (hidden_states,)
 
-            # Standard layer forward
-            layer_outputs = decoder_layer(
-                hidden_states,
-                attention_mask=attention_mask,
-                position_ids=position_ids,
-                past_key_value=past_key_values,
-                output_attentions=output_attentions,
-                use_cache=use_cache,
-            )
+            if self.gradient_checkpointing and self.training:
+                layer_outputs = self._gradient_checkpointing_func(
+                    decoder_layer.__call__,
+                    hidden_states,
+                    attention_mask,
+                    position_ids,
+                    past_key_values,
+                    output_attentions,
+                    use_cache,
+                )
+            else:
+                layer_outputs = decoder_layer(
+                    hidden_states,
+                    attention_mask=attention_mask,
+                    position_ids=position_ids,
+                    past_key_value=past_key_values,
+                    output_attentions=output_attentions,
+                    use_cache=use_cache,
+                )
 
             hidden_states = layer_outputs[0]
 
-            # ILD denoising in critical layers
-            # critical_layers should be 0-indexed (e.g., [17, 18, 19, 20] for layers 17-20)
+            # ========== ILD Denoising (inserted) ==========
+            # Apply denoising in critical layers (0-indexed: 17, 18, 19, 20)
             if self.denoiser is not None and idx in self.denoiser.critical_layers:
                 h_denoised, was_corrected = self.denoiser.iterative_denoise(
-                    all_hidden_states + [hidden_states],
+                    list(all_hidden_states) + [hidden_states],  # Convert tuple to list
                     len(all_hidden_states),  # h_layers index
                     idx  # actual transformer layer index for stats
                 )
 
                 if was_corrected:
                     hidden_states = h_denoised
+            # ========== End ILD Denoising ==========
 
-            all_hidden_states.append(hidden_states)
+            if use_cache:
+                next_decoder_cache = layer_outputs[2 if output_attentions else 1]
 
-            if use_cache and hasattr(layer_outputs, 'past_key_value'):
-                next_decoder_cache = layer_outputs.past_key_value
+            if output_attentions:
+                all_self_attns += (layer_outputs[1],)
 
         hidden_states = self.norm(hidden_states)
-        all_hidden_states.append(hidden_states)
 
-        # Return
-        next_cache = next_decoder_cache if use_cache else None
+        # add hidden states from the last decoder layer
+        if output_hidden_states:
+            all_hidden_states += (hidden_states,)
+
+        next_cache = None
+        if use_cache:
+            next_cache = next_decoder_cache.to_legacy_cache() if use_legacy_cache else next_decoder_cache
         if not return_dict:
-            return tuple(v for v in [hidden_states, next_cache, tuple(all_hidden_states), all_self_attns] if v is not None)
-
+            return tuple(v for v in [hidden_states, next_cache, all_hidden_states, all_self_attns] if v is not None)
         return BaseModelOutputWithPast(
             last_hidden_state=hidden_states,
             past_key_values=next_cache,
-            hidden_states=tuple(all_hidden_states) if output_hidden_states else None,
+            hidden_states=all_hidden_states,
             attentions=all_self_attns,
         )
