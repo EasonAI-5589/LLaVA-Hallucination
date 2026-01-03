@@ -27,6 +27,11 @@ import torch
 import torch.nn as nn
 from transformers import LlamaConfig, LlamaModel
 from transformers.modeling_outputs import BaseModelOutputWithPast
+from transformers.cache_utils import Cache, DynamicCache
+from transformers.modeling_attn_mask_utils import (
+    _prepare_4d_causal_attention_mask,
+    _prepare_4d_causal_attention_mask_for_sdpa,
+)
 
 
 class ILDLlamaModel(LlamaModel):
@@ -95,12 +100,13 @@ class ILDLlamaModel(LlamaModel):
             raise ValueError("You have to specify either input_ids or inputs_embeds")
 
         past_key_values_length = 0
-        if use_cache and past_key_values is not None:
-            from transformers.cache_utils import Cache, DynamicCache
+        use_legacy_cache = False
+        if use_cache:
             use_legacy_cache = not isinstance(past_key_values, Cache)
             if use_legacy_cache:
                 past_key_values = DynamicCache.from_legacy_cache(past_key_values)
-            past_key_values_length = past_key_values.get_usable_length(seq_length)
+            if past_key_values is not None:
+                past_key_values_length = past_key_values.get_usable_length(seq_length)
 
         if position_ids is None:
             device = input_ids.device if input_ids is not None else inputs_embeds.device
@@ -113,10 +119,23 @@ class ILDLlamaModel(LlamaModel):
         if inputs_embeds is None:
             inputs_embeds = self.embed_tokens(input_ids)
 
-        # Attention mask preparation (simplified)
-        attention_mask = self._prepare_attention_mask(
-            attention_mask, (batch_size, seq_length), inputs_embeds, past_key_values_length
-        ) if hasattr(self, '_prepare_attention_mask') else None
+        # Attention mask preparation (same as LlamaModel)
+        if self._use_flash_attention_2:
+            # 2d mask is passed through the layers
+            attention_mask = attention_mask if (attention_mask is not None and 0 in attention_mask) else None
+        elif self._use_sdpa and not output_attentions:
+            # output_attentions=True can not be supported when using SDPA
+            attention_mask = _prepare_4d_causal_attention_mask_for_sdpa(
+                attention_mask,
+                (batch_size, seq_length),
+                inputs_embeds,
+                past_key_values_length,
+            )
+        else:
+            # 4d mask is passed through the layers
+            attention_mask = _prepare_4d_causal_attention_mask(
+                attention_mask, (batch_size, seq_length), inputs_embeds, past_key_values_length
+            )
 
         # Decoder layers with ILD
         hidden_states = inputs_embeds
@@ -125,8 +144,6 @@ class ILDLlamaModel(LlamaModel):
         next_decoder_cache = None
 
         for idx, decoder_layer in enumerate(self.layers):
-            if output_attentions:
-                all_self_attns += (None,)  # Placeholder
 
             # Standard layer forward
             layer_outputs = decoder_layer(
@@ -154,14 +171,20 @@ class ILDLlamaModel(LlamaModel):
 
             all_hidden_states.append(hidden_states)
 
-            if use_cache and hasattr(layer_outputs, 'past_key_value'):
-                next_decoder_cache = layer_outputs.past_key_value
+            if use_cache:
+                next_decoder_cache = layer_outputs[2 if output_attentions else 1]
+
+            if output_attentions:
+                all_self_attns = all_self_attns + (layer_outputs[1],)
 
         hidden_states = self.norm(hidden_states)
         all_hidden_states.append(hidden_states)
 
         # Return
-        next_cache = next_decoder_cache if use_cache else None
+        next_cache = None
+        if use_cache:
+            next_cache = next_decoder_cache.to_legacy_cache() if use_legacy_cache else next_decoder_cache
+
         if not return_dict:
             return tuple(v for v in [hidden_states, next_cache, tuple(all_hidden_states), all_self_attns] if v is not None)
 
