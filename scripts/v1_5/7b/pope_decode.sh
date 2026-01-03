@@ -45,6 +45,13 @@ VCD_BETA=0.1          # Adaptive plausibility threshold β
 VCD_NOISE_STEP=999    # Diffusion noise steps (999 for POPE, 500 for CHAIR)
 VCD_GAMMA=0.1         # Noise level per step γ
 
+# ILD parameters (Iterative Latent Denoising - from latent_denoising_plan.md)
+ILD_CRITICAL_LAYERS="17 18 19 20"  # Layers for denoising (0-indexed)
+ILD_DENOISE_STEPS=1                # 1=ILD-1 (one-shot), 3=ILD-3 (iterative)
+ILD_BASE_STRENGTH=0.7              # Base denoising strength [0, 1]
+ILD_MOMENTUM=0.9                   # EMA momentum for trend estimation
+ILD_NOISE_THRESHOLD=0.5            # Noise detection threshold
+
 # Parse arguments
 while [[ $# -gt 0 ]]; do
     case $1 in
@@ -83,6 +90,12 @@ while [[ $# -gt 0 ]]; do
         --vcd-beta)             VCD_BETA="$2"; shift 2 ;;
         --vcd-noise-step)       VCD_NOISE_STEP="$2"; shift 2 ;;
         --vcd-gamma)            VCD_GAMMA="$2"; shift 2 ;;
+        # ILD options (Iterative Latent Denoising)
+        --ild-critical-layers)  ILD_CRITICAL_LAYERS="$2"; shift 2 ;;
+        --ild-denoise-steps)    ILD_DENOISE_STEPS="$2"; shift 2 ;;
+        --ild-base-strength)    ILD_BASE_STRENGTH="$2"; shift 2 ;;
+        --ild-momentum)         ILD_MOMENTUM="$2"; shift 2 ;;
+        --ild-noise-threshold)  ILD_NOISE_THRESHOLD="$2"; shift 2 ;;
         -h|--help)
             echo "Usage: $0 --decode <greedy|pai|vista|vti|damo|vcd> --dataset <gqa|coco|aokvqa>"
             echo ""
@@ -122,6 +135,13 @@ while [[ $# -gt 0 ]]; do
             echo "  --vcd-beta              Adaptive plausibility threshold β (default: 0.1)"
             echo "  --vcd-noise-step        Diffusion noise steps (default: 999 for POPE)"
             echo "  --vcd-gamma             Noise level per step γ (default: 0.1)"
+            echo ""
+            echo "ILD options (Iterative Latent Denoising):"
+            echo "  --ild-critical-layers   Layer indices for denoising (default: 17 18 19 20)"
+            echo "  --ild-denoise-steps     Number of iterations: 1 (ILD-1) or 3 (ILD-3) (default: 1)"
+            echo "  --ild-base-strength     Base denoising strength [0,1] (default: 0.7)"
+            echo "  --ild-momentum          EMA momentum for trend (default: 0.9)"
+            echo "  --ild-noise-threshold   Noise detection threshold (default: 0.5)"
             exit 0 ;;
         *) echo "Unknown option: $1"; exit 1 ;;
     esac
@@ -172,6 +192,8 @@ elif [ "$DECODE" == "damo" ]; then
     PARAM="${PARAM}_a${DAMO_ALPHA}_b1${DAMO_BETA1}_b2${DAMO_BETA2}_t${DAMO_TAU}"
 elif [ "$DECODE" == "vcd" ]; then
     PARAM="${PARAM}_a${VCD_ALPHA}_b${VCD_BETA}_n${VCD_NOISE_STEP}"
+elif [ "$DECODE" == "ild" ]; then
+    PARAM="${PARAM}_s${ILD_DENOISE_STEPS}_str${ILD_BASE_STRENGTH}"
 fi
 
 # Set temperature (VCD uses 1.0 per official paper, others use 0)
@@ -187,6 +209,7 @@ echo "==> Dataset: $DATASET, Decode: $DECODE, Token: $TOKEN"
 [ "$DECODE" == "vti" ] && echo "    VTI: visual=${USE_VTI_VISUAL}(alpha=${ALPHA_VISUAL}), textual=${USE_VTI_TEXTUAL}(alpha=${ALPHA_TEXTUAL})"
 [ "$DECODE" == "damo" ] && echo "    DAMO: alpha=${DAMO_ALPHA}, beta1=${DAMO_BETA1}, beta2=${DAMO_BETA2}, tau=${DAMO_TAU}"
 [ "$DECODE" == "vcd" ] && echo "    VCD: alpha=${VCD_ALPHA}, beta=${VCD_BETA}, noise_step=${VCD_NOISE_STEP}, gamma=${VCD_GAMMA}, temperature=${TEMPERATURE}"
+[ "$DECODE" == "ild" ] && echo "    ILD: denoise_steps=${ILD_DENOISE_STEPS}, base_strength=${ILD_BASE_STRENGTH}, critical_layers=[${ILD_CRITICAL_LAYERS}]"
 
 # Set default VTI data dir to COCO if not specified
 if [ "$DECODE" == "vti" ] && [ -z "$VTI_DATA_DIR" ]; then
@@ -209,6 +232,8 @@ elif [ "$DECODE" == "damo" ]; then
     DECODE_ARGS="--damo-alpha ${DAMO_ALPHA} --damo-beta1 ${DAMO_BETA1} --damo-beta2 ${DAMO_BETA2} --damo-tau ${DAMO_TAU} --damo-start-layer ${DAMO_START_LAYER}"
 elif [ "$DECODE" == "vcd" ]; then
     DECODE_ARGS="--vcd-alpha ${VCD_ALPHA} --vcd-beta ${VCD_BETA} --vcd-noise-step ${VCD_NOISE_STEP} --vcd-gamma ${VCD_GAMMA}"
+elif [ "$DECODE" == "ild" ]; then
+    DECODE_ARGS="--ild-critical-layers ${ILD_CRITICAL_LAYERS} --ild-denoise-steps ${ILD_DENOISE_STEPS} --ild-base-strength ${ILD_BASE_STRENGTH} --ild-momentum ${ILD_MOMENTUM} --ild-noise-threshold ${ILD_NOISE_THRESHOLD}"
 fi
 
 # Run inference

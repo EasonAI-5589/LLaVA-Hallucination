@@ -381,8 +381,8 @@ if __name__ == "__main__":
                              "PAI requires 'eager'. If not set, defaults to 'eager' for PAI.")
     # Decoding strategy
     parser.add_argument("--decode", type=str, default="greedy",
-                        choices=["greedy", "sampling", "beam", "pai", "vista", "vti", "opera", "damo", "vcd"],
-                        help="Decoding strategy: greedy, sampling, beam, pai, vista, vti, opera, damo, or vcd")
+                        choices=["greedy", "sampling", "beam", "pai", "vista", "vti", "opera", "damo", "vcd", "ild"],
+                        help="Decoding strategy: greedy, sampling, beam, pai, vista, vti, opera, damo, vcd, or ild")
     # PAI-specific arguments (Official ECCV 2024 paper Section 5.1)
     parser.add_argument("--pai-use-attn", action="store_true", default=True,
                         help="PAI: Enable attention intervention")
