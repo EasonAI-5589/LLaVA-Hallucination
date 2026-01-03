@@ -23,6 +23,12 @@ from .opera_beamsearch import opera_beam_search, opera_generate
 # DAMO - Now integrated directly via pruning_method="damo" in model loading
 # No separate decode utils needed - see llava/model/language_model/modeling_llama_damo.py
 
+# ILD - Integrated directly via pruning_method="ild" in model loading
+# Config and denoiser imported for evaluation script initialization
+from .ild_utils import ILDConfig, ILD_POPE_CONFIG, ILD_CHAIR_CONFIG, ILD_MME_CONFIG
+from .ild_denoiser import IterativeLatentDenoiser
+from .ild_noise_estimator import NoiseEstimator
+
 # VCD
 from .vcd_noise import add_diffusion_noise, create_distorted_image
 from .vcd_utils import VCDConfig, VCDLogitsProcessor, prepare_vcd_inputs, apply_vcd_decode, vcd_generate
@@ -42,6 +48,9 @@ __all__ = [
     'OPERAConfig', 'apply_opera_decode', 'compute_key_position', 'get_opera_generate_kwargs',
     'run_opera_generate', 'check_opera_availability', 'opera_beam_search', 'opera_generate',
     # DAMO - use pruning_method="damo" when loading model
+    # ILD - use pruning_method="ild" when loading model
+    'ILDConfig', 'ILD_POPE_CONFIG', 'ILD_CHAIR_CONFIG', 'ILD_MME_CONFIG',
+    'IterativeLatentDenoiser', 'NoiseEstimator',
     # VCD
     'add_diffusion_noise', 'create_distorted_image',
     'VCDConfig', 'VCDLogitsProcessor', 'prepare_vcd_inputs', 'apply_vcd_decode', 'vcd_generate',

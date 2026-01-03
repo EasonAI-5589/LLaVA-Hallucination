@@ -102,6 +102,9 @@ def eval_model(args):
     if args.decode == "damo":
         pruning_method = "damo"
         print(f"[DAMO] Using probability-space momentum decoding")
+    elif args.decode == "ild":
+        pruning_method = "ild"
+        print(f"[ILD] Using Iterative Latent Denoising")
 
     tokenizer, model, image_processor, context_len = load_pretrained_model(
         model_path, args.model_base, model_name,
@@ -205,6 +208,27 @@ def eval_model(args):
         }
         print(f"[DAMO] Config: alpha={args.damo_alpha}, beta1={args.damo_beta1}, "
               f"beta2={args.damo_beta2}, tau={args.damo_tau}, start_layer={args.damo_start_layer}")
+
+    # ILD: Initialize denoiser and inject into model
+    if args.decode == 'ild':
+        from llava.decode import ILDConfig, IterativeLatentDenoiser
+
+        ild_config = ILDConfig(
+            critical_layers=args.ild_critical_layers,
+            denoise_steps=args.ild_denoise_steps,
+            base_strength=args.ild_base_strength,
+            momentum=args.ild_momentum,
+            noise_threshold=args.ild_noise_threshold,
+        )
+
+        # Initialize denoiser
+        denoiser = IterativeLatentDenoiser(model, tokenizer, ild_config.to_dict())
+
+        # Inject into model
+        model.model.set_denoiser(denoiser)
+
+        print(f"[ILD] Config: {ild_config}")
+        print(f"[ILD] Denoiser initialized and injected into model")
 
     # VCD configuration (only used when --decode vcd)
     # Official CVPR 2024 hyperparameters (Section 4.1):
@@ -462,6 +486,20 @@ if __name__ == "__main__":
                         help="DAMO: Cosine similarity threshold, can be negative (default: -0.30)")
     parser.add_argument("--damo-start-layer", type=int, default=16,
                         help="DAMO: Layer to start applying correction (default: 16)")
+    # ILD-specific arguments (only used when --decode ild)
+    # Official hyperparameters (from latent_denoising_plan.md):
+    #   critical_layers=[17, 18, 19, 20], denoise_steps=1 (ILD-1) or 3 (ILD-3),
+    #   base_strength=0.7, momentum=0.9, noise_threshold=0.5
+    parser.add_argument("--ild-critical-layers", type=int, nargs='+', default=[17, 18, 19, 20],
+                        help="ILD: Layer indices (0-indexed) for denoising (default: [17, 18, 19, 20])")
+    parser.add_argument("--ild-denoise-steps", type=int, default=1,
+                        help="ILD: Number of denoising iterations - 1 (ILD-1) or 3 (ILD-3) (default: 1)")
+    parser.add_argument("--ild-base-strength", type=float, default=0.7,
+                        help="ILD: Base denoising strength in [0, 1] (default: 0.7)")
+    parser.add_argument("--ild-momentum", type=float, default=0.9,
+                        help="ILD: EMA momentum for trend estimation in [0, 1] (default: 0.9)")
+    parser.add_argument("--ild-noise-threshold", type=float, default=0.5,
+                        help="ILD: Minimum magnitude ratio for noise detection (default: 0.5)")
     # VCD-specific arguments (Official CVPR 2024 Highlight - Section 4.1)
     parser.add_argument("--vcd-alpha", type=float, default=1.0,
                         help="VCD: Contrastive decoding weight α (default: 1.0)")

@@ -156,13 +156,14 @@ class IterativeLatentDenoiser:
 
         return h_denoised
 
-    def iterative_denoise(self, h_layers, layer_idx):
+    def iterative_denoise(self, h_layers, layer_idx, actual_layer_idx=None):
         """
         Main denoising function: one-shot (ILD-1) or iterative (ILD-3).
 
         Args:
             h_layers: List of hidden states from embedding to current layer
-            layer_idx: Current layer index (1-indexed in h_layers list)
+            layer_idx: Index into h_layers list (where h_layers[layer_idx] is current layer)
+            actual_layer_idx: Actual transformer layer index (0-indexed) for statistics
 
         Returns:
             h_denoised: Denoised hidden state
@@ -217,9 +218,8 @@ class IterativeLatentDenoiser:
 
         # Update statistics
         self.stats['corrected_samples'] += 1
-        actual_layer = layer_idx  # Assuming 1-indexed layer_idx maps to actual layer number
-        if actual_layer in self.stats['corrections_per_layer']:
-            self.stats['corrections_per_layer'][actual_layer] += 1
+        if actual_layer_idx is not None and actual_layer_idx in self.stats['corrections_per_layer']:
+            self.stats['corrections_per_layer'][actual_layer_idx] += 1
 
         return h, True
 
