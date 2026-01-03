@@ -23,6 +23,14 @@ Hallucination mitigation methods benchmark for Vision-Language Models (LLaVA-1.5
 | VCD | Done | alpha=1.0, beta=0.1, noise_step=500 |
 | DAMO | Done | beta1=0.05, beta2=0.20, tau=-0.30 |
 
+### LLaVA-1.5-7B MME ✅ 全部完成
+| Method | Status | Hyperparameters | Perception | Cognition |
+|--------|--------|-----------------|------------|-----------|
+| Greedy | Done | Baseline | 1505.72 | - |
+| PAI | Done | alpha=0.5, gamma=1.1, cfg | 1508.88 | - |
+| VISTA | Done | vsv-lambda=0.01, sla-alpha=0.3 | 1476.55 | 330.71 |
+| DAMO | Done | beta1=0.05, beta2=0.20, tau=-0.30 | 1474.33 | - |
+
 ### mPLUG-Owl2 POPE ✅ 全部完成
 | Method | COCO | GQA | A-OKVQA | Status |
 |--------|------|-----|---------|--------|
@@ -40,6 +48,14 @@ Hallucination mitigation methods benchmark for Vision-Language Models (LLaVA-1.5
 | VCD | Done | alpha=1.0, beta=0.1, noise_step=500 | - |
 | DAMO | Done | beta1=0.60, beta2=0.80, tau=-0.30 | - |
 | VISTA | Done | vsv-lambda=0.17, sla-alpha=0.3 | CHAIRs=69.8, CHAIRi=42.1, F1=59.7 |
+
+### mPLUG-Owl2 MME ✅ 全部完成
+| Method | Status | Hyperparameters | Perception | Cognition |
+|--------|--------|-----------------|------------|-----------|
+| Greedy | Done | Baseline | 1459.48 | - |
+| PAI | Done | alpha=0.2 (resampler), gamma=1.1, cfg | 1443.90 | - |
+| VISTA | Done | vsv-lambda=0.01, sla-alpha=0.3 | 1445.93 | 318.21 |
+| DAMO | Done | beta1=0.60, beta2=0.80, tau=-0.30 | 1460.84 | - |
 
 ### InstructBLIP POPE ✅ 大部分完成
 | Method | COCO | GQA | A-OKVQA | Status |

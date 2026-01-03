@@ -172,6 +172,7 @@ MME (Multi-Modal Evaluation) is a comprehensive benchmark with 14 subtasks (10 p
 |-------|----------|-----------|-------|----------|-------|---------|-----------|-------|----------|---------|-----|-------|--------|
 | LLaVA1.5 | Greedy | 190.00 | 155.00 | 128.33 | 170.00 | 147.62 | 136.76 | 158.00 | 163.00 | 119.50 | 137.50 | 1505.72 | - |
 | LLaVA1.5 | PAI | 190.00 | 155.00 | 133.33 | 170.00 | 145.58 | 136.47 | 157.75 | 163.00 | 117.75 | 140.00 | 1508.88 | - |
+| LLaVA1.5 | VISTA | 190.00 | 150.00 | 133.33 | 165.00 | 144.56 | 134.41 | 156.00 | 163.25 | 115.00 | 125.00 | 1476.55 | - |
 | LLaVA1.5 | DAMO | 190.00 | 148.33 | 133.33 | 160.00 | 136.39 | 131.76 | 159.00 | 162.00 | 113.50 | 140.00 | 1474.33 | - |
 
 **Perception Tasks (10)**: Existence, Count, Position, Color, Posters, Celebrity, Scene, Landmark, Artwork, OCR
@@ -182,16 +183,21 @@ MME (Multi-Modal Evaluation) is a comprehensive benchmark with 14 subtasks (10 p
 | Model | Decoding | Existence | Count | Position | Color | Posters | Celebrity | Scene | Landmark | Artwork | OCR | Total | Memory |
 |-------|----------|-----------|-------|----------|-------|---------|-----------|-------|----------|---------|-----|-------|--------|
 | mPLUG-Owl2 | Greedy | 185.00 | 160.00 | 85.00 | 150.00 | 160.20 | 163.53 | 152.75 | 163.25 | 137.25 | 102.50 | 1459.48 | - |
-| mPLUG-Owl2 | PAI | 185.00 | 160.00 | 90.00 | 150.00 | 152.04 | 161.76 | 154.25 | 157.25 | 140.50 | 102.50 | 1453.31 | - |
+| mPLUG-Owl2 | PAI† | 185.00 | 155.00 | 81.67 | 145.00 | 158.16 | 163.82 | 154.00 | 160.25 | 138.50 | 102.50 | 1443.90 | - |
+| mPLUG-Owl2 | VISTA | 185.00 | 155.00 | 80.00 | 150.00 | 158.16 | 161.76 | 153.50 | 159.50 | 140.50 | 102.50 | 1445.93 | - |
 | mPLUG-Owl2 | DAMO | 185.00 | 170.00 | 78.33 | 150.00 | 164.63 | 160.88 | 156.00 | 170.50 | 130.50 | 95.00 | 1460.84 | - |
+
+*†PAI uses alpha=0.2 (corrected from 0.5). mPLUG-Owl2 uses Visual Abstractor (resampler), which requires alpha=0.2 according to ECCV 2024 Section 5.1.*
 
 ### InstructBLIP-Vicuna-7B
 
 | Model | Decoding | Existence | Count | Position | Color | Posters | Celebrity | Scene | Landmark | Artwork | OCR | Total | Memory |
 |-------|----------|-----------|-------|----------|-------|---------|-----------|-------|----------|---------|-----|-------|--------|
-| InstructBLIP | Greedy | - | - | - | - | - | - | - | - | - | - | - | - |
+| InstructBLIP | Greedy | 185.00 | 60.00 | 53.33 | 143.33 | 125.85 | 147.35 | 150.75 | 158.50 | 96.25 | 87.50 | 1207.87 | - |
+| InstructBLIP | PAI‡ | 73.33 | 50.00 | 20.00 | 46.67 | 11.90 | 0.59 | 21.00 | 31.50 | 31.25 | 5.00 | 291.24 | - |
+| InstructBLIP | DAMO | 180.00 | 50.00 | 50.00 | 105.00 | 80.61 | 77.35 | 132.75 | 136.00 | 65.00 | 57.50 | 934.22 | - |
 
-*Results are being evaluated.*
+*‡PAI shows severely degraded performance on InstructBLIP MME (Perception: 291.24, Cognition: 72.14). This suggests InstructBLIP's architecture may be incompatible with PAI's attention modification mechanism.*
 
 ## Quick Start
 
