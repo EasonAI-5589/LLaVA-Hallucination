@@ -1,36 +1,19 @@
-# Python
-__pycache__
-*.pyc
-*.egg-info
-dist
-
-# Log
+# Logs
+logs/
 *.log
-*.log.*
-*.json
-*.jsonl
 
-# Data
-!**/alpaca-data-conversation.json
-playground/data/eval
+# Cache files
+results/chair_cache.pkl
+*.pkl
 
-# Editor
-.idea
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# Checkpoints
+checkpoints/
+
+# Temporary files
+*.tmp
 *.swp
-
-# Other
-.DS_Store
-wandb
-output
-
-checkpoints
-ckpts*
-
-.ipynb_checkpoints
-*.ipynb
-
-# DevContainer
-!.devcontainer/*
-
-# Demo
-serve_images/
