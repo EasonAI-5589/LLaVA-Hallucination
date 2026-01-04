@@ -52,6 +52,10 @@ ILD_BASE_STRENGTH=0.7              # Base denoising strength [0, 1]
 ILD_MOMENTUM=0.9                   # EMA momentum for trend estimation
 ILD_NOISE_THRESHOLD=0.5            # Noise detection threshold
 
+# FFN Weaken parameters (Based on residual analysis report)
+FFN_WEAKEN_LAYER=18                # Target layer for FFN weakening
+FFN_WEAKEN_STRENGTH=0.5            # Weakening strength (0.5 = reduce by 50%)
+
 # Parse arguments
 while [[ $# -gt 0 ]]; do
     case $1 in
@@ -96,6 +100,9 @@ while [[ $# -gt 0 ]]; do
         --ild-base-strength)    ILD_BASE_STRENGTH="$2"; shift 2 ;;
         --ild-momentum)         ILD_MOMENTUM="$2"; shift 2 ;;
         --ild-noise-threshold)  ILD_NOISE_THRESHOLD="$2"; shift 2 ;;
+        # FFN Weaken options (Based on residual analysis report)
+        --ffn-weaken-layer)     FFN_WEAKEN_LAYER="$2"; shift 2 ;;
+        --ffn-weaken-strength)  FFN_WEAKEN_STRENGTH="$2"; shift 2 ;;
         -h|--help)
             echo "Usage: $0 --decode <greedy|pai|vista|vti|damo|vcd> --dataset <gqa|coco|aokvqa>"
             echo ""
@@ -142,6 +149,10 @@ while [[ $# -gt 0 ]]; do
             echo "  --ild-base-strength     Base denoising strength [0,1] (default: 0.7)"
             echo "  --ild-momentum          EMA momentum for trend (default: 0.9)"
             echo "  --ild-noise-threshold   Noise detection threshold (default: 0.5)"
+            echo ""
+            echo "FFN Weaken options (Based on residual analysis report):"
+            echo "  --ffn-weaken-layer      Target layer for FFN weakening (default: 18)"
+            echo "  --ffn-weaken-strength   Weakening strength, 0.5 = reduce by 50% (default: 0.5)"
             exit 0 ;;
         *) echo "Unknown option: $1"; exit 1 ;;
     esac
@@ -194,6 +205,8 @@ elif [ "$DECODE" == "vcd" ]; then
     PARAM="${PARAM}_a${VCD_ALPHA}_b${VCD_BETA}_n${VCD_NOISE_STEP}"
 elif [ "$DECODE" == "ild" ]; then
     PARAM="${PARAM}_s${ILD_DENOISE_STEPS}_str${ILD_BASE_STRENGTH}"
+elif [ "$DECODE" == "ffn_weaken" ]; then
+    PARAM="${PARAM}_l${FFN_WEAKEN_LAYER}_s${FFN_WEAKEN_STRENGTH}"
 fi
 
 # Set temperature (VCD uses 1.0 per official paper, others use 0)
@@ -210,6 +223,7 @@ echo "==> Dataset: $DATASET, Decode: $DECODE, Token: $TOKEN"
 [ "$DECODE" == "damo" ] && echo "    DAMO: alpha=${DAMO_ALPHA}, beta1=${DAMO_BETA1}, beta2=${DAMO_BETA2}, tau=${DAMO_TAU}"
 [ "$DECODE" == "vcd" ] && echo "    VCD: alpha=${VCD_ALPHA}, beta=${VCD_BETA}, noise_step=${VCD_NOISE_STEP}, gamma=${VCD_GAMMA}, temperature=${TEMPERATURE}"
 [ "$DECODE" == "ild" ] && echo "    ILD: denoise_steps=${ILD_DENOISE_STEPS}, base_strength=${ILD_BASE_STRENGTH}, critical_layers=[${ILD_CRITICAL_LAYERS}]"
+[ "$DECODE" == "ffn_weaken" ] && echo "    FFN-Weaken: layer=${FFN_WEAKEN_LAYER}, strength=${FFN_WEAKEN_STRENGTH}"
 
 # Set default VTI data dir to COCO if not specified
 if [ "$DECODE" == "vti" ] && [ -z "$VTI_DATA_DIR" ]; then
@@ -234,6 +248,8 @@ elif [ "$DECODE" == "vcd" ]; then
     DECODE_ARGS="--vcd-alpha ${VCD_ALPHA} --vcd-beta ${VCD_BETA} --vcd-noise-step ${VCD_NOISE_STEP} --vcd-gamma ${VCD_GAMMA}"
 elif [ "$DECODE" == "ild" ]; then
     DECODE_ARGS="--ild-critical-layers ${ILD_CRITICAL_LAYERS} --ild-denoise-steps ${ILD_DENOISE_STEPS} --ild-base-strength ${ILD_BASE_STRENGTH} --ild-momentum ${ILD_MOMENTUM} --ild-noise-threshold ${ILD_NOISE_THRESHOLD}"
+elif [ "$DECODE" == "ffn_weaken" ]; then
+    DECODE_ARGS="--ffn-weaken-layer ${FFN_WEAKEN_LAYER} --ffn-weaken-strength ${FFN_WEAKEN_STRENGTH}"
 fi
 
 # Run inference

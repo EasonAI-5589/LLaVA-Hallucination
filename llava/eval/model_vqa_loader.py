@@ -12,6 +12,7 @@ from llava.decode import VTIConfig, compute_vti_directions, apply_vti_decode
 from llava.decode import OPERAConfig, compute_key_position, run_opera_generate
 # DAMO: No decode import needed - use pruning_method="damo" when loading model
 from llava.decode import VCDConfig, prepare_vcd_inputs, vcd_generate
+from llava.decode import FFNWeakenConfig, apply_ffn_weaken
 from llava.conversation import conv_templates, SeparatorStyle
 from llava.model.builder import load_pretrained_model
 from llava.utils import disable_torch_init
@@ -244,6 +245,18 @@ def eval_model(args):
         print(f"[VCD] Config: cd_alpha={vcd_config.cd_alpha}, cd_beta={vcd_config.cd_beta}, "
               f"noise_step={vcd_config.noise_step}, gamma={vcd_config.gamma}")
 
+    # FFN Weaken configuration (only used when --decode ffn_weaken)
+    # Based on residual analysis report: Layer 18 FFN is the key decision layer
+    ffn_weaken_cleanup = None
+    if args.decode == 'ffn_weaken':
+        ffn_config = FFNWeakenConfig(
+            target_layer=args.ffn_weaken_layer,
+            strength=args.ffn_weaken_strength,
+        )
+        ffn_weaken_cleanup = apply_ffn_weaken(model, ffn_config)
+        print(f"[FFN-Weaken] Config: target_layer={ffn_config.target_layer}, "
+              f"strength={ffn_config.strength}")
+
     data_bar = tqdm(zip(data_loader, questions), total=len(questions))
     for (input_ids, image_tensors, image_sizes), line in data_bar:
         idx = line["question_id"]
@@ -383,6 +396,10 @@ def eval_model(args):
         vti_cleanup()
         print("[VTI] VTI directions removed from model")
 
+    # Cleanup FFN Weaken
+    if ffn_weaken_cleanup is not None:
+        ffn_weaken_cleanup()
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--model-path", type=str, default="facebook/opt-350m")
@@ -405,8 +422,8 @@ if __name__ == "__main__":
                              "PAI requires 'eager'. If not set, defaults to 'eager' for PAI.")
     # Decoding strategy
     parser.add_argument("--decode", type=str, default="greedy",
-                        choices=["greedy", "sampling", "beam", "pai", "vista", "vti", "opera", "damo", "vcd", "ild"],
-                        help="Decoding strategy: greedy, sampling, beam, pai, vista, vti, opera, damo, vcd, or ild")
+                        choices=["greedy", "sampling", "beam", "pai", "vista", "vti", "opera", "damo", "vcd", "ild", "ffn_weaken"],
+                        help="Decoding strategy: greedy, sampling, beam, pai, vista, vti, opera, damo, vcd, ild, or ffn_weaken")
     # PAI-specific arguments (Official ECCV 2024 paper Section 5.1)
     parser.add_argument("--pai-use-attn", action="store_true", default=True,
                         help="PAI: Enable attention intervention")
@@ -509,6 +526,11 @@ if __name__ == "__main__":
                         help="VCD: Diffusion noise steps (default: 999 for POPE, use 500 for CHAIR)")
     parser.add_argument("--vcd-gamma", type=float, default=0.1,
                         help="VCD: Noise level per step γ (default: 0.1)")
+    # FFN Weaken - Based on residual analysis report findings
+    parser.add_argument("--ffn-weaken-layer", type=int, default=18,
+                        help="FFN Weaken: Target layer for FFN weakening (default: 18)")
+    parser.add_argument("--ffn-weaken-strength", type=float, default=0.5,
+                        help="FFN Weaken: Weakening strength, 0.5 = reduce by 50%% (default: 0.5)")
     args = parser.parse_args()
 
     # Set default VTI data dir if not specified

@@ -33,6 +33,7 @@ from llava.decode import VTIConfig, compute_vti_directions, apply_vti_decode
 from llava.decode import OPERAConfig, compute_key_position, run_opera_generate
 # DAMO: No import needed - uses pruning_method="damo" when loading model
 from llava.decode import VCDConfig, prepare_vcd_inputs, vcd_generate
+from llava.decode import FFNWeakenConfig, apply_ffn_weaken
 
 from PIL import Image
 
@@ -61,10 +62,14 @@ def eval_model(args):
         print(f"[INFO] Using {attn_impl} attention implementation")
 
     # DAMO uses modified LlamaModel with probability-space momentum decoding
+    # DCLA uses modified LlamaModel with dynamic cross-layer aggregation
     pruning_method = None
     if args.decode == "damo":
         pruning_method = "damo"
         print(f"[DAMO] Using probability-space momentum decoding")
+    elif args.decode == "dcla":
+        pruning_method = "dcla"
+        print(f"[DCLA] Using dynamic cross-layer aggregation")
 
     tokenizer, model, image_processor, context_len = load_pretrained_model(
         model_path, args.model_base, model_name,
@@ -181,6 +186,26 @@ def eval_model(args):
         )
         print(f"[VCD] Config: cd_alpha={vcd_config.cd_alpha}, cd_beta={vcd_config.cd_beta}, "
               f"noise_step={vcd_config.noise_step}, gamma={vcd_config.gamma}")
+
+    # FFN Weaken configuration (Based on residual analysis report)
+    # Layer 18 FFN is the key decision layer
+    ffn_weaken_cleanup = None
+    if args.decode == 'ffn_weaken':
+        ffn_config = FFNWeakenConfig(
+            target_layer=args.ffn_weaken_layer,
+            strength=args.ffn_weaken_strength,
+        )
+        ffn_weaken_cleanup = apply_ffn_weaken(model, ffn_config)
+        print(f"[FFN-Weaken] Config: target_layer={ffn_config.target_layer}, "
+              f"strength={ffn_config.strength}")
+
+    # DCLA: Set hyperparameters on model (read by modeling_llama_dcla.py in forward())
+    if args.decode == 'dcla':
+        model.dcla_params = {
+            "tau": args.dcla_tau,
+            "alpha": args.dcla_alpha,
+        }
+        print(f"[DCLA] Config: tau={args.dcla_tau}, alpha={args.dcla_alpha}")
 
     # Generate captions
     for image_file in tqdm(image_files, desc="Generating captions"):
@@ -319,6 +344,10 @@ def eval_model(args):
     if vti_cleanup is not None:
         vti_cleanup()
 
+    # Cleanup FFN Weaken
+    if ffn_weaken_cleanup is not None:
+        ffn_weaken_cleanup()
+
     print(f"[INFO] Captions saved to {answers_file}")
 
 
@@ -356,7 +385,7 @@ if __name__ == "__main__":
 
     # Decoding strategy
     parser.add_argument("--decode", type=str, default="greedy",
-                        choices=["greedy", "pai", "vista", "vti", "opera", "damo", "vcd"])
+                        choices=["greedy", "pai", "vista", "vti", "opera", "damo", "vcd", "ffn_weaken", "dcla"])
 
     # PAI arguments
     parser.add_argument("--pai-use-attn", action="store_true", default=True)
@@ -408,6 +437,18 @@ if __name__ == "__main__":
                         help="VCD: Diffusion noise steps (default: 500, use 999 for POPE)")
     parser.add_argument("--vcd-gamma", type=float, default=0.1,
                         help="VCD: Noise level per step γ (default: 0.1)")
+
+    # FFN Weaken arguments (Based on residual analysis report)
+    parser.add_argument("--ffn-weaken-layer", type=int, default=18,
+                        help="FFN Weaken: Target layer for FFN weakening (default: 18)")
+    parser.add_argument("--ffn-weaken-strength", type=float, default=0.5,
+                        help="FFN Weaken: Weakening strength, 0.5 = reduce by 50%% (default: 0.5)")
+
+    # DCLA arguments (Dynamic Cross-Layer Aggregation)
+    parser.add_argument("--dcla-tau", type=float, default=0.7,
+                        help="DCLA: Cosine similarity threshold (default: 0.7)")
+    parser.add_argument("--dcla-alpha", type=float, default=0.89,
+                        help="DCLA: Mixing weight for current layer (default: 0.89)")
 
     args = parser.parse_args()
     eval_model(args)

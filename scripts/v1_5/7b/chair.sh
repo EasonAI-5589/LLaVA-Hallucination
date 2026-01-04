@@ -71,6 +71,14 @@ VCD_BETA=0.1          # Adaptive plausibility threshold β
 VCD_NOISE_STEP=500    # Diffusion noise steps (500 for CHAIR, 999 for POPE)
 VCD_GAMMA=0.1         # Noise level per step γ
 
+# FFN Weaken parameters (Based on residual analysis report)
+FFN_WEAKEN_LAYER=18                # Target layer for FFN weakening
+FFN_WEAKEN_STRENGTH=0.5            # Weakening strength (0.5 = reduce by 50%)
+
+# DCLA parameters (Dynamic Cross-Layer Aggregation)
+DCLA_TAU=0.7                       # Cosine similarity threshold
+DCLA_ALPHA=0.89                    # Mixing weight for current layer
+
 # Parse arguments
 while [[ $# -gt 0 ]]; do
     case $1 in
@@ -117,6 +125,12 @@ while [[ $# -gt 0 ]]; do
         --vcd-beta) VCD_BETA="$2"; shift 2 ;;
         --vcd-noise-step) VCD_NOISE_STEP="$2"; shift 2 ;;
         --vcd-gamma) VCD_GAMMA="$2"; shift 2 ;;
+        # FFN Weaken (Based on residual analysis report)
+        --ffn-weaken-layer) FFN_WEAKEN_LAYER="$2"; shift 2 ;;
+        --ffn-weaken-strength) FFN_WEAKEN_STRENGTH="$2"; shift 2 ;;
+        # DCLA (Dynamic Cross-Layer Aggregation)
+        --dcla-tau) DCLA_TAU="$2"; shift 2 ;;
+        --dcla-alpha) DCLA_ALPHA="$2"; shift 2 ;;
         --help|-h)
             echo "CHAIR Evaluation Script (Multi-GPU)"
             echo ""
@@ -160,6 +174,14 @@ while [[ $# -gt 0 ]]; do
             echo "  --vcd-beta FLOAT             Adaptive plausibility threshold β (default: 0.1)"
             echo "  --vcd-noise-step INT         Diffusion noise steps (default: 500 for CHAIR)"
             echo "  --vcd-gamma FLOAT            Noise level per step γ (default: 0.1)"
+            echo ""
+            echo "FFN Weaken options (Based on residual analysis report):"
+            echo "  --ffn-weaken-layer INT       Target layer for FFN weakening (default: 18)"
+            echo "  --ffn-weaken-strength FLOAT  Weakening strength, 0.5 = reduce by 50% (default: 0.5)"
+            echo ""
+            echo "DCLA options (Dynamic Cross-Layer Aggregation):"
+            echo "  --dcla-tau FLOAT             Cosine similarity threshold (default: 0.7)"
+            echo "  --dcla-alpha FLOAT           Mixing weight for current layer (default: 0.89)"
             exit 0
             ;;
         *) echo "Unknown option: $1"; exit 1 ;;
@@ -187,6 +209,10 @@ elif [ "$DECODE" == "damo" ]; then
     PARAM="${PARAM}_a${DAMO_ALPHA}_b1${DAMO_BETA1}_b2${DAMO_BETA2}_t${DAMO_TAU}"
 elif [ "$DECODE" == "vcd" ]; then
     PARAM="${PARAM}_a${VCD_ALPHA}_b${VCD_BETA}_n${VCD_NOISE_STEP}"
+elif [ "$DECODE" == "ffn_weaken" ]; then
+    PARAM="${PARAM}_l${FFN_WEAKEN_LAYER}_s${FFN_WEAKEN_STRENGTH}"
+elif [ "$DECODE" == "dcla" ]; then
+    PARAM="${PARAM}_tau${DCLA_TAU}_a${DCLA_ALPHA}"
 fi
 PARAM="${PARAM}_seed${SEED}"
 
@@ -204,6 +230,8 @@ echo "Model: ${CKPT_DIR}/${CKPT}"
 echo "GPUs: ${gpu_list} (${CHUNKS} chunks)"
 echo "Subset: ${SUBSET_SIZE} images"
 [ "$DECODE" == "vcd" ] && echo "VCD: alpha=${VCD_ALPHA}, beta=${VCD_BETA}, noise_step=${VCD_NOISE_STEP}, gamma=${VCD_GAMMA}, temperature=${TEMPERATURE}"
+[ "$DECODE" == "ffn_weaken" ] && echo "FFN-Weaken: layer=${FFN_WEAKEN_LAYER}, strength=${FFN_WEAKEN_STRENGTH}"
+[ "$DECODE" == "dcla" ] && echo "DCLA: tau=${DCLA_TAU}, alpha=${DCLA_ALPHA}"
 echo ""
 
 # Set default VTI data dir
@@ -227,6 +255,10 @@ elif [ "$DECODE" == "damo" ]; then
     DECODE_ARGS="--damo-alpha ${DAMO_ALPHA} --damo-beta1 ${DAMO_BETA1} --damo-beta2 ${DAMO_BETA2} --damo-tau ${DAMO_TAU} --damo-start-layer ${DAMO_START_LAYER}"
 elif [ "$DECODE" == "vcd" ]; then
     DECODE_ARGS="--vcd-alpha ${VCD_ALPHA} --vcd-beta ${VCD_BETA} --vcd-noise-step ${VCD_NOISE_STEP} --vcd-gamma ${VCD_GAMMA}"
+elif [ "$DECODE" == "ffn_weaken" ]; then
+    DECODE_ARGS="--ffn-weaken-layer ${FFN_WEAKEN_LAYER} --ffn-weaken-strength ${FFN_WEAKEN_STRENGTH}"
+elif [ "$DECODE" == "dcla" ]; then
+    DECODE_ARGS="--dcla-tau ${DCLA_TAU} --dcla-alpha ${DCLA_ALPHA}"
 fi
 
 # Create output directory

@@ -33,6 +33,9 @@ from .ild_noise_estimator import NoiseEstimator
 from .vcd_noise import add_diffusion_noise, create_distorted_image
 from .vcd_utils import VCDConfig, VCDLogitsProcessor, prepare_vcd_inputs, apply_vcd_decode, vcd_generate
 
+# FFN Weaken - Simple intervention to weaken Layer 18 FFN output
+from .ffn_weaken import FFNWeakenConfig, apply_ffn_weaken
+
 __all__ = [
     # PAI
     'llama_modify', 'CFGLogits', 'PAIConfig', 'apply_pai_decode',
@@ -54,4 +57,6 @@ __all__ = [
     # VCD
     'add_diffusion_noise', 'create_distorted_image',
     'VCDConfig', 'VCDLogitsProcessor', 'prepare_vcd_inputs', 'apply_vcd_decode', 'vcd_generate',
+    # FFN Weaken
+    'FFNWeakenConfig', 'apply_ffn_weaken',
 ]
