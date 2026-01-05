@@ -1,7 +1,3 @@
-# Logs
-logs/
-*.log
-
 # Cache files
 results/chair_cache.pkl
 *.pkl
