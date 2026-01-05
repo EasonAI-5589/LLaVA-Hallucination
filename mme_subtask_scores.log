@@ -1,0 +1,1024 @@
+=== MME FFN Weaken 子任务分数 ===
+
+=== damo_vtn576_a0.7_b10.05_b20.20_t-0.30 ===
+=========== Perception ===========
+total score: 1474.3259303721488 
+
+	 existence  score: 190.0
+	 count  score: 148.33333333333331
+	 position  score: 133.33333333333334
+	 color  score: 160.0
+	 posters  score: 136.39455782312925
+	 celebrity  score: 131.76470588235293
+	 scene  score: 159.0
+	 landmark  score: 162.0
+	 artwork  score: 113.5
+	 OCR  score: 140.0
+
+
+=========== Cognition ===========
+total score: 297.1428571428571 
+
+	 commonsense_reasoning  score: 117.14285714285714
+	 numerical_calculation  score: 60.0
+	 text_translation  score: 65.0
+	 code_reasoning  score: 55.0
+
+
+
+=== ffn_weaken_vtn576_L14_str0.02 ===
+=========== Perception ===========
+total score: 1504.8347338935573 
+
+	 existence  score: 190.0
+	 count  score: 155.0
+	 position  score: 128.33333333333334
+	 color  score: 170.0
+	 posters  score: 147.61904761904762
+	 celebrity  score: 135.8823529411765
+	 scene  score: 158.0
+	 landmark  score: 163.0
+	 artwork  score: 119.5
+	 OCR  score: 137.5
+
+
+=========== Cognition ===========
+total score: 348.2142857142857 
+
+	 commonsense_reasoning  score: 110.71428571428571
+	 numerical_calculation  score: 70.0
+	 text_translation  score: 107.5
+	 code_reasoning  score: 60.0
+
+
+
+=== ffn_weaken_vtn576_L15_str0.02 ===
+=========== Perception ===========
+total score: 1518.0994397759105 
+
+	 existence  score: 190.0
+	 count  score: 160.0
+	 position  score: 133.33333333333334
+	 color  score: 170.0
+	 posters  score: 147.61904761904762
+	 celebrity  score: 137.64705882352942
+	 scene  score: 158.0
+	 landmark  score: 163.75
+	 artwork  score: 120.25
+	 OCR  score: 137.5
+
+
+=========== Cognition ===========
+total score: 355.7142857142857 
+
+	 commonsense_reasoning  score: 110.71428571428571
+	 numerical_calculation  score: 70.0
+	 text_translation  score: 107.5
+	 code_reasoning  score: 67.5
+
+
+
+=== ffn_weaken_vtn576_L16_str0.02 ===
+=========== Perception ===========
+total score: 1505.8788515406163 
+
+	 existence  score: 190.0
+	 count  score: 155.0
+	 position  score: 128.33333333333334
+	 color  score: 170.0
+	 posters  score: 147.61904761904762
+	 celebrity  score: 136.1764705882353
+	 scene  score: 158.0
+	 landmark  score: 163.75
+	 artwork  score: 119.5
+	 OCR  score: 137.5
+
+
+=========== Cognition ===========
+total score: 360.0 
+
+	 commonsense_reasoning  score: 115.0
+	 numerical_calculation  score: 70.0
+	 text_translation  score: 107.5
+	 code_reasoning  score: 67.5
+
+
+
+=== ffn_weaken_vtn576_L17_str0.02 ===
+=========== Perception ===========
+total score: 1518.9817927170868 
+
+	 existence  score: 190.0
+	 count  score: 160.0
+	 position  score: 133.33333333333334
+	 color  score: 170.0
+	 posters  score: 147.61904761904762
+	 celebrity  score: 138.52941176470588
+	 scene  score: 158.0
+	 landmark  score: 163.75
+	 artwork  score: 120.25
+	 OCR  score: 137.5
+
+
+=========== Cognition ===========
+total score: 348.2142857142857 
+
+	 commonsense_reasoning  score: 110.71428571428571
+	 numerical_calculation  score: 70.0
+	 text_translation  score: 107.5
+	 code_reasoning  score: 60.0
+
+
+
+=== ffn_weaken_vtn576_L18_str0.01 ===
+=========== Perception ===========
+total score: 1512.6288515406163 
+
+	 existence  score: 190.0
+	 count  score: 155.0
+	 position  score: 133.33333333333334
+	 color  score: 170.0
+	 posters  score: 147.61904761904762
+	 celebrity  score: 136.1764705882353
+	 scene  score: 158.0
+	 landmark  score: 163.0
+	 artwork  score: 119.5
+	 OCR  score: 140.0
+
+
+=========== Cognition ===========
+total score: 363.2142857142857 
+
+	 commonsense_reasoning  score: 110.71428571428571
+	 numerical_calculation  score: 70.0
+	 text_translation  score: 107.5
+	 code_reasoning  score: 75.0
+
+
+
+=== ffn_weaken_vtn576_L18_str0.02 ===
+=========== Perception ===========
+total score: 1506.5847338935573 
+
+	 existence  score: 190.0
+	 count  score: 155.0
+	 position  score: 128.33333333333334
+	 color  score: 170.0
+	 posters  score: 147.61904761904762
+	 celebrity  score: 135.8823529411765
+	 scene  score: 158.0
+	 landmark  score: 163.0
+	 artwork  score: 118.75
+	 OCR  score: 140.0
+
+
+=========== Cognition ===========
+total score: 363.2142857142857 
+
+	 commonsense_reasoning  score: 110.71428571428571
+	 numerical_calculation  score: 70.0
+	 text_translation  score: 107.5
+	 code_reasoning  score: 75.0
+
+
+
+=== ffn_weaken_vtn576_L18_str0.03 ===
+=========== Perception ===========
+total score: 1499.5847338935573 
+
+	 existence  score: 190.0
+	 count  score: 155.0
+	 position  score: 128.33333333333334
+	 color  score: 170.0
+	 posters  score: 147.61904761904762
+	 celebrity  score: 135.8823529411765
+	 scene  score: 158.5
+	 landmark  score: 163.0
+	 artwork  score: 118.75
+	 OCR  score: 132.5
+
+
+=========== Cognition ===========
+total score: 367.5 
+
+	 commonsense_reasoning  score: 115.0
+	 numerical_calculation  score: 70.0
+	 text_translation  score: 107.5
+	 code_reasoning  score: 75.0
+
+
+
+=== ffn_weaken_vtn576_L18_str0.04 ===
+=========== Perception ===========
+total score: 1495.0847338935573 
+
+	 existence  score: 190.0
+	 count  score: 155.0
+	 position  score: 123.33333333333333
+	 color  score: 170.0
+	 posters  score: 147.61904761904762
+	 celebrity  score: 135.8823529411765
+	 scene  score: 158.5
+	 landmark  score: 163.0
+	 artwork  score: 119.25
+	 OCR  score: 132.5
+
+
+=========== Cognition ===========
+total score: 368.2142857142857 
+
+	 commonsense_reasoning  score: 115.71428571428572
+	 numerical_calculation  score: 70.0
+	 text_translation  score: 107.5
+	 code_reasoning  score: 75.0
+
+
+
+=== ffn_weaken_vtn576_L18_str0.05 ===
+=========== Perception ===========
+total score: 1494.0406162464985 
+
+	 existence  score: 190.0
+	 count  score: 155.0
+	 position  score: 123.33333333333333
+	 color  score: 170.0
+	 posters  score: 147.61904761904762
+	 celebrity  score: 135.58823529411765
+	 scene  score: 157.75
+	 landmark  score: 163.0
+	 artwork  score: 119.25
+	 OCR  score: 132.5
+
+
+=========== Cognition ===========
+total score: 360.7142857142857 
+
+	 commonsense_reasoning  score: 115.71428571428572
+	 numerical_calculation  score: 70.0
+	 text_translation  score: 107.5
+	 code_reasoning  score: 67.5
+
+
+
+=== ffn_weaken_vtn576_L18_str0.1 ===
+=========== Perception ===========
+total score: 1493.7023809523807 
+
+	 existence  score: 190.0
+	 count  score: 155.0
+	 position  score: 123.33333333333333
+	 color  score: 170.0
+	 posters  score: 147.61904761904762
+	 celebrity  score: 135.0
+	 scene  score: 157.75
+	 landmark  score: 163.25
+	 artwork  score: 119.25
+	 OCR  score: 132.5
+
+
+=========== Cognition ===========
+total score: 363.57142857142856 
+
+	 commonsense_reasoning  score: 113.57142857142858
+	 numerical_calculation  score: 70.0
+	 text_translation  score: 120.0
+	 code_reasoning  score: 60.0
+
+
+
+=== ffn_weaken_vtn576_L18_str0.2 ===
+=========== Perception ===========
+total score: 1483.9708883553421 
+
+	 existence  score: 190.0
+	 count  score: 155.0
+	 position  score: 118.33333333333334
+	 color  score: 165.0
+	 posters  score: 148.29931972789115
+	 celebrity  score: 135.58823529411765
+	 scene  score: 158.25
+	 landmark  score: 161.75
+	 artwork  score: 119.25
+	 OCR  score: 132.5
+
+
+=========== Cognition ===========
+total score: 355.7142857142857 
+
+	 commonsense_reasoning  score: 115.71428571428572
+	 numerical_calculation  score: 65.0
+	 text_translation  score: 112.5
+	 code_reasoning  score: 62.5
+
+
+
+=== ffn_weaken_vtn576_L18_str0.3 ===
+=========== Perception ===========
+total score: 1464.4552821128452 
+
+	 existence  score: 190.0
+	 count  score: 145.0
+	 position  score: 118.33333333333334
+	 color  score: 165.0
+	 posters  score: 153.4013605442177
+	 celebrity  score: 131.47058823529412
+	 scene  score: 158.25
+	 landmark  score: 161.75
+	 artwork  score: 116.25
+	 OCR  score: 125.0
+
+
+=========== Cognition ===========
+total score: 328.2142857142857 
+
+	 commonsense_reasoning  score: 115.71428571428572
+	 numerical_calculation  score: 52.5
+	 text_translation  score: 105.0
+	 code_reasoning  score: 55.0
+
+
+
+=== ffn_weaken_vtn576_L18_str0.5 ===
+=========== Perception ===========
+total score: 1431.4339735894357 
+
+	 existence  score: 190.0
+	 count  score: 135.0
+	 position  score: 123.33333333333333
+	 color  score: 160.0
+	 posters  score: 157.48299319727892
+	 celebrity  score: 129.11764705882354
+	 scene  score: 158.25
+	 landmark  score: 158.0
+	 artwork  score: 110.25
+	 OCR  score: 110.0
+
+
+=========== Cognition ===========
+total score: 290.7142857142857 
+
+	 commonsense_reasoning  score: 110.71428571428571
+	 numerical_calculation  score: 32.5
+	 text_translation  score: 100.0
+	 code_reasoning  score: 47.5
+
+
+
+=== ffn_weaken_vtn576_L19_str0.02 ===
+=========== Perception ===========
+total score: 1508.3788515406163 
+
+	 existence  score: 190.0
+	 count  score: 155.0
+	 position  score: 128.33333333333334
+	 color  score: 170.0
+	 posters  score: 147.61904761904762
+	 celebrity  score: 136.1764705882353
+	 scene  score: 158.0
+	 landmark  score: 163.75
+	 artwork  score: 119.5
+	 OCR  score: 140.0
+
+
+=========== Cognition ===========
+total score: 363.2142857142857 
+
+	 commonsense_reasoning  score: 110.71428571428571
+	 numerical_calculation  score: 70.0
+	 text_translation  score: 107.5
+	 code_reasoning  score: 75.0
+
+
+
+=== ffn_weaken_vtn576_L20_str0.02 ===
+=========== Perception ===========
+Traceback (most recent call last):
+  File "/share/project/guoyichen/eval/MME/eval_tool/calculation.py", line 167, in <module>
+    cal.process_result(results_dir)
+  File "/share/project/guoyichen/eval/MME/eval_tool/calculation.py", line 98, in process_result
+    lines = open(task_txt, 'r').readlines()
+FileNotFoundError: [Errno 2] No such file or directory: 'answers/llava_mme/llava-v1.5-7b/ffn_weaken_vtn576_L20_str0.02/merge/existence.txt'
+
+=== ffn_weaken_vtn576_L21_str0.02 ===
+=========== Perception ===========
+total score: 1508.0847338935573 
+
+	 existence  score: 190.0
+	 count  score: 155.0
+	 position  score: 128.33333333333334
+	 color  score: 170.0
+	 posters  score: 147.61904761904762
+	 celebrity  score: 135.8823529411765
+	 scene  score: 158.0
+	 landmark  score: 163.75
+	 artwork  score: 119.5
+	 OCR  score: 140.0
+
+
+=========== Cognition ===========
+total score: 357.8571428571429 
+
+	 commonsense_reasoning  score: 112.85714285714286
+	 numerical_calculation  score: 70.0
+	 text_translation  score: 107.5
+	 code_reasoning  score: 67.5
+
+
+
+=== ffn_weaken_vtn576_L22_str0.02 ===
+=========== Perception ===========
+total score: 1505.8788515406163 
+
+	 existence  score: 190.0
+	 count  score: 155.0
+	 position  score: 128.33333333333334
+	 color  score: 170.0
+	 posters  score: 147.61904761904762
+	 celebrity  score: 136.1764705882353
+	 scene  score: 158.0
+	 landmark  score: 163.75
+	 artwork  score: 119.5
+	 OCR  score: 137.5
+
+
+=========== Cognition ===========
+total score: 355.7142857142857 
+
+	 commonsense_reasoning  score: 110.71428571428571
+	 numerical_calculation  score: 70.0
+	 text_translation  score: 107.5
+	 code_reasoning  score: 67.5
+
+
+
+=== greedy_vtn576 ===
+=========== Perception ===========
+total score: 1505.717086834734 
+
+	 existence  score: 190.0
+	 count  score: 155.0
+	 position  score: 128.33333333333334
+	 color  score: 170.0
+	 posters  score: 147.61904761904762
+	 celebrity  score: 136.76470588235293
+	 scene  score: 158.0
+	 landmark  score: 163.0
+	 artwork  score: 119.5
+	 OCR  score: 137.5
+
+
+=========== Cognition ===========
+total score: 357.8571428571429 
+
+	 commonsense_reasoning  score: 112.85714285714286
+	 numerical_calculation  score: 70.0
+	 text_translation  score: 107.5
+	 code_reasoning  score: 67.5
+
+
+
+=== ild_vtn576_L17-17_s1_str0.02_th0.5_m0.9 ===
+=========== Perception ===========
+total score: 1505.717086834734 
+
+	 existence  score: 190.0
+	 count  score: 155.0
+	 position  score: 128.33333333333334
+	 color  score: 170.0
+	 posters  score: 147.61904761904762
+	 celebrity  score: 136.76470588235293
+	 scene  score: 158.0
+	 landmark  score: 163.0
+	 artwork  score: 119.5
+	 OCR  score: 137.5
+
+
+=========== Cognition ===========
+total score: 357.8571428571429 
+
+	 commonsense_reasoning  score: 112.85714285714286
+	 numerical_calculation  score: 70.0
+	 text_translation  score: 107.5
+	 code_reasoning  score: 67.5
+
+
+
+=== ild_vtn576_L17-18_s1_str0.02_th0.5_m0.9 ===
+=========== Perception ===========
+total score: 1512.3347338935573 
+
+	 existence  score: 190.0
+	 count  score: 155.0
+	 position  score: 133.33333333333334
+	 color  score: 170.0
+	 posters  score: 147.61904761904762
+	 celebrity  score: 135.8823529411765
+	 scene  score: 158.0
+	 landmark  score: 163.75
+	 artwork  score: 118.75
+	 OCR  score: 140.0
+
+
+=========== Cognition ===========
+total score: 357.8571428571429 
+
+	 commonsense_reasoning  score: 112.85714285714286
+	 numerical_calculation  score: 70.0
+	 text_translation  score: 107.5
+	 code_reasoning  score: 67.5
+
+
+
+=== ild_vtn576_L17-20_s1_str0.01_th0.5_m0.9 ===
+=========== Perception ===========
+total score: 1505.717086834734 
+
+	 existence  score: 190.0
+	 count  score: 155.0
+	 position  score: 128.33333333333334
+	 color  score: 170.0
+	 posters  score: 147.61904761904762
+	 celebrity  score: 136.76470588235293
+	 scene  score: 158.0
+	 landmark  score: 163.0
+	 artwork  score: 119.5
+	 OCR  score: 137.5
+
+
+=========== Cognition ===========
+total score: 355.7142857142857 
+
+	 commonsense_reasoning  score: 110.71428571428571
+	 numerical_calculation  score: 70.0
+	 text_translation  score: 107.5
+	 code_reasoning  score: 67.5
+
+
+
+=== ild_vtn576_L17-20_s1_str0.02_th0.5_m0.9 ===
+=========== Perception ===========
+total score: 1512.3347338935573 
+
+	 existence  score: 190.0
+	 count  score: 155.0
+	 position  score: 133.33333333333334
+	 color  score: 170.0
+	 posters  score: 147.61904761904762
+	 celebrity  score: 135.8823529411765
+	 scene  score: 158.0
+	 landmark  score: 163.75
+	 artwork  score: 118.75
+	 OCR  score: 140.0
+
+
+=========== Cognition ===========
+total score: 357.8571428571429 
+
+	 commonsense_reasoning  score: 112.85714285714286
+	 numerical_calculation  score: 70.0
+	 text_translation  score: 107.5
+	 code_reasoning  score: 67.5
+
+
+
+=== ild_vtn576_L17-20_s1_str0.03_th0.5_m0.9 ===
+=========== Perception ===========
+total score: 1507.3347338935573 
+
+	 existence  score: 190.0
+	 count  score: 155.0
+	 position  score: 128.33333333333334
+	 color  score: 170.0
+	 posters  score: 147.61904761904762
+	 celebrity  score: 135.8823529411765
+	 scene  score: 158.0
+	 landmark  score: 163.0
+	 artwork  score: 119.5
+	 OCR  score: 140.0
+
+
+=========== Cognition ===========
+total score: 367.5 
+
+	 commonsense_reasoning  score: 115.0
+	 numerical_calculation  score: 70.0
+	 text_translation  score: 107.5
+	 code_reasoning  score: 75.0
+
+
+
+=== ild_vtn576_L17-20_s1_str0.05_th0.5_m0.9 ===
+=========== Perception ===========
+total score: 1502.0406162464985 
+
+	 existence  score: 190.0
+	 count  score: 155.0
+	 position  score: 123.33333333333333
+	 color  score: 170.0
+	 posters  score: 147.61904761904762
+	 celebrity  score: 135.58823529411765
+	 scene  score: 158.75
+	 landmark  score: 163.0
+	 artwork  score: 118.75
+	 OCR  score: 140.0
+
+
+=========== Cognition ===========
+total score: 357.8571428571429 
+
+	 commonsense_reasoning  score: 112.85714285714286
+	 numerical_calculation  score: 70.0
+	 text_translation  score: 107.5
+	 code_reasoning  score: 67.5
+
+
+
+=== ild_vtn576_L17-20_s1_str0.1_th0.5_m0.9 ===
+=========== Perception ===========
+total score: 1494.0406162464985 
+
+	 existence  score: 190.0
+	 count  score: 155.0
+	 position  score: 123.33333333333333
+	 color  score: 170.0
+	 posters  score: 147.61904761904762
+	 celebrity  score: 135.58823529411765
+	 scene  score: 157.75
+	 landmark  score: 163.0
+	 artwork  score: 119.25
+	 OCR  score: 132.5
+
+
+=========== Cognition ===========
+total score: 375.7142857142857 
+
+	 commonsense_reasoning  score: 115.71428571428572
+	 numerical_calculation  score: 70.0
+	 text_translation  score: 115.0
+	 code_reasoning  score: 75.0
+
+
+
+=== ild_vtn576_L18-18_s1_str0.02_th0.3_m0.9 ===
+=========== Perception ===========
+total score: 1512.3347338935573 
+
+	 existence  score: 190.0
+	 count  score: 155.0
+	 position  score: 133.33333333333334
+	 color  score: 170.0
+	 posters  score: 147.61904761904762
+	 celebrity  score: 135.8823529411765
+	 scene  score: 158.0
+	 landmark  score: 163.75
+	 artwork  score: 118.75
+	 OCR  score: 140.0
+
+
+=========== Cognition ===========
+total score: 357.8571428571429 
+
+	 commonsense_reasoning  score: 112.85714285714286
+	 numerical_calculation  score: 70.0
+	 text_translation  score: 107.5
+	 code_reasoning  score: 67.5
+
+
+
+=== ild_vtn576_L18-18_s1_str0.02_th0.5_m0.5 ===
+=========== Perception ===========
+total score: 1512.3347338935573 
+
+	 existence  score: 190.0
+	 count  score: 155.0
+	 position  score: 133.33333333333334
+	 color  score: 170.0
+	 posters  score: 147.61904761904762
+	 celebrity  score: 135.8823529411765
+	 scene  score: 158.0
+	 landmark  score: 163.75
+	 artwork  score: 118.75
+	 OCR  score: 140.0
+
+
+=========== Cognition ===========
+total score: 355.7142857142857 
+
+	 commonsense_reasoning  score: 110.71428571428571
+	 numerical_calculation  score: 70.0
+	 text_translation  score: 107.5
+	 code_reasoning  score: 67.5
+
+
+
+=== ild_vtn576_L18-18_s1_str0.02_th0.5_m0.8 ===
+=========== Perception ===========
+total score: 1512.3347338935573 
+
+	 existence  score: 190.0
+	 count  score: 155.0
+	 position  score: 133.33333333333334
+	 color  score: 170.0
+	 posters  score: 147.61904761904762
+	 celebrity  score: 135.8823529411765
+	 scene  score: 158.0
+	 landmark  score: 163.75
+	 artwork  score: 118.75
+	 OCR  score: 140.0
+
+
+=========== Cognition ===========
+total score: 365.3571428571429 
+
+	 commonsense_reasoning  score: 112.85714285714286
+	 numerical_calculation  score: 70.0
+	 text_translation  score: 107.5
+	 code_reasoning  score: 75.0
+
+
+
+=== ild_vtn576_L18-18_s1_str0.02_th0.5_m0.9 ===
+=========== Perception ===========
+total score: 1512.3347338935573 
+
+	 existence  score: 190.0
+	 count  score: 155.0
+	 position  score: 133.33333333333334
+	 color  score: 170.0
+	 posters  score: 147.61904761904762
+	 celebrity  score: 135.8823529411765
+	 scene  score: 158.0
+	 landmark  score: 163.75
+	 artwork  score: 118.75
+	 OCR  score: 140.0
+
+
+=========== Cognition ===========
+total score: 357.8571428571429 
+
+	 commonsense_reasoning  score: 112.85714285714286
+	 numerical_calculation  score: 70.0
+	 text_translation  score: 107.5
+	 code_reasoning  score: 67.5
+
+
+
+=== ild_vtn576_L18-18_s1_str0.02_th0.5_m0.95 ===
+=========== Perception ===========
+total score: 1512.3347338935573 
+
+	 existence  score: 190.0
+	 count  score: 155.0
+	 position  score: 133.33333333333334
+	 color  score: 170.0
+	 posters  score: 147.61904761904762
+	 celebrity  score: 135.8823529411765
+	 scene  score: 158.0
+	 landmark  score: 163.75
+	 artwork  score: 118.75
+	 OCR  score: 140.0
+
+
+=========== Cognition ===========
+total score: 365.3571428571429 
+
+	 commonsense_reasoning  score: 112.85714285714286
+	 numerical_calculation  score: 70.0
+	 text_translation  score: 107.5
+	 code_reasoning  score: 75.0
+
+
+
+=== ild_vtn576_L18-18_s1_str0.02_th0.7_m0.9 ===
+=========== Perception ===========
+total score: 1512.3347338935573 
+
+	 existence  score: 190.0
+	 count  score: 155.0
+	 position  score: 133.33333333333334
+	 color  score: 170.0
+	 posters  score: 147.61904761904762
+	 celebrity  score: 135.8823529411765
+	 scene  score: 158.0
+	 landmark  score: 163.75
+	 artwork  score: 118.75
+	 OCR  score: 140.0
+
+
+=========== Cognition ===========
+total score: 357.8571428571429 
+
+	 commonsense_reasoning  score: 112.85714285714286
+	 numerical_calculation  score: 70.0
+	 text_translation  score: 107.5
+	 code_reasoning  score: 67.5
+
+
+
+=== ild_vtn576_L18-18_s2_str0.02_th0.5_m0.9 ===
+=========== Perception ===========
+total score: 1508.0847338935573 
+
+	 existence  score: 190.0
+	 count  score: 155.0
+	 position  score: 128.33333333333334
+	 color  score: 170.0
+	 posters  score: 147.61904761904762
+	 celebrity  score: 135.8823529411765
+	 scene  score: 158.0
+	 landmark  score: 163.75
+	 artwork  score: 119.5
+	 OCR  score: 140.0
+
+
+=========== Cognition ===========
+total score: 365.3571428571429 
+
+	 commonsense_reasoning  score: 112.85714285714286
+	 numerical_calculation  score: 70.0
+	 text_translation  score: 107.5
+	 code_reasoning  score: 75.0
+
+
+
+=== ild_vtn576_L18-19_s1_str0.02_th0.5_m0.9 ===
+=========== Perception ===========
+total score: 1512.3347338935573 
+
+	 existence  score: 190.0
+	 count  score: 155.0
+	 position  score: 133.33333333333334
+	 color  score: 170.0
+	 posters  score: 147.61904761904762
+	 celebrity  score: 135.8823529411765
+	 scene  score: 158.0
+	 landmark  score: 163.75
+	 artwork  score: 118.75
+	 OCR  score: 140.0
+
+
+=========== Cognition ===========
+total score: 357.8571428571429 
+
+	 commonsense_reasoning  score: 112.85714285714286
+	 numerical_calculation  score: 70.0
+	 text_translation  score: 107.5
+	 code_reasoning  score: 67.5
+
+
+
+=== ild_vtn576_L19-19_s1_str0.02_th0.5_m0.9 ===
+=========== Perception ===========
+total score: 1505.717086834734 
+
+	 existence  score: 190.0
+	 count  score: 155.0
+	 position  score: 128.33333333333334
+	 color  score: 170.0
+	 posters  score: 147.61904761904762
+	 celebrity  score: 136.76470588235293
+	 scene  score: 158.0
+	 landmark  score: 163.0
+	 artwork  score: 119.5
+	 OCR  score: 137.5
+
+
+=========== Cognition ===========
+total score: 357.8571428571429 
+
+	 commonsense_reasoning  score: 112.85714285714286
+	 numerical_calculation  score: 70.0
+	 text_translation  score: 107.5
+	 code_reasoning  score: 67.5
+
+
+
+=== ild_vtn576_s1_str0.3 ===
+=========== Perception ===========
+total score: 1483.9082633053222 
+
+	 existence  score: 190.0
+	 count  score: 155.0
+	 position  score: 118.33333333333334
+	 color  score: 165.0
+	 posters  score: 147.61904761904762
+	 celebrity  score: 134.70588235294116
+	 scene  score: 158.25
+	 landmark  score: 163.25
+	 artwork  score: 119.25
+	 OCR  score: 132.5
+
+
+=========== Cognition ===========
+total score: 366.07142857142856 
+
+	 commonsense_reasoning  score: 113.57142857142858
+	 numerical_calculation  score: 62.5
+	 text_translation  score: 127.5
+	 code_reasoning  score: 62.5
+
+
+
+=== ild_vtn576_s1_str0.7 ===
+=========== Perception ===========
+total score: 1450.7886154461785 
+
+	 existence  score: 190.0
+	 count  score: 138.33333333333331
+	 position  score: 123.33333333333333
+	 color  score: 165.0
+	 posters  score: 153.4013605442177
+	 celebrity  score: 131.47058823529412
+	 scene  score: 157.5
+	 landmark  score: 158.75
+	 artwork  score: 115.5
+	 OCR  score: 117.5
+
+
+=========== Cognition ===========
+total score: 308.2142857142857 
+
+	 commonsense_reasoning  score: 115.71428571428572
+	 numerical_calculation  score: 47.5
+	 text_translation  score: 97.5
+	 code_reasoning  score: 47.5
+
+
+
+=== pai_vtn576_a0.5_cfg_g1.1 ===
+=========== Perception ===========
+total score: 1508.8821528611445 
+
+	 existence  score: 190.0
+	 count  score: 155.0
+	 position  score: 133.33333333333334
+	 color  score: 170.0
+	 posters  score: 145.57823129251702
+	 celebrity  score: 136.47058823529412
+	 scene  score: 157.75
+	 landmark  score: 163.0
+	 artwork  score: 117.75
+	 OCR  score: 140.0
+
+
+=========== Cognition ===========
+total score: 357.5 
+
+	 commonsense_reasoning  score: 110.0
+	 numerical_calculation  score: 70.0
+	 text_translation  score: 107.5
+	 code_reasoning  score: 70.0
+
+
+
+=== vcls_vtn576_L18_str0.02_zero ===
+=========== Perception ===========
+total score: 1505.717086834734 
+
+	 existence  score: 190.0
+	 count  score: 155.0
+	 position  score: 128.33333333333334
+	 color  score: 170.0
+	 posters  score: 147.61904761904762
+	 celebrity  score: 136.76470588235293
+	 scene  score: 158.0
+	 landmark  score: 163.0
+	 artwork  score: 119.5
+	 OCR  score: 137.5
+
+
+=========== Cognition ===========
+total score: 357.8571428571429 
+
+	 commonsense_reasoning  score: 112.85714285714286
+	 numerical_calculation  score: 70.0
+	 text_translation  score: 107.5
+	 code_reasoning  score: 67.5
+
+
+
+=== vista_vtn576_vsv0.01_sla0.3 ===
+=========== Perception ===========
+total score: 1476.5529211684675 
+
+	 existence  score: 190.0
+	 count  score: 150.0
+	 position  score: 133.33333333333334
+	 color  score: 165.0
+	 posters  score: 144.55782312925172
+	 celebrity  score: 134.41176470588235
+	 scene  score: 156.0
+	 landmark  score: 163.25
+	 artwork  score: 115.0
+	 OCR  score: 125.0
+
+
+=========== Cognition ===========
+total score: 330.7142857142857 
+
+	 commonsense_reasoning  score: 115.71428571428572
+	 numerical_calculation  score: 70.0
+	 text_translation  score: 92.5
+	 code_reasoning  score: 52.5
+
+
