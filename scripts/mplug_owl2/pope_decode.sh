@@ -47,6 +47,10 @@ VCD_BETA=0.1
 VCD_NOISE_STEP=999  # POPE uses 999
 VCD_GAMMA=0.1
 
+# FFN Weaken parameters (based on LLaVA ablation - may need tuning for mPLUG-Owl2)
+FFN_WEAKEN_LAYER=18
+FFN_WEAKEN_STRENGTH=0.6
+
 # Parse arguments
 while [[ $# -gt 0 ]]; do
     case $1 in
@@ -83,8 +87,11 @@ while [[ $# -gt 0 ]]; do
         --vcd-beta)             VCD_BETA="$2"; shift 2 ;;
         --vcd-noise-step)       VCD_NOISE_STEP="$2"; shift 2 ;;
         --vcd-gamma)            VCD_GAMMA="$2"; shift 2 ;;
+        # FFN Weaken options
+        --ffn-weaken-layer)     FFN_WEAKEN_LAYER="$2"; shift 2 ;;
+        --ffn-weaken-strength)  FFN_WEAKEN_STRENGTH="$2"; shift 2 ;;
         -h|--help)
-            echo "Usage: $0 --decode <greedy|pai|vista|vti|damo|vcd> --dataset <gqa|coco|aokvqa>"
+            echo "Usage: $0 --decode <greedy|pai|vista|vti|damo|vcd|ffn_weaken> --dataset <gqa|coco|aokvqa>"
             echo ""
             echo "PAI options (Official ECCV 2024 Section 5.1):"
             echo "  --alpha       Attention amplification (default: 0.5)"
@@ -112,6 +119,10 @@ while [[ $# -gt 0 ]]; do
             echo "  --vcd-beta              Plausibility threshold β (default: 0.1)"
             echo "  --vcd-noise-step        Diffusion noise steps (default: 999 for POPE)"
             echo "  --vcd-gamma             Noise level γ (default: 0.1)"
+            echo ""
+            echo "FFN Weaken options (based on LLaVA ablation):"
+            echo "  --ffn-weaken-layer      Target layer (default: 18)"
+            echo "  --ffn-weaken-strength   Weakening strength (default: 0.6)"
             exit 0 ;;
         *) echo "Unknown option: $1"; exit 1 ;;
     esac
@@ -158,6 +169,9 @@ case $DECODE in
         ;;
     vcd)
         DECODE_ARGS="--vcd-alpha $VCD_ALPHA --vcd-beta $VCD_BETA --vcd-noise-step $VCD_NOISE_STEP --vcd-gamma $VCD_GAMMA"
+        ;;
+    ffn_weaken)
+        DECODE_ARGS="--ffn-weaken-layer $FFN_WEAKEN_LAYER --ffn-weaken-strength $FFN_WEAKEN_STRENGTH"
         ;;
 esac
 

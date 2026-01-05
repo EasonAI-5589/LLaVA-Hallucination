@@ -16,6 +16,7 @@ from .vista import (
     get_sla_logits,
 )
 from .vcd import VCDConfig, prepare_vcd_inputs, vcd_generate, apply_vcd_decode
+from .ffn_weaken import FFNWeakenConfig, apply_ffn_weaken, remove_ffn_weaken
 
 # VTI uses llava implementation
 from llava.decode import VTIConfig, compute_vti_directions, apply_vti_decode
@@ -41,4 +42,8 @@ __all__ = [
     'VTIConfig',
     'compute_vti_directions',
     'apply_vti_decode',
+    # FFN Weaken
+    'FFNWeakenConfig',
+    'apply_ffn_weaken',
+    'remove_ffn_weaken',
 ]

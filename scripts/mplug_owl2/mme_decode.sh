@@ -48,6 +48,10 @@ VCD_BETA=0.1
 VCD_NOISE_STEP=500     # 500 for CHAIR/MME, 999 for POPE
 VCD_GAMMA=0.1
 
+# FFN Weaken parameters (based on mPLUG-Owl2 POPE ablation - optimal: Layer=18, Strength=0.5)
+FFN_WEAKEN_LAYER=18
+FFN_WEAKEN_STRENGTH=0.5
+
 # Parse arguments
 while [[ $# -gt 0 ]]; do
     case $1 in
@@ -85,8 +89,11 @@ while [[ $# -gt 0 ]]; do
         --vcd-beta)       VCD_BETA="$2"; shift 2 ;;
         --vcd-noise-step) VCD_NOISE_STEP="$2"; shift 2 ;;
         --vcd-gamma)      VCD_GAMMA="$2"; shift 2 ;;
+        # FFN Weaken options
+        --ffn-weaken-layer)     FFN_WEAKEN_LAYER="$2"; shift 2 ;;
+        --ffn-weaken-strength)  FFN_WEAKEN_STRENGTH="$2"; shift 2 ;;
         -h|--help)
-            echo "Usage: $0 --decode <greedy|pai|vista|vti|damo|vcd>"
+            echo "Usage: $0 --decode <greedy|pai|vista|vti|damo|vcd|ffn_weaken>"
             echo ""
             echo "PAI options (Official ECCV 2024):"
             echo "  --alpha       Attention amplification (default: 0.5)"
@@ -108,6 +115,10 @@ while [[ $# -gt 0 ]]; do
             echo "  --vcd-alpha      Contrastive weight (default: 1.0)"
             echo "  --vcd-beta       Plausibility threshold (default: 0.1)"
             echo "  --vcd-noise-step Diffusion steps (default: 500 for MME)"
+            echo ""
+            echo "FFN Weaken options (mPLUG-Owl2 POPE optimal):"
+            echo "  --ffn-weaken-layer     Target layer (default: 18)"
+            echo "  --ffn-weaken-strength  Weakening strength (default: 0.5)"
             exit 0 ;;
         *) echo "Unknown option: $1"; exit 1 ;;
     esac
@@ -140,6 +151,8 @@ elif [ "$DECODE" == "damo" ]; then
     PARAM="${PARAM}_a${DAMO_ALPHA}_b1${DAMO_BETA1}_b2${DAMO_BETA2}_t${DAMO_TAU}"
 elif [ "$DECODE" == "vcd" ]; then
     PARAM="${PARAM}_a${VCD_ALPHA}_b${VCD_BETA}_n${VCD_NOISE_STEP}"
+elif [ "$DECODE" == "ffn_weaken" ]; then
+    PARAM="${PARAM}_L${FFN_WEAKEN_LAYER}_str${FFN_WEAKEN_STRENGTH}"
 fi
 
 # Set temperature (VCD uses 1.0, others use 0)
@@ -155,6 +168,7 @@ echo "==> MME Decode: $DECODE, Token: $TOKEN"
 [ "$DECODE" == "vti" ] && echo "    VTI: visual=${USE_VTI_VISUAL}(alpha=${ALPHA_VISUAL}), textual=${USE_VTI_TEXTUAL}(alpha=${ALPHA_TEXTUAL})"
 [ "$DECODE" == "damo" ] && echo "    DAMO: alpha=${DAMO_ALPHA}, beta1=${DAMO_BETA1}, beta2=${DAMO_BETA2}, tau=${DAMO_TAU}"
 [ "$DECODE" == "vcd" ] && echo "    VCD: alpha=${VCD_ALPHA}, beta=${VCD_BETA}, noise_step=${VCD_NOISE_STEP}, temperature=${TEMPERATURE}"
+[ "$DECODE" == "ffn_weaken" ] && echo "    FFN Weaken: layer=${FFN_WEAKEN_LAYER}, strength=${FFN_WEAKEN_STRENGTH}"
 
 # Set default VTI data dir
 if [ "$DECODE" == "vti" ] && [ -z "$VTI_DATA_DIR" ]; then
@@ -176,6 +190,8 @@ elif [ "$DECODE" == "damo" ]; then
     DECODE_ARGS="--damo-alpha ${DAMO_ALPHA} --damo-beta1 ${DAMO_BETA1} --damo-beta2 ${DAMO_BETA2} --damo-tau ${DAMO_TAU} --damo-start-layer ${DAMO_START_LAYER}"
 elif [ "$DECODE" == "vcd" ]; then
     DECODE_ARGS="--vcd-alpha ${VCD_ALPHA} --vcd-beta ${VCD_BETA} --vcd-noise-step ${VCD_NOISE_STEP} --vcd-gamma ${VCD_GAMMA}"
+elif [ "$DECODE" == "ffn_weaken" ]; then
+    DECODE_ARGS="--ffn-weaken-layer ${FFN_WEAKEN_LAYER} --ffn-weaken-strength ${FFN_WEAKEN_STRENGTH}"
 fi
 
 # Python path

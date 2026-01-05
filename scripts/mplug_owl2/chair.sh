@@ -3,6 +3,7 @@
 # Usage: bash scripts/mplug_owl2/chair.sh --decode greedy
 #        bash scripts/mplug_owl2/chair.sh --decode pai  # uses official alpha=0.5, gamma=1.1, cfg
 #        bash scripts/mplug_owl2/chair.sh --decode vista --vsv --vsv-lambda 0.1
+#        bash scripts/mplug_owl2/chair.sh --decode ffn_weaken --ffn-weaken-layer 17 --ffn-weaken-strength 0.02
 
 # Activate conda environment
 source /share/project/guoyichen/miniconda3/etc/profile.d/conda.sh
@@ -48,6 +49,10 @@ VCD_BETA=0.1
 VCD_NOISE_STEP=500  # CHAIR uses 500 (Appendix A)
 VCD_GAMMA=0.1
 
+# FFN Weaken parameters (based on mPLUG-Owl2 MME grid search - optimal: Layer=17, Strength=0.02)
+FFN_WEAKEN_LAYER=17
+FFN_WEAKEN_STRENGTH=0.02
+
 # Parse arguments
 while [[ $# -gt 0 ]]; do
     case $1 in
@@ -85,8 +90,11 @@ while [[ $# -gt 0 ]]; do
         --vcd-beta)             VCD_BETA="$2"; shift 2 ;;
         --vcd-noise-step)       VCD_NOISE_STEP="$2"; shift 2 ;;
         --vcd-gamma)            VCD_GAMMA="$2"; shift 2 ;;
+        # FFN Weaken options
+        --ffn-weaken-layer)     FFN_WEAKEN_LAYER="$2"; shift 2 ;;
+        --ffn-weaken-strength)  FFN_WEAKEN_STRENGTH="$2"; shift 2 ;;
         -h|--help)
-            echo "Usage: $0 --decode <greedy|pai|vista|vti|damo|vcd>"
+            echo "Usage: $0 --decode <greedy|pai|vista|vti|damo|vcd|ffn_weaken>"
             echo ""
             echo "General options:"
             echo "  --subset      Number of images to evaluate (default: 500)"
@@ -118,6 +126,10 @@ while [[ $# -gt 0 ]]; do
             echo "  --vcd-beta              Plausibility threshold β (default: 0.1)"
             echo "  --vcd-noise-step        Diffusion noise steps (default: 500 for CHAIR)"
             echo "  --vcd-gamma             Noise level γ (default: 0.1)"
+            echo ""
+            echo "FFN Weaken options (mPLUG-Owl2 MME grid search optimal):"
+            echo "  --ffn-weaken-layer      Target layer (default: 17)"
+            echo "  --ffn-weaken-strength   Weakening strength (default: 0.02)"
             exit 0 ;;
         *) echo "Unknown option: $1"; exit 1 ;;
     esac
@@ -159,6 +171,9 @@ case $DECODE in
         ;;
     vcd)
         DECODE_ARGS="--vcd-alpha $VCD_ALPHA --vcd-beta $VCD_BETA --vcd-noise-step $VCD_NOISE_STEP --vcd-gamma $VCD_GAMMA"
+        ;;
+    ffn_weaken)
+        DECODE_ARGS="--ffn-weaken-layer $FFN_WEAKEN_LAYER --ffn-weaken-strength $FFN_WEAKEN_STRENGTH"
         ;;
 esac
 

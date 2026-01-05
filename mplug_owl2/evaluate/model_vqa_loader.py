@@ -33,6 +33,7 @@ from mplug_owl2.decode import PAIConfig, apply_pai_decode
 from mplug_owl2.decode import DAMOConfig, apply_damo_decode
 from mplug_owl2.decode import VISTAConfig, obtain_vsv, add_vsv_layers, remove_vsv_layers, add_logits_flag, remove_logits_flag
 from mplug_owl2.decode import VCDConfig, prepare_vcd_inputs, vcd_generate
+from mplug_owl2.decode import FFNWeakenConfig, apply_ffn_weaken
 from llava.decode import VTIConfig, compute_vti_directions, apply_vti_decode
 
 
@@ -173,6 +174,17 @@ def eval_model(args):
         )
         print(f"[VCD] Config: alpha={vcd_config.cd_alpha}, beta={vcd_config.cd_beta}, "
               f"noise_step={vcd_config.noise_step}, gamma={vcd_config.gamma}")
+
+    # FFN Weaken configuration
+    ffn_weaken_cleanup = None
+    if args.decode == 'ffn_weaken':
+        ffn_weaken_config = FFNWeakenConfig(
+            target_layer=args.ffn_weaken_layer,
+            strength=args.ffn_weaken_strength,
+        )
+        ffn_weaken_cleanup = apply_ffn_weaken(model, ffn_weaken_config)
+        print(f"[FFN-Weaken] Config: layer={ffn_weaken_config.target_layer}, "
+              f"strength={ffn_weaken_config.strength}")
 
     # Inference loop
     for sample in tqdm(questions):
@@ -315,6 +327,11 @@ def eval_model(args):
         damo_cleanup()
         print("[DAMO] DAMO hooks removed from model")
 
+    # Cleanup FFN Weaken
+    if ffn_weaken_cleanup is not None:
+        ffn_weaken_cleanup()
+        print("[FFN-Weaken] FFN restored to original")
+
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
@@ -334,7 +351,7 @@ if __name__ == "__main__":
 
     # Decoding strategy
     parser.add_argument("--decode", type=str, default="greedy",
-                        choices=["greedy", "pai", "vista", "vti", "damo", "vcd"],
+                        choices=["greedy", "pai", "vista", "vti", "damo", "vcd", "ffn_weaken"],
                         help="Decoding strategy")
 
     # PAI arguments (Official ECCV 2024 paper Section 5.1)
@@ -394,6 +411,12 @@ if __name__ == "__main__":
                         help="Diffusion noise steps (POPE: 999, CHAIR: 500)")
     parser.add_argument("--vcd-gamma", type=float, default=0.1,
                         help="Noise level per step γ (default: 0.1)")
+
+    # FFN Weaken arguments (based on LLaVA ablation study)
+    parser.add_argument("--ffn-weaken-layer", type=int, default=18,
+                        help="Target layer for FFN weakening (default: 18)")
+    parser.add_argument("--ffn-weaken-strength", type=float, default=0.6,
+                        help="FFN weakening strength, 0.6 means reduce by 60%% (default: 0.6)")
 
     args = parser.parse_args()
 
