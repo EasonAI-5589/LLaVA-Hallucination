@@ -12,6 +12,10 @@ from llava.decode import VTIConfig, compute_vti_directions, apply_vti_decode
 from llava.decode import OPERAConfig, compute_key_position, run_opera_generate
 # DAMO: No decode import needed - use pruning_method="damo" when loading model
 from llava.decode import VCDConfig, prepare_vcd_inputs, vcd_generate
+# VCLS: Visual-Contrastive Latent Steering
+from llava.decode import VCLSConfig, apply_vcls_decode, print_vcls_config
+# FFN Weaken: Layer 18 FFN weakening
+from llava.decode import FFNWeakenConfig, apply_ffn_weaken
 from llava.conversation import conv_templates, SeparatorStyle
 from llava.model.builder import load_pretrained_model
 from llava.utils import disable_torch_init
@@ -244,6 +248,33 @@ def eval_model(args):
         print(f"[VCD] Config: cd_alpha={vcd_config.cd_alpha}, cd_beta={vcd_config.cd_beta}, "
               f"noise_step={vcd_config.noise_step}, gamma={vcd_config.gamma}")
 
+    # VCLS configuration (only used when --decode vcls)
+    # Lightweight + Efficient: Single forward pass, task-adaptive strength
+    vcls_config = None
+    if args.decode == 'vcls':
+        # Parse layer indices from comma-separated string
+        critical_layers = [int(x.strip()) for x in args.vcls_layers.split(',')]
+        vcls_config = VCLSConfig(
+            critical_layers=critical_layers,
+            base_strength=args.vcls_strength,
+            null_image_type=args.vcls_null_type,
+            conditional_steer=args.vcls_conditional,
+            task_type=args.vcls_task_type,
+        )
+        print_vcls_config(vcls_config)
+
+    # FFN Weaken configuration (only used when --decode ffn_weaken)
+    # Based on residual analysis: Layer 18 FFN is the key decision layer
+    ffn_weaken_cleanup = None
+    if args.decode == 'ffn_weaken':
+        ffn_config = FFNWeakenConfig(
+            target_layer=args.ffn_weaken_layer,
+            strength=args.ffn_weaken_strength,
+        )
+        ffn_weaken_cleanup = apply_ffn_weaken(model, ffn_config)
+        print(f"[FFN-Weaken] Config: target_layer={ffn_config.target_layer}, "
+              f"strength={ffn_config.strength}")
+
     data_bar = tqdm(zip(data_loader, questions), total=len(questions))
     for (input_ids, image_tensors, image_sizes), line in data_bar:
         idx = line["question_id"]
@@ -292,6 +323,18 @@ def eval_model(args):
             add_logits_flag(model, True, vista_config.sla_layers, vista_config.sla_alpha)
 
         # DAMO: No runtime apply needed - momentum decoding is built into the model
+
+        # Apply VCLS decoding if enabled
+        vcls_cleanup = None
+        if vcls_config is not None:
+            _, vcls_cleanup = apply_vcls_decode(
+                model=model,
+                input_ids=input_ids,
+                image_tensor=image_tensors,
+                vcls_config=vcls_config,
+                image_sizes=list(image_sizes),
+                question=cur_prompt,
+            )
 
         with torch.inference_mode():
             # OPERA decoding (standalone implementation)
@@ -364,6 +407,10 @@ def eval_model(args):
         if vista_config is not None and vista_config.use_sla:
             remove_logits_flag(model)
 
+        # Cleanup VCLS
+        if vcls_cleanup is not None:
+            vcls_cleanup()
+
         # DAMO: No cleanup needed - momentum decoding is built into the model
 
         outputs = tokenizer.batch_decode(output_ids, skip_special_tokens=True)[0].strip()
@@ -382,6 +429,10 @@ def eval_model(args):
     if vti_cleanup is not None:
         vti_cleanup()
         print("[VTI] VTI directions removed from model")
+
+    # Cleanup FFN Weaken
+    if ffn_weaken_cleanup is not None:
+        ffn_weaken_cleanup()
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
@@ -405,8 +456,8 @@ if __name__ == "__main__":
                              "PAI requires 'eager'. If not set, defaults to 'eager' for PAI.")
     # Decoding strategy
     parser.add_argument("--decode", type=str, default="greedy",
-                        choices=["greedy", "sampling", "beam", "pai", "vista", "vti", "opera", "damo", "vcd", "ild"],
-                        help="Decoding strategy: greedy, sampling, beam, pai, vista, vti, opera, damo, vcd, or ild")
+                        choices=["greedy", "sampling", "beam", "pai", "vista", "vti", "opera", "damo", "vcd", "ild", "vcls", "ffn_weaken"],
+                        help="Decoding strategy: greedy, sampling, beam, pai, vista, vti, opera, damo, vcd, ild, vcls, or ffn_weaken")
     # PAI-specific arguments (Official ECCV 2024 paper Section 5.1)
     parser.add_argument("--pai-use-attn", action="store_true", default=True,
                         help="PAI: Enable attention intervention")
@@ -509,6 +560,28 @@ if __name__ == "__main__":
                         help="VCD: Diffusion noise steps (default: 999 for POPE, use 500 for CHAIR)")
     parser.add_argument("--vcd-gamma", type=float, default=0.1,
                         help="VCD: Noise level per step γ (default: 0.1)")
+    # VCLS-specific arguments (Visual-Contrastive Latent Steering)
+    # Lightweight + Efficient: Single forward pass, task-adaptive strength
+    parser.add_argument("--vcls-strength", type=float, default=0.02,
+                        help="VCLS: Base steering strength (default: 0.02 for MME)")
+    parser.add_argument("--vcls-layers", type=str, default="18",
+                        help="VCLS: Critical layer indices, comma-separated (default: 18)")
+    parser.add_argument("--vcls-null-type", type=str, default="zero",
+                        choices=["zero", "gaussian", "diffusion"],
+                        help="VCLS: Null image type (default: zero)")
+    parser.add_argument("--vcls-task-type", type=str, default="auto",
+                        choices=["auto", "pope", "mme", "chair"],
+                        help="VCLS: Task type for auto strength selection (default: auto)")
+    parser.add_argument("--vcls-conditional", action="store_true", default=True,
+                        help="VCLS: Only steer when drifting from visual (default: True)")
+    parser.add_argument("--no-vcls-conditional", action="store_false", dest="vcls_conditional",
+                        help="VCLS: Always steer (unconditional)")
+
+    # FFN Weaken arguments (Layer 18 FFN weakening based on residual analysis)
+    parser.add_argument("--ffn-weaken-layer", type=int, default=18,
+                        help="FFN Weaken: Target layer for FFN weakening (default: 18)")
+    parser.add_argument("--ffn-weaken-strength", type=float, default=0.5,
+                        help="FFN Weaken: Weakening strength, 0.5 = reduce by 50%% (default: 0.5)")
     args = parser.parse_args()
 
     # Set default VTI data dir if not specified

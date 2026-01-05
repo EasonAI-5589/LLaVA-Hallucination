@@ -44,6 +44,24 @@ VCD_BETA=0.1
 VCD_NOISE_STEP=500     # 500 for CHAIR/MME, 999 for POPE
 VCD_GAMMA=0.1
 
+# ILD parameters (Iterative Latent Denoising - MME uses same as POPE: ILD-1)
+ILD_CRITICAL_LAYERS="17 18 19 20"
+ILD_DENOISE_STEPS=1    # ILD-1 for discriminative tasks
+ILD_BASE_STRENGTH=0.7
+ILD_MOMENTUM=0.9
+ILD_NOISE_THRESHOLD=0.5
+
+# VCLS parameters (Visual-Contrastive Latent Steering - Lightweight + Efficient)
+VCLS_STRENGTH=0.02      # MME optimal (from ILD ablation)
+VCLS_LAYERS="18"        # Layer 18 is the key layer
+VCLS_NULL_TYPE="zero"   # Null image type
+VCLS_TASK_TYPE="mme"    # Task type for strength selection
+VCLS_CONDITIONAL="--vcls-conditional"  # Only steer when needed
+
+# FFN Weaken parameters (Residual Analysis Based - Layer 18 Critical)
+FFN_WEAKEN_LAYER=18     # Layer 18 is the key decision layer
+FFN_WEAKEN_STRENGTH=0.02  # MME uses lower strength than POPE
+
 # Parse arguments
 while [[ $# -gt 0 ]]; do
     case $1 in
@@ -81,8 +99,24 @@ while [[ $# -gt 0 ]]; do
         --vcd-beta)       VCD_BETA="$2"; shift 2 ;;
         --vcd-noise-step) VCD_NOISE_STEP="$2"; shift 2 ;;
         --vcd-gamma)      VCD_GAMMA="$2"; shift 2 ;;
+        # ILD options
+        --ild-critical-layers) ILD_CRITICAL_LAYERS="$2"; shift 2 ;;
+        --ild-denoise-steps)   ILD_DENOISE_STEPS="$2"; shift 2 ;;
+        --ild-base-strength)   ILD_BASE_STRENGTH="$2"; shift 2 ;;
+        --ild-momentum)        ILD_MOMENTUM="$2"; shift 2 ;;
+        --ild-noise-threshold) ILD_NOISE_THRESHOLD="$2"; shift 2 ;;
+        # VCLS options
+        --vcls-strength)    VCLS_STRENGTH="$2"; shift 2 ;;
+        --vcls-layers)      VCLS_LAYERS="$2"; shift 2 ;;
+        --vcls-null-type)   VCLS_NULL_TYPE="$2"; shift 2 ;;
+        --vcls-task-type)   VCLS_TASK_TYPE="$2"; shift 2 ;;
+        --vcls-conditional) VCLS_CONDITIONAL="--vcls-conditional"; shift ;;
+        --no-vcls-conditional) VCLS_CONDITIONAL="--no-vcls-conditional"; shift ;;
+        # FFN Weaken options
+        --ffn-weaken-layer)    FFN_WEAKEN_LAYER="$2"; shift 2 ;;
+        --ffn-weaken-strength) FFN_WEAKEN_STRENGTH="$2"; shift 2 ;;
         -h|--help)
-            echo "Usage: $0 --decode <greedy|pai|vista|vti|damo|vcd>"
+            echo "Usage: $0 --decode <greedy|pai|vista|vti|damo|vcd|ild|vcls>"
             echo ""
             echo "PAI options (Official ECCV 2024):"
             echo "  --alpha       Attention amplification (default: 0.5)"
@@ -104,6 +138,16 @@ while [[ $# -gt 0 ]]; do
             echo "  --vcd-alpha      Contrastive weight (default: 1.0)"
             echo "  --vcd-beta       Plausibility threshold (default: 0.1)"
             echo "  --vcd-noise-step Diffusion steps (default: 500 for MME)"
+            echo ""
+            echo "VCLS options (Visual-Contrastive Latent Steering - Lightweight):"
+            echo "  --vcls-strength    Steering strength (default: 0.02 for MME)"
+            echo "  --vcls-layers      Critical layers (default: 18)"
+            echo "  --vcls-null-type   Null image type: zero/gaussian/diffusion (default: zero)"
+            echo "  --vcls-task-type   Task type: auto/pope/mme/chair (default: mme)"
+            echo ""
+            echo "FFN Weaken options (Residual Analysis Based):"
+            echo "  --ffn-weaken-layer    Target layer (default: 18)"
+            echo "  --ffn-weaken-strength Weakening strength (default: 0.02 for MME)"
             exit 0 ;;
         *) echo "Unknown option: $1"; exit 1 ;;
     esac
@@ -136,6 +180,14 @@ elif [ "$DECODE" == "damo" ]; then
     PARAM="${PARAM}_a${DAMO_ALPHA}_b1${DAMO_BETA1}_b2${DAMO_BETA2}_t${DAMO_TAU}"
 elif [ "$DECODE" == "vcd" ]; then
     PARAM="${PARAM}_a${VCD_ALPHA}_b${VCD_BETA}_n${VCD_NOISE_STEP}"
+elif [ "$DECODE" == "ild" ]; then
+    # Convert layers "17 18 19 20" to "17-20" for filename
+    ILD_LAYERS_SHORT=$(echo "$ILD_CRITICAL_LAYERS" | awk '{print $1"-"$NF}')
+    PARAM="${PARAM}_L${ILD_LAYERS_SHORT}_s${ILD_DENOISE_STEPS}_str${ILD_BASE_STRENGTH}_th${ILD_NOISE_THRESHOLD}_m${ILD_MOMENTUM}"
+elif [ "$DECODE" == "vcls" ]; then
+    PARAM="${PARAM}_L${VCLS_LAYERS}_str${VCLS_STRENGTH}_${VCLS_NULL_TYPE}"
+elif [ "$DECODE" == "ffn_weaken" ]; then
+    PARAM="${PARAM}_L${FFN_WEAKEN_LAYER}_str${FFN_WEAKEN_STRENGTH}"
 fi
 
 # Set temperature (VCD uses 1.0, others use 0)
@@ -151,6 +203,9 @@ echo "==> MME Decode: $DECODE, Token: $TOKEN"
 [ "$DECODE" == "vti" ] && echo "    VTI: visual=${USE_VTI_VISUAL}(alpha=${ALPHA_VISUAL}), textual=${USE_VTI_TEXTUAL}(alpha=${ALPHA_TEXTUAL})"
 [ "$DECODE" == "damo" ] && echo "    DAMO: alpha=${DAMO_ALPHA}, beta1=${DAMO_BETA1}, beta2=${DAMO_BETA2}, tau=${DAMO_TAU}"
 [ "$DECODE" == "vcd" ] && echo "    VCD: alpha=${VCD_ALPHA}, beta=${VCD_BETA}, noise_step=${VCD_NOISE_STEP}, temperature=${TEMPERATURE}"
+[ "$DECODE" == "ild" ] && echo "    ILD: steps=${ILD_DENOISE_STEPS}, strength=${ILD_BASE_STRENGTH}, layers=${ILD_CRITICAL_LAYERS}"
+[ "$DECODE" == "vcls" ] && echo "    VCLS: strength=${VCLS_STRENGTH}, layers=${VCLS_LAYERS}, null_type=${VCLS_NULL_TYPE}"
+[ "$DECODE" == "ffn_weaken" ] && echo "    FFN-Weaken: layer=${FFN_WEAKEN_LAYER}, strength=${FFN_WEAKEN_STRENGTH}"
 
 # Set default VTI data dir
 if [ "$DECODE" == "vti" ] && [ -z "$VTI_DATA_DIR" ]; then
@@ -172,6 +227,12 @@ elif [ "$DECODE" == "damo" ]; then
     DECODE_ARGS="--damo-alpha ${DAMO_ALPHA} --damo-beta1 ${DAMO_BETA1} --damo-beta2 ${DAMO_BETA2} --damo-tau ${DAMO_TAU} --damo-start-layer ${DAMO_START_LAYER}"
 elif [ "$DECODE" == "vcd" ]; then
     DECODE_ARGS="--vcd-alpha ${VCD_ALPHA} --vcd-beta ${VCD_BETA} --vcd-noise-step ${VCD_NOISE_STEP} --vcd-gamma ${VCD_GAMMA}"
+elif [ "$DECODE" == "ild" ]; then
+    DECODE_ARGS="--ild-critical-layers ${ILD_CRITICAL_LAYERS} --ild-denoise-steps ${ILD_DENOISE_STEPS} --ild-base-strength ${ILD_BASE_STRENGTH} --ild-momentum ${ILD_MOMENTUM} --ild-noise-threshold ${ILD_NOISE_THRESHOLD}"
+elif [ "$DECODE" == "vcls" ]; then
+    DECODE_ARGS="--vcls-strength ${VCLS_STRENGTH} --vcls-layers ${VCLS_LAYERS} --vcls-null-type ${VCLS_NULL_TYPE} --vcls-task-type ${VCLS_TASK_TYPE} ${VCLS_CONDITIONAL}"
+elif [ "$DECODE" == "ffn_weaken" ]; then
+    DECODE_ARGS="--ffn-weaken-layer ${FFN_WEAKEN_LAYER} --ffn-weaken-strength ${FFN_WEAKEN_STRENGTH}"
 fi
 
 # Python path
