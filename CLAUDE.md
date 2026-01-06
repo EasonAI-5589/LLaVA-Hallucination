@@ -30,6 +30,43 @@ Hallucination mitigation methods benchmark for Vision-Language Models (LLaVA-1.5
 | PAI | Done | alpha=0.5, gamma=1.1, cfg | 1508.88 | - |
 | VISTA | Done | vsv-lambda=0.01, sla-alpha=0.3 | 1476.55 | 330.71 |
 | DAMO | Done | beta1=0.05, beta2=0.20, tau=-0.30 | 1474.33 | - |
+| **ILD** | Done | **str=0.02, L18, steps=1** | **1512.33** | 357.86 |
+
+#### ILD MME 消融实验结果
+- **最佳配置**: str=0.02, layer=18, steps=1, threshold=0.5, momentum=0.9
+- **Perception**: 1512.33 (baseline=1505.72, **+6.6 improvement**)
+- **关键发现**:
+  - Layer 18 是唯一起作用的关键层
+  - 极低 strength (0.02) 是最优的，比 POPE 设置 (0.7) 低 35 倍
+  - denoise_steps=1 最优，增加步数反而降低性能
+  - noise_threshold 和 momentum 对结果无影响
+
+### VCLS (Visual-Contrastive Latent Steering) 实验结果
+
+#### 方法概述
+VCLS 使用视觉对比方向 `direction = normalize(h_visual - h_null)` 来引导 hidden states。
+
+#### CHAIR 结果 (500 samples)
+| Configuration | CHAIRs ↓ | CHAIRi ↓ | F1 | Δ CHAIRs |
+|--------------|----------|----------|-----|----------|
+| Greedy baseline | 67.0 | 39.6 | - | - |
+| **VISTA** (vsv=0.17, sla=0.3) | **35.8** | **30.6** | 61.5 | **-31.2** |
+| VCLS (mean + reverse + str=0.1) | 61.2 | 38.1 | 64.5 | -5.8 |
+
+#### 关键发现
+1. **VCLS 有效但效果有限**：减少 8.7% 的 CHAIRs（67.0→61.2）
+2. **VISTA 大幅领先**：减少 46.6% 的 CHAIRs（67.0→35.8）
+3. **Reverse direction 是关键**：正向 (h_visual - h_null) 会增加幻觉，反向才能减少
+4. **Strength 饱和**：0.05-0.2 范围内效果一致，无法进一步优化
+5. **Mean null image 最优**：优于 zero/gaussian null images
+
+#### 技术细节
+- **Null image types**: zero (all zeros), gaussian (noise), mean (gray 128)
+- **Critical layer**: Layer 18
+- **Steering 方式**: VISTA-style direction-space steering (保持 norm 不变)
+
+#### 结论
+VCLS 作为轻量级方法有一定效果，但 VISTA 的 SLA (Sensitive Layer Adaptation) 机制在开放生成任务上更为有效。ILD/VCLS 更适合二分类任务 (POPE) 和短答案任务 (MME)，不适合开放生成 (CHAIR)。
 
 ### mPLUG-Owl2 POPE ✅ 全部完成
 | Method | COCO | GQA | A-OKVQA | Status |

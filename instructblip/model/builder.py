@@ -18,11 +18,9 @@ PRETRAINED_MODEL_URLS = {
     "vicuna13b": "https://storage.googleapis.com/sfr-vision-language-research/LAVIS/models/InstructBLIP/instruct_blip_vicuna13b_trimmed.pth",
 }
 
-# LLM model paths (local or HuggingFace)
-# Use local paths if available, otherwise fall back to HuggingFace
-LOCAL_MODEL_PATH = "/share/project/guoyichen/models/instructblip-vicuna-7b"
+# LLM model paths (local)
 LLM_MODEL_PATHS = {
-    "vicuna7b": LOCAL_MODEL_PATH if os.path.exists(LOCAL_MODEL_PATH) else "lmsys/vicuna-7b-v1.1",
+    "vicuna7b": "/share/project/guoyichen/models/vicuna-7b-v1.1-extracted",
     "vicuna13b": "lmsys/vicuna-13b-v1.1",
 }
 

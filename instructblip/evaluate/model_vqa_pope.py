@@ -192,6 +192,9 @@ def eval_model(args):
             elif decode_method == "damo":
                 outputs = generate_with_damo(model, samples, args)
 
+            elif decode_method == "ffn_weaken":
+                outputs = generate_with_ffn_weaken(model, samples, args)
+
             else:
                 raise ValueError(f"Unknown decode method: {decode_method}")
 
@@ -518,15 +521,151 @@ def generate_with_damo(model, samples, args):
     return outputs
 
 
+def generate_with_ffn_weaken(model, samples, args):
+    """
+    Generate with FFN Weaken decode method.
+
+    FFN Weaken - Weakens FFN output at a specific layer to reduce hallucination.
+    Based on residual analysis findings that FFN over-correction causes hallucinations.
+
+    Key findings from LLaVA ablation:
+        - POPE: optimal at Layer=18, Strength=0.6-0.7
+        - MME: optimal at Layer=17, Strength=0.01-0.02
+    """
+    from instructblip.decode import FFNWeakenConfig, apply_ffn_weaken_instructblip
+
+    # Build FFN Weaken config
+    ffn_config = FFNWeakenConfig(
+        target_layer=args.ffn_weaken_layer,
+        strength=args.ffn_weaken_strength,
+    )
+
+    print(f"[FFN-Weaken] Config: layer={ffn_config.target_layer}, strength={ffn_config.strength}")
+
+    # Apply FFN weakening
+    cleanup_fn = apply_ffn_weaken_instructblip(model, ffn_config)
+
+    # Generate using standard InstructBLIP generate
+    try:
+        outputs = model.generate(
+            samples,
+            use_nucleus_sampling=args.use_nucleus_sampling,
+            num_beams=args.num_beams,
+            max_length=args.max_new_tokens,
+            min_length=1,
+            top_p=args.top_p,
+            temperature=args.temperature,
+        )
+    finally:
+        # Always cleanup
+        cleanup_fn()
+
+    return outputs
+
+
+def eval_model_batch(args, question_files, answers_files):
+    """Run POPE evaluation on multiple files with single model load."""
+    # Load model ONCE
+    print(f"Loading InstructBLIP {args.model_type}...")
+    model, vis_processor = load_instructblip_model(
+        model_type=args.model_type,
+        llm_model=args.llm_model,
+        device="cuda" if torch.cuda.is_available() else "cpu",
+        precision=args.precision,
+    )
+
+    decode_method = args.decode.lower() if args.decode else "greedy"
+    print(f"[INFO] Using decode method: {decode_method}")
+    print(f"[INFO] Processing {len(question_files)} files with single model load")
+
+    # Process each file
+    for idx, q_file in enumerate(question_files):
+        a_file = answers_files[idx] if answers_files else q_file.replace(".json", "_answers.jsonl")
+        print(f"\n[{idx+1}/{len(question_files)}] Processing: {os.path.basename(q_file)}")
+
+        # Load questions
+        with open(q_file, "r") as f:
+            questions = [json.loads(line) for line in f]
+
+        # Handle chunking
+        questions = get_chunk(questions, args.num_chunks, args.chunk_idx)
+
+        # Create data loader
+        data_loader = create_data_loader(
+            questions,
+            args.image_folder,
+            vis_processor,
+            batch_size=1,
+            num_workers=args.num_workers,
+        )
+
+        # Create output directory
+        os.makedirs(os.path.dirname(a_file), exist_ok=True)
+
+        # Run evaluation (reuse the generation logic from eval_model)
+        ans_file = open(a_file, "w")
+
+        for batch in tqdm(data_loader, desc="Evaluating"):
+            images = batch["images"].to(model.device)
+            questions_text = batch["questions"]
+            question_ids = batch["question_ids"]
+            image_files = batch["image_files"]
+
+            prompts = [q + " Answer the question using a single word or phrase." for q in questions_text]
+            samples = {"image": images, "prompt": prompts}
+
+            with torch.no_grad():
+                if decode_method == "greedy":
+                    outputs = model.generate(
+                        samples,
+                        use_nucleus_sampling=args.use_nucleus_sampling,
+                        num_beams=args.num_beams,
+                        max_length=args.max_new_tokens,
+                        min_length=1,
+                        top_p=args.top_p,
+                        temperature=args.temperature,
+                    )
+                elif decode_method == "ffn_weaken":
+                    outputs = generate_with_ffn_weaken(model, samples, args)
+                else:
+                    outputs = model.generate(
+                        samples,
+                        use_nucleus_sampling=args.use_nucleus_sampling,
+                        num_beams=args.num_beams,
+                        max_length=args.max_new_tokens,
+                        min_length=1,
+                        top_p=args.top_p,
+                        temperature=args.temperature,
+                    )
+
+            for qid, img_file, output in zip(question_ids, image_files, outputs):
+                ans_file.write(json.dumps({
+                    "question_id": qid,
+                    "image": img_file,
+                    "text": output,
+                }) + "\n")
+
+        ans_file.close()
+        print(f"Saved answers to {a_file}")
+
+    print(f"\n[INFO] Batch processing complete! Processed {len(question_files)} files.")
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--model-type", type=str, default="vicuna7b",
                         choices=["vicuna7b", "vicuna13b"])
     parser.add_argument("--llm-model", type=str, default=None,
                         help="Path to LLM model (optional)")
-    parser.add_argument("--question-file", type=str, required=True)
+    parser.add_argument("--question-file", type=str, default=None,
+                        help="Single question file (legacy)")
+    parser.add_argument("--question-files", type=str, default=None,
+                        help="Comma-separated question files for batch processing")
     parser.add_argument("--image-folder", type=str, required=True)
-    parser.add_argument("--answers-file", type=str, required=True)
+    parser.add_argument("--answers-file", type=str, default=None,
+                        help="Single answers file (legacy)")
+    parser.add_argument("--answers-files", type=str, default=None,
+                        help="Comma-separated answers files for batch processing")
     parser.add_argument("--precision", type=str, default="fp16",
                         choices=["fp16", "fp32"])
     parser.add_argument("--num-chunks", type=int, default=1)
@@ -542,7 +681,7 @@ def main():
 
     # Decode method
     parser.add_argument("--decode", type=str, default="greedy",
-                        choices=["greedy", "pai", "vista", "vcd", "damo"],
+                        choices=["greedy", "pai", "vista", "vcd", "damo", "ffn_weaken"],
                         help="Decoding method to use")
 
     # PAI parameters
@@ -587,8 +726,26 @@ def main():
     parser.add_argument("--damo-start-layer", type=int, default=16,
                         help="DAMO start layer for monitoring (official: 16)")
 
+    # FFN Weaken parameters
+    parser.add_argument("--ffn-weaken-layer", type=int, default=18,
+                        help="FFN weaken target layer (default: 18)")
+    parser.add_argument("--ffn-weaken-strength", type=float, default=0.5,
+                        help="FFN weaken strength (0.5 = 50%% reduction)")
+
     args = parser.parse_args()
-    eval_model(args)
+
+    # Handle batch processing mode
+    if args.question_files:
+        q_files = args.question_files.split(",")
+        a_files = args.answers_files.split(",") if args.answers_files else None
+        if a_files and len(q_files) != len(a_files):
+            raise ValueError("Number of question files must match answer files")
+        eval_model_batch(args, q_files, a_files)
+    else:
+        # Legacy single file mode
+        if not args.question_file or not args.answers_file:
+            raise ValueError("Either --question-files or --question-file/--answers-file required")
+        eval_model(args)
 
 
 if __name__ == "__main__":

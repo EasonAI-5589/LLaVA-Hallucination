@@ -34,6 +34,9 @@ from .vcd_utils import VCDConfig, VCDLogitsProcessorInstructBLIP, create_distort
 # DAMO
 from .damo import DAMOConfig, DAMOState, apply_damo_decode_instructblip
 
+# FFN Weaken
+from .ffn_weaken import FFNWeakenConfig, apply_ffn_weaken, apply_ffn_weaken_instructblip
+
 __all__ = [
     # PAI
     'llama_modify_instructblip', 'CFGLogitsInstructBLIP',
@@ -48,4 +51,6 @@ __all__ = [
     'VCDConfig', 'VCDLogitsProcessorInstructBLIP', 'create_distorted_image', 'apply_vcd_decode_instructblip',
     # DAMO
     'DAMOConfig', 'DAMOState', 'apply_damo_decode_instructblip',
+    # FFN Weaken
+    'FFNWeakenConfig', 'apply_ffn_weaken', 'apply_ffn_weaken_instructblip',
 ]

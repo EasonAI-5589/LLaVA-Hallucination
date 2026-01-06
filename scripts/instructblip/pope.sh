@@ -54,6 +54,11 @@ DAMO_TAU=-0.30
 # start_layer=16: monitor second half of 32 layers (paper shows hallucination surges in later layers)
 DAMO_START_LAYER=16
 
+# FFN Weaken defaults - based on LLaVA ablation results
+# POPE optimal: Layer=18, Strength=0.6
+FFN_WEAKEN_LAYER=18
+FFN_WEAKEN_STRENGTH=0.6
+
 # Parse arguments
 while [[ $# -gt 0 ]]; do
     case $1 in
@@ -139,6 +144,15 @@ while [[ $# -gt 0 ]]; do
             ;;
         --damo-start-layer)
             DAMO_START_LAYER="$2"
+            shift 2
+            ;;
+        # FFN Weaken options
+        --ffn-weaken-layer)
+            FFN_WEAKEN_LAYER="$2"
+            shift 2
+            ;;
+        --ffn-weaken-strength)
+            FFN_WEAKEN_STRENGTH="$2"
             shift 2
             ;;
         *)
@@ -238,9 +252,13 @@ case $DECODE in
         echo "DAMO: alpha=$DAMO_ALPHA, beta1=$DAMO_BETA1, beta2=$DAMO_BETA2, tau=$DAMO_TAU, start_layer=$DAMO_START_LAYER"
         echo "⚠️  WARNING: DAMO paper did NOT test InstructBLIP! This is our own adaptation."
         ;;
+    ffn_weaken)
+        DECODE_ARGS="--decode ffn_weaken --ffn-weaken-layer $FFN_WEAKEN_LAYER --ffn-weaken-strength $FFN_WEAKEN_STRENGTH"
+        echo "FFN Weaken: layer=$FFN_WEAKEN_LAYER, strength=$FFN_WEAKEN_STRENGTH"
+        ;;
     *)
         echo "Unknown decode method: $DECODE"
-        echo "Supported: greedy, pai, vista, vcd, damo"
+        echo "Supported: greedy, pai, vista, vcd, damo, ffn_weaken"
         exit 1
         ;;
 esac
