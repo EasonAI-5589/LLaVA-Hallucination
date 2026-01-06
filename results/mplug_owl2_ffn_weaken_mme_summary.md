@@ -60,6 +60,41 @@
 | L27 | 0.01 | 1459.48 | +0.00 | |
 | L28 | 0.02 | 1460.37 | +0.89 | |
 
+## Best Config Detailed Scores (L1 str=0.05)
+
+### Perception Sub-tasks
+
+| Sub-task | Score |
+|----------|-------|
+| Existence | 185.0 |
+| Count | 160.0 |
+| Position | 85.0 |
+| Color | 155.0 |
+| Posters | 160.2 |
+| Celebrity | 163.5 |
+| Scene | 153.5 |
+| Landmark | 161.8 |
+| Artwork | 137.3 |
+| OCR | 102.5 |
+| **Total Perception** | **1463.7** |
+
+### Cognition Sub-tasks
+
+| Sub-task | Score |
+|----------|-------|
+| Commonsense Reasoning | 115.7 |
+| Numerical Calculation | 42.5 |
+| Text Translation | 87.5 |
+| Code Reasoning | 62.5 |
+| **Total Cognition** | **308.2** |
+
+### LaTeX Table Format
+
+```latex
+% Perception: Exist, Count, Pos, Color, Poster, Celeb, Scene, Land, Art, OCR
+& FADE & 185.0 & 160.0 & 85.0 & 155.0 & 160.2 & 163.5 & 153.5 & 161.8 & 137.3 & 102.5 \\
+```
+
 ## Key Findings
 
 1. **Layer 1 is the most effective** - The earliest layer has the biggest impact on hallucination
