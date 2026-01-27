@@ -36,6 +36,12 @@ from .vcd_utils import VCDConfig, VCDLogitsProcessor, prepare_vcd_inputs, apply_
 # FFN Weaken - Simple intervention to weaken Layer 18 FFN output
 from .ffn_weaken import FFNWeakenConfig, apply_ffn_weaken
 
+# SPIN - Selective Pruning of Image-attending Heads
+from .spin_attention import SPINConfig, apply_spin, update_spin_indices
+
+# DoLa - Decoding by Contrasting Layers (ICLR 2024)
+from .dola_decoding import DoLaConfig, DoLaLogitsProcessor, apply_dola_decode, dola_generate
+
 __all__ = [
     # PAI
     'llama_modify', 'CFGLogits', 'PAIConfig', 'apply_pai_decode',
@@ -59,4 +65,8 @@ __all__ = [
     'VCDConfig', 'VCDLogitsProcessor', 'prepare_vcd_inputs', 'apply_vcd_decode', 'vcd_generate',
     # FFN Weaken
     'FFNWeakenConfig', 'apply_ffn_weaken',
+    # SPIN
+    'SPINConfig', 'apply_spin', 'update_spin_indices',
+    # DoLa
+    'DoLaConfig', 'DoLaLogitsProcessor', 'apply_dola_decode', 'dola_generate',
 ]

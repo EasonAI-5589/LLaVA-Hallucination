@@ -17,6 +17,9 @@ Hallucination mitigation methods for Large Vision-Language Models (LVLMs), based
 | **VISTA** | [ICML 2025](https://arxiv.org/abs/2502.03628)           | [GitHub](https://github.com/LzVv123456/VISTA) | Visual Information Steering    |
 | **DAMO**  | [ICLR 2025](https://openreview.net/forum?id=JUr0YOMvZA) | [GitHub](https://github.com/tunantu/DAMO)     | Momentum Accumulation Decoding |
 | **VCD**   | [CVPR 2024 Highlight](https://arxiv.org/abs/2311.16922) | [GitHub](https://github.com/DAMO-NLP-SG/VCD)  | Visual Contrastive Decoding    |
+| **SeeMe** | [ICML 2026](https://arxiv.org/)                         | -                                             | Two-stage Visual Token Selection |
+| **SPIN**  | -                                                       | -                                             | Selective Head Pruning           |
+| **DoLa**  | [ICLR 2024](https://arxiv.org/abs/2309.03883)           | [GitHub](https://github.com/voidism/DoLa)     | Decoding by Contrasting Layers   |
 | VTI             | [ICLR 2025](https://arxiv.org/abs/2410.15778)           | [GitHub](https://github.com/shengliu66/VTI)   | *To be Completed*            |
 | OPERA           | [CVPR 2024](https://arxiv.org/abs/2311.17911)           | [GitHub](https://github.com/shikiw/OPERA)     | *To be Completed*            |
 | ICD             | [ACL 2024](https://arxiv.org/abs/2403.18715)            | [GitHub](https://github.com/p1k0pan/ICD)      | *To be Completed*            |
@@ -154,6 +157,31 @@ CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/pope_decode.sh \
     --vcd-alpha 1.0 \
     --vcd-beta 0.1 \
     --vcd-noise-step 999
+
+# ========== SeeMe [ICML 2026] ==========
+# SeeMe - Two-stage visual token selection: K=14, retain_ratio=0.05, top_k=2, select_n=54
+CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/pope_decode.sh \
+    --decode seeme \
+    --dataset coco \
+    --seeme-k 14 \
+    --seeme-retain-ratio 0.05 \
+    --seeme-top-k 2 \
+    --seeme-select-n 54
+
+# ========== SPIN ==========
+# SPIN - Selective Pruning of Image-attending Heads
+CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/pope_decode.sh \
+    --decode spin \
+    --dataset coco \
+    --spin-routed-head 0.8 \
+    --spin-small-num-mask 0.1
+
+# ========== DoLa [ICLR 2024] ==========
+# DoLa - Decoding by Contrasting Layers
+# Official 7B settings: early_exit_layers = 0,2,4,6,8,10,12,14,32
+CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/pope_decode.sh \
+    --decode dola \
+    --dataset coco
 ```
 
 ### CHAIR Evaluation
@@ -211,7 +239,7 @@ CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/chair.sh \
 bash scripts/v1_5/7b/pope_decode.sh --help
 
 Common:
-  --decode     Decoding strategy: greedy, pai, vista, vti, damo, vcd (default: greedy)
+  --decode     Decoding strategy: greedy, pai, vista, vti, damo, vcd, seeme, spin, dola (default: greedy)
   --dataset    Dataset: coco, gqa, aokvqa (default: coco)
   --token      Visual token number (default: 576)
 
@@ -248,6 +276,26 @@ VCD options (Official CVPR 2024 Section 4.1):
   --vcd-beta              Adaptive plausibility threshold β (default: 0.1)
   --vcd-noise-step        Diffusion noise steps (POPE: 999, CHAIR: 500)
   --vcd-gamma             Noise level per step γ (default: 0.1)
+
+SeeMe options (ICML 2026):
+  --seeme-k               Layer index for token selection (default: 14)
+  --seeme-retain-ratio    Stage 1 retention ratio (default: 0.05)
+  --seeme-top-k           Number of neighbors for fusion (default: 2)
+  --seeme-select-n        Stage 2 selection count (default: 54)
+  --seeme-attention-mode  Attention mode: text_image, cls, last_token (default: text_image)
+
+SPIN options (Selective Head Pruning):
+  --spin-routed-head      Fraction of heads to activate (default: 0.8)
+  --spin-small-num-mask   Scaling factor for unselected heads (default: 0.1)
+  --spin-start-layer      First layer to apply SPIN (default: 0)
+  --spin-end-layer        Last layer to apply SPIN (default: 32)
+
+DoLa options (ICLR 2024 - Decoding by Contrasting Layers):
+  --dola-mature-layer     Mature layer index (default: 32 for 7B)
+  --dola-premature-layer  Premature layer for static mode (default: dynamic)
+  --dola-candidate-layers Candidate layers for dynamic mode (default: 0,2,4,6,8,10,12,14)
+  --dola-relative-top     Relative top filter threshold (default: 0.1)
+  Note: Official 7B settings: early_exit_layers = 0,2,4,6,8,10,12,14,32
 ```
 
 ---

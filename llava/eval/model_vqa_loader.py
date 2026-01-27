@@ -13,6 +13,8 @@ from llava.decode import OPERAConfig, compute_key_position, run_opera_generate
 # DAMO: No decode import needed - use pruning_method="damo" when loading model
 from llava.decode import VCDConfig, prepare_vcd_inputs, vcd_generate
 from llava.decode import FFNWeakenConfig, apply_ffn_weaken
+from llava.decode import SPINConfig, apply_spin, update_spin_indices
+from llava.decode import DoLaConfig, dola_generate
 from llava.conversation import conv_templates, SeparatorStyle
 from llava.model.builder import load_pretrained_model
 from llava.utils import disable_torch_init
@@ -90,10 +92,12 @@ def eval_model(args):
     model_name = get_model_name_from_path(model_path)
 
     # Determine attention implementation
-    # PAI requires eager attention (not SDPA/Flash) to modify attention weights
+    # PAI and SPIN require eager attention (not SDPA/Flash) to modify attention weights
     attn_impl = args.attn_implementation
     if attn_impl is None and args.decode == "pai":
         attn_impl = "eager"  # PAI requires eager attention
+    if attn_impl is None and args.decode == "spin":
+        attn_impl = "eager"  # SPIN requires eager attention
     if attn_impl:
         print(f"[INFO] Using {attn_impl} attention implementation")
 
@@ -106,6 +110,9 @@ def eval_model(args):
     elif args.decode == "ild":
         pruning_method = "ild"
         print(f"[ILD] Using Iterative Latent Denoising")
+    elif args.decode == "seeme":
+        pruning_method = "seeme"
+        print(f"[SeeMe] Using two-stage visual token selection and fusion")
 
     tokenizer, model, image_processor, context_len = load_pretrained_model(
         model_path, args.model_base, model_name,
@@ -257,6 +264,54 @@ def eval_model(args):
         print(f"[FFN-Weaken] Config: target_layer={ffn_config.target_layer}, "
               f"strength={ffn_config.strength}")
 
+    # SeeMe configuration (only used when --decode seeme)
+    # Two-stage visual token selection and fusion (ICML 2026)
+    if args.decode == 'seeme':
+        model.seeme_params = {
+            "K": args.seeme_k,
+            "retain_ratio": args.seeme_retain_ratio,
+            "top_k": args.seeme_top_k,
+            "select_n": args.seeme_select_n,
+            "attention_mode": args.seeme_attention_mode,
+        }
+        print(f"[SeeMe] Config: K={args.seeme_k}, retain_ratio={args.seeme_retain_ratio}, "
+              f"top_k={args.seeme_top_k}, select_n={args.seeme_select_n}, "
+              f"attention_mode={args.seeme_attention_mode}")
+
+    # SPIN configuration (only used when --decode spin)
+    # Selective Pruning of Image-attending Heads
+    spin_config = None
+    spin_cleanup = None
+    if args.decode == 'spin':
+        spin_config = SPINConfig(
+            routed_head=args.spin_routed_head,
+            small_num_mask=args.spin_small_num_mask,
+            start_layer=args.spin_start_layer,
+            end_layer=args.spin_end_layer,
+        )
+        print(f"[SPIN] Config: routed_head={spin_config.routed_head}, "
+              f"small_num_mask={spin_config.small_num_mask}, "
+              f"start_layer={spin_config.start_layer}, end_layer={spin_config.end_layer}")
+
+    # DoLa configuration (only used when --decode dola)
+    # Decoding by Contrasting Layers (ICLR 2024)
+    dola_config = None
+    if args.decode == 'dola':
+        candidate_layers = [int(x) for x in args.dola_candidate_layers.split(',')]
+        dola_config = DoLaConfig(
+            mature_layer=args.dola_mature_layer,
+            premature_layer=args.dola_premature_layer,
+            candidate_premature_layers=candidate_layers,
+            relative_top=args.dola_relative_top,
+            mode='static' if args.dola_premature_layer is not None else 'dynamic',
+        )
+        print(f"[DoLa] Config: mature_layer={dola_config.mature_layer}, "
+              f"mode={dola_config.mode}, relative_top={dola_config.relative_top}")
+        if dola_config.mode == 'static':
+            print(f"[DoLa] Static mode: premature_layer={dola_config.premature_layer}")
+        else:
+            print(f"[DoLa] Dynamic mode: candidate_layers={dola_config.candidate_premature_layers}")
+
     data_bar = tqdm(zip(data_loader, questions), total=len(questions))
     for (input_ids, image_tensors, image_sizes), line in data_bar:
         idx = line["question_id"]
@@ -304,6 +359,19 @@ def eval_model(args):
         if vista_config is not None and vista_config.use_sla:
             add_logits_flag(model, True, vista_config.sla_layers, vista_config.sla_alpha)
 
+        # Apply SPIN if enabled
+        if spin_config is not None:
+            # Find image token position
+            img_positions = (input_ids[0] == IMAGE_TOKEN_INDEX).nonzero(as_tuple=True)[0]
+            if len(img_positions) > 0:
+                img_start_idx = img_positions[0].item()
+                img_end_idx = img_start_idx + args.visual_token_num
+                # Apply or update SPIN
+                if spin_cleanup is None:
+                    spin_cleanup = apply_spin(model, img_start_idx, img_end_idx, spin_config)
+                else:
+                    update_spin_indices(model, img_start_idx, img_end_idx, spin_config)
+
         # DAMO: No runtime apply needed - momentum decoding is built into the model
 
         with torch.inference_mode():
@@ -345,6 +413,24 @@ def eval_model(args):
                     image_sizes=image_sizes,
                 )
                 # Extract only the generated tokens (skip input_ids which contain IMAGE_TOKEN_INDEX)
+                output_ids = output_ids[:, input_token_len:]
+                visual_token_num = args.visual_token_num
+            elif dola_config is not None:
+                # DoLa decoding (Decoding by Contrasting Layers)
+                input_token_len = input_ids.shape[1]
+
+                output_ids, premature_dist = dola_generate(
+                    model,
+                    input_ids,
+                    dola_config,
+                    images=image_tensors,
+                    image_sizes=image_sizes,
+                    max_new_tokens=args.max_new_tokens,
+                    temperature=args.temperature if args.temperature > 0 else 0.0,
+                    top_p=args.top_p if args.top_p else 1.0,
+                    do_sample=args.temperature > 0,
+                )
+                # Extract only the generated tokens
                 output_ids = output_ids[:, input_token_len:]
                 visual_token_num = args.visual_token_num
             else:
@@ -400,6 +486,11 @@ def eval_model(args):
     if ffn_weaken_cleanup is not None:
         ffn_weaken_cleanup()
 
+    # Cleanup SPIN
+    if spin_cleanup is not None:
+        spin_cleanup()
+        print("[SPIN] SPIN modifications removed from model")
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--model-path", type=str, default="facebook/opt-350m")
@@ -422,8 +513,8 @@ if __name__ == "__main__":
                              "PAI requires 'eager'. If not set, defaults to 'eager' for PAI.")
     # Decoding strategy
     parser.add_argument("--decode", type=str, default="greedy",
-                        choices=["greedy", "sampling", "beam", "pai", "vista", "vti", "opera", "damo", "vcd", "ild", "ffn_weaken"],
-                        help="Decoding strategy: greedy, sampling, beam, pai, vista, vti, opera, damo, vcd, ild, or ffn_weaken")
+                        choices=["greedy", "sampling", "beam", "pai", "vista", "vti", "opera", "damo", "vcd", "ild", "ffn_weaken", "seeme", "spin", "dola"],
+                        help="Decoding strategy: greedy, sampling, beam, pai, vista, vti, opera, damo, vcd, ild, ffn_weaken, seeme, spin, or dola")
     # PAI-specific arguments (Official ECCV 2024 paper Section 5.1)
     parser.add_argument("--pai-use-attn", action="store_true", default=True,
                         help="PAI: Enable attention intervention")
@@ -531,6 +622,37 @@ if __name__ == "__main__":
                         help="FFN Weaken: Target layer for FFN weakening (default: 18)")
     parser.add_argument("--ffn-weaken-strength", type=float, default=0.5,
                         help="FFN Weaken: Weakening strength, 0.5 = reduce by 50%% (default: 0.5)")
+    # SeeMe - Two-stage visual token selection (ICML 2026)
+    parser.add_argument("--seeme-k", type=int, default=14,
+                        help="SeeMe: Layer index for token selection (default: 14)")
+    parser.add_argument("--seeme-retain-ratio", type=float, default=0.05,
+                        help="SeeMe: Stage 1 retention ratio (default: 0.05)")
+    parser.add_argument("--seeme-top-k", type=int, default=2,
+                        help="SeeMe: Number of neighbors for token fusion (default: 2)")
+    parser.add_argument("--seeme-select-n", type=int, default=54,
+                        help="SeeMe: Stage 2 selection count (default: 54)")
+    parser.add_argument("--seeme-attention-mode", type=str, default="text_image",
+                        choices=["text_image", "cls", "last_token"],
+                        help="SeeMe: Attention mode for selection (default: text_image)")
+    # SPIN - Selective Pruning of Image-attending Heads
+    parser.add_argument("--spin-routed-head", type=float, default=0.8,
+                        help="SPIN: Fraction of heads to activate (default: 0.8)")
+    parser.add_argument("--spin-small-num-mask", type=float, default=0.1,
+                        help="SPIN: Scaling factor for unselected heads (default: 0.1)")
+    parser.add_argument("--spin-start-layer", type=int, default=0,
+                        help="SPIN: First layer to apply SPIN (default: 0)")
+    parser.add_argument("--spin-end-layer", type=int, default=32,
+                        help="SPIN: Last layer to apply SPIN (default: 32)")
+    # DoLa - Decoding by Contrasting Layers (ICLR 2024)
+    # Official 7B settings: early_exit_layers = 0,2,4,6,8,10,12,14,32
+    parser.add_argument("--dola-mature-layer", type=int, default=32,
+                        help="DoLa: Mature layer index (default: 32 for 7B model)")
+    parser.add_argument("--dola-premature-layer", type=int, default=None,
+                        help="DoLa: Premature layer for static mode (default: None, use dynamic)")
+    parser.add_argument("--dola-candidate-layers", type=str, default="0,2,4,6,8,10,12,14",
+                        help="DoLa: Candidate premature layers for dynamic mode (default: 0,2,4,6,8,10,12,14)")
+    parser.add_argument("--dola-relative-top", type=float, default=0.1,
+                        help="DoLa: Relative top filter threshold (default: 0.1)")
     args = parser.parse_args()
 
     # Set default VTI data dir if not specified

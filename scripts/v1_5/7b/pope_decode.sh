@@ -56,6 +56,26 @@ ILD_NOISE_THRESHOLD=0.5            # Noise detection threshold
 FFN_WEAKEN_LAYER=18                # Target layer for FFN weakening
 FFN_WEAKEN_STRENGTH=0.5            # Weakening strength (0.5 = reduce by 50%)
 
+# SeeMe parameters (ICML 2026 - Two-stage visual token selection)
+SEEME_K=14                         # Layer index for token selection
+SEEME_RETAIN_RATIO=0.05            # Stage 1 retention ratio
+SEEME_TOP_K=2                      # Number of neighbors for fusion
+SEEME_SELECT_N=54                  # Stage 2 selection count
+SEEME_ATTENTION_MODE="text_image"  # Attention mode: text_image, cls, last_token
+
+# SPIN parameters (Selective Pruning of Image-attending Heads)
+SPIN_ROUTED_HEAD=0.8               # Fraction of heads to activate
+SPIN_SMALL_NUM_MASK=0.1            # Scaling factor for unselected heads
+SPIN_START_LAYER=0                 # First layer to apply SPIN
+SPIN_END_LAYER=32                  # Last layer to apply SPIN
+
+# DoLa parameters (ICLR 2024 - Decoding by Contrasting Layers)
+# Official settings for 7B model: early_exit_layers = 0,2,4,6,8,10,12,14,32
+DOLA_MATURE_LAYER=32               # Mature layer (last layer for 7B)
+DOLA_PREMATURE_LAYER=""            # Premature layer for static mode (empty = dynamic)
+DOLA_CANDIDATE_LAYERS="0,2,4,6,8,10,12,14"  # Candidate layers for dynamic mode
+DOLA_RELATIVE_TOP=0.1              # Relative top filter threshold
+
 # Parse arguments
 while [[ $# -gt 0 ]]; do
     case $1 in
@@ -103,6 +123,22 @@ while [[ $# -gt 0 ]]; do
         # FFN Weaken options (Based on residual analysis report)
         --ffn-weaken-layer)     FFN_WEAKEN_LAYER="$2"; shift 2 ;;
         --ffn-weaken-strength)  FFN_WEAKEN_STRENGTH="$2"; shift 2 ;;
+        # SeeMe options (ICML 2026 - Two-stage visual token selection)
+        --seeme-k)              SEEME_K="$2"; shift 2 ;;
+        --seeme-retain-ratio)   SEEME_RETAIN_RATIO="$2"; shift 2 ;;
+        --seeme-top-k)          SEEME_TOP_K="$2"; shift 2 ;;
+        --seeme-select-n)       SEEME_SELECT_N="$2"; shift 2 ;;
+        --seeme-attention-mode) SEEME_ATTENTION_MODE="$2"; shift 2 ;;
+        # SPIN options (Selective Pruning of Image-attending Heads)
+        --spin-routed-head)     SPIN_ROUTED_HEAD="$2"; shift 2 ;;
+        --spin-small-num-mask)  SPIN_SMALL_NUM_MASK="$2"; shift 2 ;;
+        --spin-start-layer)     SPIN_START_LAYER="$2"; shift 2 ;;
+        --spin-end-layer)       SPIN_END_LAYER="$2"; shift 2 ;;
+        # DoLa options (ICLR 2024 - Decoding by Contrasting Layers)
+        --dola-mature-layer)    DOLA_MATURE_LAYER="$2"; shift 2 ;;
+        --dola-premature-layer) DOLA_PREMATURE_LAYER="$2"; shift 2 ;;
+        --dola-candidate-layers) DOLA_CANDIDATE_LAYERS="$2"; shift 2 ;;
+        --dola-relative-top)    DOLA_RELATIVE_TOP="$2"; shift 2 ;;
         -h|--help)
             echo "Usage: $0 --decode <greedy|pai|vista|vti|damo|vcd> --dataset <gqa|coco|aokvqa>"
             echo ""
@@ -153,6 +189,25 @@ while [[ $# -gt 0 ]]; do
             echo "FFN Weaken options (Based on residual analysis report):"
             echo "  --ffn-weaken-layer      Target layer for FFN weakening (default: 18)"
             echo "  --ffn-weaken-strength   Weakening strength, 0.5 = reduce by 50% (default: 0.5)"
+            echo ""
+            echo "SeeMe options (ICML 2026 - Two-stage visual token selection):"
+            echo "  --seeme-k               Layer index for token selection (default: 14)"
+            echo "  --seeme-retain-ratio    Stage 1 retention ratio (default: 0.05)"
+            echo "  --seeme-top-k           Number of neighbors for fusion (default: 2)"
+            echo "  --seeme-select-n        Stage 2 selection count (default: 54)"
+            echo "  --seeme-attention-mode  Attention mode: text_image, cls, last_token (default: text_image)"
+            echo ""
+            echo "SPIN options (Selective Pruning of Image-attending Heads):"
+            echo "  --spin-routed-head      Fraction of heads to activate (default: 0.8)"
+            echo "  --spin-small-num-mask   Scaling factor for unselected heads (default: 0.1)"
+            echo "  --spin-start-layer      First layer to apply SPIN (default: 0)"
+            echo "  --spin-end-layer        Last layer to apply SPIN (default: 32)"
+            echo ""
+            echo "DoLa options (ICLR 2024 - Decoding by Contrasting Layers):"
+            echo "  --dola-mature-layer     Mature layer index, -1 for last layer (default: -1)"
+            echo "  --dola-premature-layer  Premature layer for static mode (default: dynamic)"
+            echo "  --dola-candidate-layers Candidate layers for dynamic mode (default: 0,2,4,6,8,10,12,14)"
+            echo "  --dola-relative-top     Relative top filter threshold (default: 0.1)"
             exit 0 ;;
         *) echo "Unknown option: $1"; exit 1 ;;
     esac
@@ -207,6 +262,12 @@ elif [ "$DECODE" == "ild" ]; then
     PARAM="${PARAM}_s${ILD_DENOISE_STEPS}_str${ILD_BASE_STRENGTH}"
 elif [ "$DECODE" == "ffn_weaken" ]; then
     PARAM="${PARAM}_l${FFN_WEAKEN_LAYER}_s${FFN_WEAKEN_STRENGTH}"
+elif [ "$DECODE" == "seeme" ]; then
+    PARAM="${PARAM}_k${SEEME_K}_r${SEEME_RETAIN_RATIO}_tk${SEEME_TOP_K}_sn${SEEME_SELECT_N}"
+elif [ "$DECODE" == "spin" ]; then
+    PARAM="${PARAM}_rh${SPIN_ROUTED_HEAD}_sm${SPIN_SMALL_NUM_MASK}"
+elif [ "$DECODE" == "dola" ]; then
+    PARAM="${PARAM}_rt${DOLA_RELATIVE_TOP}"
 fi
 
 # Set temperature (VCD uses 1.0 per official paper, others use 0)
@@ -224,6 +285,9 @@ echo "==> Dataset: $DATASET, Decode: $DECODE, Token: $TOKEN"
 [ "$DECODE" == "vcd" ] && echo "    VCD: alpha=${VCD_ALPHA}, beta=${VCD_BETA}, noise_step=${VCD_NOISE_STEP}, gamma=${VCD_GAMMA}, temperature=${TEMPERATURE}"
 [ "$DECODE" == "ild" ] && echo "    ILD: denoise_steps=${ILD_DENOISE_STEPS}, base_strength=${ILD_BASE_STRENGTH}, critical_layers=[${ILD_CRITICAL_LAYERS}]"
 [ "$DECODE" == "ffn_weaken" ] && echo "    FFN-Weaken: layer=${FFN_WEAKEN_LAYER}, strength=${FFN_WEAKEN_STRENGTH}"
+[ "$DECODE" == "seeme" ] && echo "    SeeMe: K=${SEEME_K}, retain_ratio=${SEEME_RETAIN_RATIO}, top_k=${SEEME_TOP_K}, select_n=${SEEME_SELECT_N}, attention_mode=${SEEME_ATTENTION_MODE}"
+[ "$DECODE" == "spin" ] && echo "    SPIN: routed_head=${SPIN_ROUTED_HEAD}, small_num_mask=${SPIN_SMALL_NUM_MASK}, start_layer=${SPIN_START_LAYER}, end_layer=${SPIN_END_LAYER}"
+[ "$DECODE" == "dola" ] && echo "    DoLa: mature_layer=${DOLA_MATURE_LAYER}, candidate_layers=${DOLA_CANDIDATE_LAYERS}, relative_top=${DOLA_RELATIVE_TOP}"
 
 # Set default VTI data dir to COCO if not specified
 if [ "$DECODE" == "vti" ] && [ -z "$VTI_DATA_DIR" ]; then
@@ -250,6 +314,13 @@ elif [ "$DECODE" == "ild" ]; then
     DECODE_ARGS="--ild-critical-layers ${ILD_CRITICAL_LAYERS} --ild-denoise-steps ${ILD_DENOISE_STEPS} --ild-base-strength ${ILD_BASE_STRENGTH} --ild-momentum ${ILD_MOMENTUM} --ild-noise-threshold ${ILD_NOISE_THRESHOLD}"
 elif [ "$DECODE" == "ffn_weaken" ]; then
     DECODE_ARGS="--ffn-weaken-layer ${FFN_WEAKEN_LAYER} --ffn-weaken-strength ${FFN_WEAKEN_STRENGTH}"
+elif [ "$DECODE" == "seeme" ]; then
+    DECODE_ARGS="--seeme-k ${SEEME_K} --seeme-retain-ratio ${SEEME_RETAIN_RATIO} --seeme-top-k ${SEEME_TOP_K} --seeme-select-n ${SEEME_SELECT_N} --seeme-attention-mode ${SEEME_ATTENTION_MODE}"
+elif [ "$DECODE" == "spin" ]; then
+    DECODE_ARGS="--spin-routed-head ${SPIN_ROUTED_HEAD} --spin-small-num-mask ${SPIN_SMALL_NUM_MASK} --spin-start-layer ${SPIN_START_LAYER} --spin-end-layer ${SPIN_END_LAYER}"
+elif [ "$DECODE" == "dola" ]; then
+    DECODE_ARGS="--dola-mature-layer ${DOLA_MATURE_LAYER} --dola-candidate-layers ${DOLA_CANDIDATE_LAYERS} --dola-relative-top ${DOLA_RELATIVE_TOP}"
+    [ -n "$DOLA_PREMATURE_LAYER" ] && DECODE_ARGS="${DECODE_ARGS} --dola-premature-layer ${DOLA_PREMATURE_LAYER}"
 fi
 
 # Run inference
