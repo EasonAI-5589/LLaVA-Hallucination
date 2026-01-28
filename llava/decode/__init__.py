@@ -29,35 +29,27 @@ from .ild_utils import ILDConfig, ILD_POPE_CONFIG, ILD_CHAIR_CONFIG, ILD_MME_CON
 from .ild_denoiser import IterativeLatentDenoiser
 from .ild_noise_estimator import NoiseEstimator
 
-# ILD v2 - Token-wise lightweight denoising for open-ended generation
-from .ild_v2_denoiser import ILDv2Denoiser, ILDv2Config
-
-# ILD v3 - Visual-alignment guided denoising for open-ended generation
-from .ild_v3_denoiser import ILDv3Denoiser, ILDv3Config
-
-# ILD v4 - Prefill-only visual enhancement for open-ended generation
-from .ild_v4_denoiser import ILDv4Denoiser, ILDv4Config
-
-# ILD v5 - Logits-space latent denoising for open-ended generation
-from .ild_v5_logits import ILDv5LogitsProcessor, ILDv5ContrastiveProcessor, ILDv5Config
-
-# ILD v6 - Adaptive Steering Denoising (Latent Denoising + VISTA steering)
-from .ild_v6_steering import ILDv6Config, ILDv6Denoiser, AdaptiveSteeringLayer, NoiseAwareSteeringLayer
+# TODO: ILD v2-v6 files not committed
+# from .ild_v2_denoiser import ILDv2Denoiser, ILDv2Config
+# from .ild_v3_denoiser import ILDv3Denoiser, ILDv3Config
+# from .ild_v4_denoiser import ILDv4Denoiser, ILDv4Config
+# from .ild_v5_logits import ILDv5LogitsProcessor, ILDv5ContrastiveProcessor, ILDv5Config
+# from .ild_v6_steering import ILDv6Config, ILDv6Denoiser, AdaptiveSteeringLayer, NoiseAwareSteeringLayer
 
 # VCD
 from .vcd_noise import add_diffusion_noise, create_distorted_image
 from .vcd_utils import VCDConfig, VCDLogitsProcessor, prepare_vcd_inputs, apply_vcd_decode, vcd_generate
 
-# VCLS - Visual-Contrastive Latent Steering (Lightweight + Efficient)
-from .vcls_steering import (
-    VisualContrastiveSteering, VCLSLayer,
-    add_vcls_layers, remove_vcls_layers
-)
-from .vcls_utils import (
-    VCLSConfig, VCLS_POPE_CONFIG, VCLS_MME_CONFIG, VCLS_CHAIR_CONFIG,
-    apply_vcls_decode, vcls_generate, detect_task_type, create_vcls_config_from_args,
-    print_vcls_config
-)
+# TODO: VCLS files not committed
+# from .vcls_steering import (
+#     VisualContrastiveSteering, VCLSLayer,
+#     add_vcls_layers, remove_vcls_layers
+# )
+# from .vcls_utils import (
+#     VCLSConfig, VCLS_POPE_CONFIG, VCLS_MME_CONFIG, VCLS_CHAIR_CONFIG,
+#     apply_vcls_decode, vcls_generate, detect_task_type, create_vcls_config_from_args,
+#     print_vcls_config
+# )
 
 # FFN Weaken - Layer 18 FFN weakening for hallucination mitigation
 from .ffn_weaken import FFNWeakenConfig, apply_ffn_weaken, remove_ffn_weaken
@@ -86,24 +78,11 @@ __all__ = [
     # ILD - use pruning_method="ild" when loading model
     'ILDConfig', 'ILD_POPE_CONFIG', 'ILD_CHAIR_CONFIG', 'ILD_MME_CONFIG',
     'IterativeLatentDenoiser', 'NoiseEstimator',
-    # ILD v2 - Token-wise lightweight denoising
-    'ILDv2Denoiser', 'ILDv2Config',
-    # ILD v3 - Visual-alignment guided denoising
-    'ILDv3Denoiser', 'ILDv3Config',
-    # ILD v4 - Prefill-only visual enhancement
-    'ILDv4Denoiser', 'ILDv4Config',
-    # ILD v5 - Logits-space latent denoising
-    'ILDv5LogitsProcessor', 'ILDv5ContrastiveProcessor', 'ILDv5Config',
-    # ILD v6 - Adaptive Steering Denoising
-    'ILDv6Config', 'ILDv6Denoiser', 'AdaptiveSteeringLayer', 'NoiseAwareSteeringLayer',
+    # TODO: ILD v2-v6 not available (files not committed)
     # VCD
     'add_diffusion_noise', 'create_distorted_image',
     'VCDConfig', 'VCDLogitsProcessor', 'prepare_vcd_inputs', 'apply_vcd_decode', 'vcd_generate',
-    # VCLS - Visual-Contrastive Latent Steering
-    'VisualContrastiveSteering', 'VCLSLayer', 'add_vcls_layers', 'remove_vcls_layers',
-    'VCLSConfig', 'VCLS_POPE_CONFIG', 'VCLS_MME_CONFIG', 'VCLS_CHAIR_CONFIG',
-    'apply_vcls_decode', 'vcls_generate', 'detect_task_type', 'create_vcls_config_from_args',
-    'print_vcls_config',
+    # TODO: VCLS not available (files not committed)
     # FFN Weaken
     'FFNWeakenConfig', 'apply_ffn_weaken', 'remove_ffn_weaken',
     # SPIN
