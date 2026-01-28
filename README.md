@@ -48,6 +48,7 @@ python -c "from modelscope import snapshot_download; snapshot_download('AI-Model
 | **SeeMe** | [ICML 2026](https://arxiv.org/)                         | -                                             | Two-stage Visual Token Selection |
 | **SPIN**  | -                                                       | -                                             | Selective Head Pruning           |
 | **DoLa**  | [ICLR 2024](https://arxiv.org/abs/2309.03883)           | [GitHub](https://github.com/voidism/DoLa)     | Decoding by Contrasting Layers   |
+| **DCLA**  | -                                                       | -                                             | Dynamic Cross-Layer Aggregation  |
 | VTI             | [ICLR 2025](https://arxiv.org/abs/2410.15778)           | [GitHub](https://github.com/shengliu66/VTI)   | *To be Completed*            |
 | OPERA           | [CVPR 2024](https://arxiv.org/abs/2311.17911)           | [GitHub](https://github.com/shikiw/OPERA)     | *To be Completed*            |
 | ICD             | [ACL 2024](https://arxiv.org/abs/2403.18715)            | [GitHub](https://github.com/p1k0pan/ICD)      | *To be Completed*            |
@@ -215,6 +216,29 @@ pip install -e .
 ### POPE Evaluation
 
 ```bash
+# 设置
+CKPT_DIR=/mnt/world_foundational_model/pd_ckp \
+DATA_DIR=/mnt/world_foundational_model/pd_data/LLaVA-Eval \
+COCO_IMAGE_DIR=/mnt/world_foundational_model/pd_data/LLaVA-Eval/pope \
+GQA_IMAGE_DIR=/mnt/world_foundational_model/pd_data/LLaVA-Eval/gqa/image \
+CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/pope_decode.sh \
+    --decode spin \
+    --dataset coco \
+    --spin-routed-head 0.8 \
+    --spin-small-num-mask 0.1
+
+DATA_DIR 下需要的目录结构：
+${DATA_DIR}/
+└── pope/
+    ├── coco_test.jsonl      # 问题文件
+    ├── gqa_test.jsonl
+    ├── aokvqa_test.jsonl
+    ├── coco/                # annotation 目录
+    ├── gqa/
+    └── aokvqa/
+
+
+
 # Greedy baseline
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/pope_decode.sh \
     --decode greedy \
@@ -275,6 +299,15 @@ CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/pope_decode.sh \
     --seeme-retain-ratio 0.05 \
     --seeme-top-k 2 \
     --seeme-select-n 54
+
+# ========== DCLA ==========
+# DCLA - Dynamic Cross-Layer Aggregation: tau=0.7, alpha=0.89
+CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 bash scripts/v1_5/7b/pope_decode.sh \
+    --decode dcla \
+    --dataset coco \
+    --dcla-tau 0.7 \
+    --dcla-alpha 0.89 \
+    --dcla-aggregator-alpha 1.0
 
 # ========== SPIN ==========
 # SPIN - Selective Pruning of Image-attending Heads
@@ -390,7 +423,7 @@ bash scripts/v1_5/7b/mme_decode.sh \
 bash scripts/v1_5/7b/pope_decode.sh --help
 
 Common:
-  --decode     Decoding strategy: greedy, pai, vista, vti, damo, vcd, seeme, spin, dola (default: greedy)
+  --decode     Decoding strategy: greedy, pai, vista, vti, damo, vcd, seeme, spin, dola, dcla (default: greedy)
   --dataset    Dataset: coco, gqa, aokvqa (default: coco)
   --token      Visual token number (default: 576)
 
@@ -433,7 +466,11 @@ SeeMe options (ICML 2026):
   --seeme-retain-ratio    Stage 1 retention ratio (default: 0.05)
   --seeme-top-k           Number of neighbors for fusion (default: 2)
   --seeme-select-n        Stage 2 selection count (default: 54)
-  --seeme-attention-mode  Attention mode: text_image, cls, last_token (default: text_image)
+
+DCLA options (Dynamic Cross-Layer Aggregation):
+  --dcla-tau              Cosine similarity threshold for correction (default: 0.7)
+  --dcla-alpha            Mixing weight for current layer (default: 0.89)
+  --dcla-aggregator-alpha Exponential weight for soft aggregator (default: 1.0)
 
 SPIN options (Selective Head Pruning):
   --spin-routed-head      Fraction of heads to activate (default: 0.8)
