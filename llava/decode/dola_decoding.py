@@ -285,7 +285,7 @@ def dola_generate(
     # Get lm_head
     lm_head = model.lm_head
 
-    # Latency tracking for DoLa (uses CUDA events like model.forward)
+    # Latency tracking (consistent with VCD)
     track_latency = getattr(model, 'start_latency', False)
     if track_latency:
         prefill_event_start = torch.cuda.Event(enable_timing=True)
@@ -298,10 +298,10 @@ def dola_generate(
     # Prepare image inputs for first forward pass
     first_pass = True
 
-    for step in range(max_new_tokens):
+    for _ in range(max_new_tokens):
         # Forward pass with hidden states
         with torch.no_grad():
-            # Start timing for this step
+            # Start timing
             if track_latency:
                 if first_pass:
                     prefill_event_start.record()
@@ -309,7 +309,8 @@ def dola_generate(
                     decode_event_start.record()
 
             if first_pass and images is not None:
-                outputs = model.model(
+                # Use outer model to handle image processing correctly
+                outputs = model(
                     input_ids=generated_ids,
                     images=images,
                     image_sizes=image_sizes,
@@ -324,7 +325,7 @@ def dola_generate(
                     dola_prefill_latency = prefill_event_start.elapsed_time(prefill_event_end)
                 first_pass = False
             else:
-                outputs = model.model(
+                outputs = model(
                     input_ids=generated_ids[:, -1:] if not first_pass else generated_ids,
                     output_hidden_states=True,
                     return_dict=True,
@@ -425,7 +426,7 @@ def dola_generate(
             elif next_token.item() == eos_token_id:
                 break
 
-    # Accumulate latency to model for reporting (use += for cumulative stats)
+    # Accumulate latency to model for reporting
     if track_latency:
         model.prefill_latency += dola_prefill_latency
         model.decode_latency += dola_decode_latency
