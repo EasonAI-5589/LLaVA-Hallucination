@@ -30,7 +30,7 @@ NUM_DEMOS=50
 VTI_DATA_DIR=""
 VTI_VISUAL_PATH=""
 VTI_TEXTUAL_PATH=""
-DEFAULT_COCO_DIR="/share/project/guoyichen/eval/pope"  # Default COCO directory for VTI
+DEFAULT_COCO_DIR="/mnt/kai_ckp/datasets/POPE"  # Default COCO directory for VTI
 
 # DAMO parameters (Official ICLR 2025 hyperparameters - Table 6 LLaVA POPE)
 DAMO_ALPHA=0.7        # Soft weight exponential decay
@@ -52,16 +52,29 @@ ILD_BASE_STRENGTH=0.7              # Base denoising strength [0, 1]
 ILD_MOMENTUM=0.9                   # EMA momentum for trend estimation
 ILD_NOISE_THRESHOLD=0.5            # Noise detection threshold
 
-# VCLS parameters (Visual-Contrastive Latent Steering - Lightweight + Efficient)
-VCLS_STRENGTH=0.1       # POPE optimal (strong for binary)
-VCLS_LAYERS="18"        # Layer 18 is the key layer
-VCLS_NULL_TYPE="zero"   # Null image type
-VCLS_TASK_TYPE="pope"   # Task type for strength selection
-VCLS_CONDITIONAL="--vcls-conditional"  # Only steer when needed
+# FFN Weaken parameters (Based on residual analysis report)
+FFN_WEAKEN_LAYER=18                # Target layer for FFN weakening
+FFN_WEAKEN_STRENGTH=0.5            # Weakening strength (0.5 = reduce by 50%)
 
-# FFN Weaken parameters (Based on residual analysis - Layer 18 FFN weakening)
-FFN_WEAKEN_LAYER=18     # Target layer for FFN weakening
-FFN_WEAKEN_STRENGTH=0.5 # Weakening strength (0.5 = reduce by 50%)
+# SeeMe parameters (ICML 2026 - Two-stage visual token selection)
+SEEME_K=14                         # Layer index for token selection
+SEEME_RETAIN_RATIO=0.05            # Stage 1 retention ratio
+SEEME_TOP_K=2                      # Number of neighbors for fusion
+SEEME_SELECT_N=54                  # Stage 2 selection count
+SEEME_ATTENTION_MODE="text_image"  # Attention mode: text_image, cls, last_token
+
+# SPIN parameters (Selective Pruning of Image-attending Heads)
+SPIN_ROUTED_HEAD=0.8               # Fraction of heads to activate
+SPIN_SMALL_NUM_MASK=0.1            # Scaling factor for unselected heads
+SPIN_START_LAYER=0                 # First layer to apply SPIN
+SPIN_END_LAYER=32                  # Last layer to apply SPIN
+
+# DoLa parameters (ICLR 2024 - Decoding by Contrasting Layers)
+# Official settings for 7B model: early_exit_layers = 0,2,4,6,8,10,12,14,32
+DOLA_MATURE_LAYER=32               # Mature layer (last layer for 7B)
+DOLA_PREMATURE_LAYER=""            # Premature layer for static mode (empty = dynamic)
+DOLA_CANDIDATE_LAYERS="0,2,4,6,8,10,12,14"  # Candidate layers for dynamic mode
+DOLA_RELATIVE_TOP=0.1              # Relative top filter threshold
 
 # Parse arguments
 while [[ $# -gt 0 ]]; do
@@ -107,18 +120,27 @@ while [[ $# -gt 0 ]]; do
         --ild-base-strength)    ILD_BASE_STRENGTH="$2"; shift 2 ;;
         --ild-momentum)         ILD_MOMENTUM="$2"; shift 2 ;;
         --ild-noise-threshold)  ILD_NOISE_THRESHOLD="$2"; shift 2 ;;
-        # VCLS options
-        --vcls-strength)    VCLS_STRENGTH="$2"; shift 2 ;;
-        --vcls-layers)      VCLS_LAYERS="$2"; shift 2 ;;
-        --vcls-null-type)   VCLS_NULL_TYPE="$2"; shift 2 ;;
-        --vcls-task-type)   VCLS_TASK_TYPE="$2"; shift 2 ;;
-        --vcls-conditional) VCLS_CONDITIONAL="--vcls-conditional"; shift ;;
-        --no-vcls-conditional) VCLS_CONDITIONAL="--no-vcls-conditional"; shift ;;
-        # FFN Weaken options (Based on residual analysis)
+        # FFN Weaken options (Based on residual analysis report)
         --ffn-weaken-layer)     FFN_WEAKEN_LAYER="$2"; shift 2 ;;
         --ffn-weaken-strength)  FFN_WEAKEN_STRENGTH="$2"; shift 2 ;;
+        # SeeMe options (ICML 2026 - Two-stage visual token selection)
+        --seeme-k)              SEEME_K="$2"; shift 2 ;;
+        --seeme-retain-ratio)   SEEME_RETAIN_RATIO="$2"; shift 2 ;;
+        --seeme-top-k)          SEEME_TOP_K="$2"; shift 2 ;;
+        --seeme-select-n)       SEEME_SELECT_N="$2"; shift 2 ;;
+        --seeme-attention-mode) SEEME_ATTENTION_MODE="$2"; shift 2 ;;
+        # SPIN options (Selective Pruning of Image-attending Heads)
+        --spin-routed-head)     SPIN_ROUTED_HEAD="$2"; shift 2 ;;
+        --spin-small-num-mask)  SPIN_SMALL_NUM_MASK="$2"; shift 2 ;;
+        --spin-start-layer)     SPIN_START_LAYER="$2"; shift 2 ;;
+        --spin-end-layer)       SPIN_END_LAYER="$2"; shift 2 ;;
+        # DoLa options (ICLR 2024 - Decoding by Contrasting Layers)
+        --dola-mature-layer)    DOLA_MATURE_LAYER="$2"; shift 2 ;;
+        --dola-premature-layer) DOLA_PREMATURE_LAYER="$2"; shift 2 ;;
+        --dola-candidate-layers) DOLA_CANDIDATE_LAYERS="$2"; shift 2 ;;
+        --dola-relative-top)    DOLA_RELATIVE_TOP="$2"; shift 2 ;;
         -h|--help)
-            echo "Usage: $0 --decode <greedy|pai|vista|vti|damo|vcd|ild|vcls> --dataset <gqa|coco|aokvqa>"
+            echo "Usage: $0 --decode <greedy|pai|vista|vti|damo|vcd> --dataset <gqa|coco|aokvqa>"
             echo ""
             echo "PAI options (Official ECCV 2024 Section 5.1):"
             echo "  --alpha       Attention amplification (default: 0.5)"
@@ -164,15 +186,28 @@ while [[ $# -gt 0 ]]; do
             echo "  --ild-momentum          EMA momentum for trend (default: 0.9)"
             echo "  --ild-noise-threshold   Noise detection threshold (default: 0.5)"
             echo ""
-            echo "VCLS options (Visual-Contrastive Latent Steering - Lightweight):"
-            echo "  --vcls-strength    Steering strength (default: 0.1 for POPE)"
-            echo "  --vcls-layers      Critical layers (default: 18)"
-            echo "  --vcls-null-type   Null image type: zero/gaussian/diffusion (default: zero)"
-            echo "  --vcls-task-type   Task type: auto/pope/mme/chair (default: pope)"
+            echo "FFN Weaken options (Based on residual analysis report):"
+            echo "  --ffn-weaken-layer      Target layer for FFN weakening (default: 18)"
+            echo "  --ffn-weaken-strength   Weakening strength, 0.5 = reduce by 50% (default: 0.5)"
             echo ""
-            echo "FFN Weaken options (Based on residual analysis - Layer 18 FFN):"
-            echo "  --ffn-weaken-layer     Target layer for FFN weakening (default: 18)"
-            echo "  --ffn-weaken-strength  Weakening strength, 0.5 = reduce by 50% (default: 0.5)"
+            echo "SeeMe options (ICML 2026 - Two-stage visual token selection):"
+            echo "  --seeme-k               Layer index for token selection (default: 14)"
+            echo "  --seeme-retain-ratio    Stage 1 retention ratio (default: 0.05)"
+            echo "  --seeme-top-k           Number of neighbors for fusion (default: 2)"
+            echo "  --seeme-select-n        Stage 2 selection count (default: 54)"
+            echo "  --seeme-attention-mode  Attention mode: text_image, cls, last_token (default: text_image)"
+            echo ""
+            echo "SPIN options (Selective Pruning of Image-attending Heads):"
+            echo "  --spin-routed-head      Fraction of heads to activate (default: 0.8)"
+            echo "  --spin-small-num-mask   Scaling factor for unselected heads (default: 0.1)"
+            echo "  --spin-start-layer      First layer to apply SPIN (default: 0)"
+            echo "  --spin-end-layer        Last layer to apply SPIN (default: 32)"
+            echo ""
+            echo "DoLa options (ICLR 2024 - Decoding by Contrasting Layers):"
+            echo "  --dola-mature-layer     Mature layer index, -1 for last layer (default: -1)"
+            echo "  --dola-premature-layer  Premature layer for static mode (default: dynamic)"
+            echo "  --dola-candidate-layers Candidate layers for dynamic mode (default: 0,2,4,6,8,10,12,14)"
+            echo "  --dola-relative-top     Relative top filter threshold (default: 0.1)"
             exit 0 ;;
         *) echo "Unknown option: $1"; exit 1 ;;
     esac
@@ -184,15 +219,15 @@ IFS=',' read -ra GPULIST <<< "$gpu_list"
 CHUNKS=${#GPULIST[@]}
 
 # Paths
-CKPT_DIR="/share/project/guoyichen/models"
-DATA_DIR="/share/project/guoyichen/eval"
-IMAGE_BASE="/share/project/guoyichen/eval/pope"
+CKPT_DIR="/mnt/kai_ckp/model"
+DATA_DIR="/mnt/kai_ckp/datasets/eval"
+IMAGE_BASE="/mnt/kai_ckp/datasets/POPE"
 CKPT="llava-v1.5-7b"
 
 # Dataset configuration
 if [ "$DATASET" == "gqa" ]; then
     SPLIT="gqa_test"
-    IMAGE_FOLDER=/share/project/guoyichen/eval/gqa/data/images
+    IMAGE_FOLDER=/mnt/kai_ckp/datasets/GQA/images
     ANNO_DIR=${DATA_DIR}/pope/gqa
 elif [ "$DATASET" == "aokvqa" ]; then
     SPLIT="aokvqa_test"
@@ -225,10 +260,14 @@ elif [ "$DECODE" == "vcd" ]; then
     PARAM="${PARAM}_a${VCD_ALPHA}_b${VCD_BETA}_n${VCD_NOISE_STEP}"
 elif [ "$DECODE" == "ild" ]; then
     PARAM="${PARAM}_s${ILD_DENOISE_STEPS}_str${ILD_BASE_STRENGTH}"
-elif [ "$DECODE" == "vcls" ]; then
-    PARAM="${PARAM}_L${VCLS_LAYERS}_str${VCLS_STRENGTH}_${VCLS_NULL_TYPE}"
 elif [ "$DECODE" == "ffn_weaken" ]; then
-    PARAM="${PARAM}_L${FFN_WEAKEN_LAYER}_str${FFN_WEAKEN_STRENGTH}"
+    PARAM="${PARAM}_l${FFN_WEAKEN_LAYER}_s${FFN_WEAKEN_STRENGTH}"
+elif [ "$DECODE" == "seeme" ]; then
+    PARAM="${PARAM}_k${SEEME_K}_r${SEEME_RETAIN_RATIO}_tk${SEEME_TOP_K}_sn${SEEME_SELECT_N}"
+elif [ "$DECODE" == "spin" ]; then
+    PARAM="${PARAM}_rh${SPIN_ROUTED_HEAD}_sm${SPIN_SMALL_NUM_MASK}"
+elif [ "$DECODE" == "dola" ]; then
+    PARAM="${PARAM}_rt${DOLA_RELATIVE_TOP}"
 fi
 
 # Set temperature (VCD uses 1.0 per official paper, others use 0)
@@ -245,8 +284,10 @@ echo "==> Dataset: $DATASET, Decode: $DECODE, Token: $TOKEN"
 [ "$DECODE" == "damo" ] && echo "    DAMO: alpha=${DAMO_ALPHA}, beta1=${DAMO_BETA1}, beta2=${DAMO_BETA2}, tau=${DAMO_TAU}"
 [ "$DECODE" == "vcd" ] && echo "    VCD: alpha=${VCD_ALPHA}, beta=${VCD_BETA}, noise_step=${VCD_NOISE_STEP}, gamma=${VCD_GAMMA}, temperature=${TEMPERATURE}"
 [ "$DECODE" == "ild" ] && echo "    ILD: denoise_steps=${ILD_DENOISE_STEPS}, base_strength=${ILD_BASE_STRENGTH}, critical_layers=[${ILD_CRITICAL_LAYERS}]"
-[ "$DECODE" == "vcls" ] && echo "    VCLS: strength=${VCLS_STRENGTH}, layers=${VCLS_LAYERS}, null_type=${VCLS_NULL_TYPE}"
-[ "$DECODE" == "ffn_weaken" ] && echo "    FFN Weaken: layer=${FFN_WEAKEN_LAYER}, strength=${FFN_WEAKEN_STRENGTH}"
+[ "$DECODE" == "ffn_weaken" ] && echo "    FFN-Weaken: layer=${FFN_WEAKEN_LAYER}, strength=${FFN_WEAKEN_STRENGTH}"
+[ "$DECODE" == "seeme" ] && echo "    SeeMe: K=${SEEME_K}, retain_ratio=${SEEME_RETAIN_RATIO}, top_k=${SEEME_TOP_K}, select_n=${SEEME_SELECT_N}, attention_mode=${SEEME_ATTENTION_MODE}"
+[ "$DECODE" == "spin" ] && echo "    SPIN: routed_head=${SPIN_ROUTED_HEAD}, small_num_mask=${SPIN_SMALL_NUM_MASK}, start_layer=${SPIN_START_LAYER}, end_layer=${SPIN_END_LAYER}"
+[ "$DECODE" == "dola" ] && echo "    DoLa: mature_layer=${DOLA_MATURE_LAYER}, candidate_layers=${DOLA_CANDIDATE_LAYERS}, relative_top=${DOLA_RELATIVE_TOP}"
 
 # Set default VTI data dir to COCO if not specified
 if [ "$DECODE" == "vti" ] && [ -z "$VTI_DATA_DIR" ]; then
@@ -271,18 +312,20 @@ elif [ "$DECODE" == "vcd" ]; then
     DECODE_ARGS="--vcd-alpha ${VCD_ALPHA} --vcd-beta ${VCD_BETA} --vcd-noise-step ${VCD_NOISE_STEP} --vcd-gamma ${VCD_GAMMA}"
 elif [ "$DECODE" == "ild" ]; then
     DECODE_ARGS="--ild-critical-layers ${ILD_CRITICAL_LAYERS} --ild-denoise-steps ${ILD_DENOISE_STEPS} --ild-base-strength ${ILD_BASE_STRENGTH} --ild-momentum ${ILD_MOMENTUM} --ild-noise-threshold ${ILD_NOISE_THRESHOLD}"
-elif [ "$DECODE" == "vcls" ]; then
-    DECODE_ARGS="--vcls-strength ${VCLS_STRENGTH} --vcls-layers ${VCLS_LAYERS} --vcls-null-type ${VCLS_NULL_TYPE} --vcls-task-type ${VCLS_TASK_TYPE} ${VCLS_CONDITIONAL}"
 elif [ "$DECODE" == "ffn_weaken" ]; then
     DECODE_ARGS="--ffn-weaken-layer ${FFN_WEAKEN_LAYER} --ffn-weaken-strength ${FFN_WEAKEN_STRENGTH}"
+elif [ "$DECODE" == "seeme" ]; then
+    DECODE_ARGS="--seeme-k ${SEEME_K} --seeme-retain-ratio ${SEEME_RETAIN_RATIO} --seeme-top-k ${SEEME_TOP_K} --seeme-select-n ${SEEME_SELECT_N} --seeme-attention-mode ${SEEME_ATTENTION_MODE}"
+elif [ "$DECODE" == "spin" ]; then
+    DECODE_ARGS="--spin-routed-head ${SPIN_ROUTED_HEAD} --spin-small-num-mask ${SPIN_SMALL_NUM_MASK} --spin-start-layer ${SPIN_START_LAYER} --spin-end-layer ${SPIN_END_LAYER}"
+elif [ "$DECODE" == "dola" ]; then
+    DECODE_ARGS="--dola-mature-layer ${DOLA_MATURE_LAYER} --dola-candidate-layers ${DOLA_CANDIDATE_LAYERS} --dola-relative-top ${DOLA_RELATIVE_TOP}"
+    [ -n "$DOLA_PREMATURE_LAYER" ] && DECODE_ARGS="${DECODE_ARGS} --dola-premature-layer ${DOLA_PREMATURE_LAYER}"
 fi
-
-# Python path (use conda env if available)
-PYTHON="${LLAVA_PYTHON:-/opt/conda/envs/llava/bin/python}"
 
 # Run inference
 for IDX in $(seq 0 $((CHUNKS-1))); do
-    CUDA_VISIBLE_DEVICES=${GPULIST[$IDX]} $PYTHON -m llava.eval.model_vqa_loader \
+    CUDA_VISIBLE_DEVICES=${GPULIST[$IDX]} python -m llava.eval.model_vqa_loader \
         --model-path ${CKPT_DIR}/${CKPT} \
         --question-file ${DATA_DIR}/pope/${SPLIT}.jsonl \
         --image-folder ${IMAGE_FOLDER} \
@@ -308,7 +351,7 @@ for IDX in $(seq 0 $((CHUNKS-1))); do
 done
 
 # Evaluate
-$PYTHON llava/eval/eval_pope.py \
+python llava/eval/eval_pope.py \
     --annotation-dir ${ANNO_DIR} \
     --question-file ${DATA_DIR}/pope/${SPLIT}.jsonl \
     --result-file $output_file
