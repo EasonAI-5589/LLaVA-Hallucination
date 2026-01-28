@@ -35,7 +35,7 @@ from .modeling_llama_ild import ILDLlamaModel
 # DCLA: Import from local modified modeling_llama with dynamic cross-layer aggregation
 from .modeling_llama_dcla import DCLALlamaModel
 # FFN Weaken: Import from local modified modeling_llama with multi-layer FFN weakening
-from .modeling_llama_ffn_weaken import FFNWeakenLlamaModel
+# from .modeling_llama_ffn_weaken import FFNWeakenLlamaModel  # TODO: File not committed in 9514438
 # SeeMe: Import from local modified modeling_llama with two-stage visual token selection
 from .modeling_llama_seeme import SeeMeLlamaModel
 from ..llava_arch import LlavaMetaModel, LlavaMetaForCausalLM
@@ -123,45 +123,28 @@ class DCLALlavaLlamaModel(LlavaMetaModel, DCLALlamaModel):
     """
     LLaVA model with DCLA (Dynamic Cross-Layer Aggregation) support.
 
-    DCLA aggregates hidden states from previous layers using exponential
-    weighting and applies consistency-based correction when cosine similarity
-    between current layer and aggregated representation is below threshold.
+    DCLA aggregates hidden states from previous layers using exponential weighting
+    and applies consistency-based correction when cosine similarity drops below threshold.
 
-    Hyperparameters:
+    Hyperparameters (via dcla_params dict):
         tau: Cosine similarity threshold (default: 0.7)
         alpha: Mixing weight for current layer (default: 0.89)
+        aggregator_alpha: Exponential weight for aggregator (default: 1.0)
     """
     config_class = LlavaLlamaConfig
 
     def __init__(self, config: LlamaConfig):
         super(DCLALlavaLlamaModel, self).__init__(config)
-
-
-class FFNWeakenLlavaLlamaModel(LlavaMetaModel, FFNWeakenLlamaModel):
-    """
-    LLaVA model with multi-layer FFN Weakening support.
-
-    Based on residual analysis report findings:
-    - Layer 16-22 FFN contributions determine Yes/No prediction
-    - Layer 18 is the key decision layer (FFN ≈ -3 → Yes, FFN ≈ -40 → No)
-    - Omission hallucination: FFN over-corrects
-
-    This model uses modified decoder layers that precisely weaken only FFN output,
-    leaving Attention contribution unchanged.
-
-    Architecture:
-        Standard: h = h + attn(h) + ffn(h)
-        Modified: h = h + attn(h) + (1-s) * ffn(h)
-
-    Hyperparameters (via ffn_weaken_params dict):
-        layers: List of layer indices (default: [16, 17, 18, 19, 20, 21, 22])
-        strength: Base weakening strength (default: 0.5)
-        layer_weights: Per-layer weight multipliers (default: {18: 1.2})
-    """
-    config_class = LlavaLlamaConfig
-
-    def __init__(self, config: LlamaConfig):
-        super(FFNWeakenLlavaLlamaModel, self).__init__(config)
+#
+#
+# class FFNWeakenLlavaLlamaModel(LlavaMetaModel, FFNWeakenLlamaModel):
+#     """
+#     LLaVA model with multi-layer FFN Weakening support.
+#     """
+#     config_class = LlavaLlamaConfig
+#
+#     def __init__(self, config: LlamaConfig):
+#         super(FFNWeakenLlavaLlamaModel, self).__init__(config)
 
 
 class SeeMeLlavaLlamaModel(LlavaMetaModel, SeeMeLlamaModel):
@@ -214,18 +197,28 @@ class LlavaLlamaForCausalLM(LlamaForCausalLM, LlavaMetaForCausalLM):
         elif pruning_method == "dcla":
             print(f"Use DCLA (Dynamic Cross-Layer Aggregation)!")
             self.model = DCLALlavaLlamaModel(config)
-        elif pruning_method == "ffn_weaken":
-            print(f"Use FFN Weaken (Multi-layer FFN Weakening)!")
-            self.model = FFNWeakenLlavaLlamaModel(config)
+        # TODO: ffn_weaken disabled - file not committed
+        # elif pruning_method == "ffn_weaken":
+        #     print(f"Use FFN Weaken (Multi-layer FFN Weakening)!")
+        #     self.model = FFNWeakenLlavaLlamaModel(config)
         elif pruning_method == "seeme":
             print(f"Use SeeMe (Two-stage visual token selection and fusion)!")
             self.model = SeeMeLlavaLlamaModel(config)
         else:
             self.model = LlavaLlamaModel(config)
-        
+
         self.pretraining_tp = config.pretraining_tp
         self.vocab_size = config.vocab_size
         self.lm_head = nn.Linear(config.hidden_size, config.vocab_size, bias=False)
+
+        # ========== Latency Tracking ==========
+        # Reference: STAR-Pro-LLaVA latency measurement
+        self.start_latency = False
+        self.phase = "prefill"  # "prefill" or "decode"
+        self.start_event = torch.cuda.Event(enable_timing=True)
+        self.end_event = torch.cuda.Event(enable_timing=True)
+        self.prefill_latency = 0.0  # Cumulative prefill latency in ms
+        self.decode_latency = 0.0   # Cumulative decode latency in ms
 
         # Initialize weights and apply final processing
         self.post_init()
@@ -282,8 +275,8 @@ class LlavaLlamaForCausalLM(LlamaForCausalLM, LlavaMetaForCausalLM):
         # Check if DCLA (Dynamic Cross-Layer Aggregation) is enabled
         use_dcla = isinstance(self.model, DCLALlavaLlamaModel)
 
-        # Check if FFN Weaken (Multi-layer FFN Weakening) is enabled
-        use_ffn_weaken = isinstance(self.model, FFNWeakenLlavaLlamaModel)
+        # TODO: FFN Weaken disabled - file not committed
+        # use_ffn_weaken = isinstance(self.model, FFNWeakenLlavaLlamaModel)
 
         # Check if SeeMe (Two-stage visual token selection) is enabled
         use_seeme = isinstance(self.model, SeeMeLlavaLlamaModel)
@@ -325,23 +318,44 @@ class LlavaLlamaForCausalLM(LlamaForCausalLM, LlavaMetaForCausalLM):
             # Pass DAMO hyperparameters from model attributes (set by model_vqa_loader.py)
             model_kwargs['damo_params'] = getattr(self, 'damo_params', {})
 
-        # Pass DCLA params to DCLA model for dynamic cross-layer aggregation
+        # Pass DCLA params to DCLA model
         if use_dcla:
-            # Pass DCLA hyperparameters from model attributes (set by model_chair.py)
             model_kwargs['dcla_params'] = getattr(self, 'dcla_params', {})
 
-        # Pass FFN Weaken params to FFN Weaken model for multi-layer FFN weakening
-        if use_ffn_weaken:
-            # Pass FFN Weaken hyperparameters from model attributes (set by model_chair.py)
-            model_kwargs['ffn_weaken_params'] = getattr(self, 'ffn_weaken_params', {})
+        # TODO: FFN Weaken disabled - file not committed
+        # if use_ffn_weaken:
+        #     model_kwargs['ffn_weaken_params'] = getattr(self, 'ffn_weaken_params', {})
 
         # Pass SeeMe params to SeeMe model for two-stage visual token selection
         if use_seeme:
             # Pass SeeMe hyperparameters from model attributes
             model_kwargs['seeme_params'] = getattr(self, 'seeme_params', {})
 
+        # ========== Latency Tracking: Start ==========
+        # Reference: STAR-Pro-LLaVA latency measurement
+        # Prefill phase: input_ids is None (using inputs_embeds)
+        # Decode phase: input_ids.shape[1] == 1 (generating one token at a time)
+        if self.start_latency:
+            if self.phase == "prefill" and input_ids is None:
+                self.start_event.record()
+            elif self.phase == "decode" and input_ids is not None and input_ids.shape[1] == 1:
+                self.start_event.record()
+
         # Call the base model
         outputs = self.model(**model_kwargs)
+
+        # ========== Latency Tracking: End ==========
+        if self.start_latency:
+            if self.phase == "prefill" and input_ids is None:
+                self.end_event.record()
+                torch.cuda.synchronize()
+                self.prefill_latency += self.start_event.elapsed_time(self.end_event)
+                self.phase = "decode"
+            elif self.phase == "decode" and input_ids is not None and input_ids.shape[1] == 1:
+                self.end_event.record()
+                torch.cuda.synchronize()
+                self.decode_latency += self.start_event.elapsed_time(self.end_event)
+                self.phase = "prefill"
 
         hidden_states = outputs[0]
         logits = self.lm_head(hidden_states)
@@ -401,6 +415,17 @@ class LlavaLlamaForCausalLM(LlamaForCausalLM, LlavaMetaForCausalLM):
         image_sizes: Optional[torch.Tensor] = None,
         **kwargs,
     ) -> Union[GenerateOutput, torch.LongTensor]:
+        # SeeMe parameters - pass through config
+        K = kwargs.pop("K", None)
+        top_k = kwargs.pop("top_k", None)
+        select_n = kwargs.pop("select_n", None)
+        retain_ratio = kwargs.pop("retain_ratio", None)
+        if K is not None and retain_ratio is not None:
+            self.config.K = K
+            self.config.retain_ratio = retain_ratio
+            self.config.top_k = top_k
+            self.config.select_n = select_n
+
         position_ids = kwargs.pop("position_ids", None)
         attention_mask = kwargs.pop("attention_mask", None)
         if "inputs_embeds" in kwargs:

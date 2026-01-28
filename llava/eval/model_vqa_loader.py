@@ -2,6 +2,7 @@ import argparse
 import torch
 import os
 import json
+import time
 from tqdm import tqdm
 import shortuuid
 
@@ -12,8 +13,8 @@ from llava.decode import VTIConfig, compute_vti_directions, apply_vti_decode
 from llava.decode import OPERAConfig, compute_key_position, run_opera_generate
 # DAMO: No decode import needed - use pruning_method="damo" when loading model
 from llava.decode import VCDConfig, prepare_vcd_inputs, vcd_generate
-# VCLS: Visual-Contrastive Latent Steering
-from llava.decode import VCLSConfig, apply_vcls_decode, print_vcls_config
+# TODO: VCLS files not committed
+# from llava.decode import VCLSConfig, apply_vcls_decode, print_vcls_config
 # FFN Weaken: Layer 18 FFN weakening
 from llava.decode import FFNWeakenConfig, apply_ffn_weaken
 # SPIN: Selective Pruning of Image-attending Heads
@@ -118,6 +119,9 @@ def eval_model(args):
     elif args.decode == "seeme":
         pruning_method = "seeme"
         print(f"[SeeMe] Using two-stage visual token selection and fusion")
+    elif args.decode == "dcla":
+        pruning_method = "dcla"
+        print(f"[DCLA] Using Dynamic Cross-Layer Aggregation")
 
     tokenizer, model, image_processor, context_len = load_pretrained_model(
         model_path, args.model_base, model_name,
@@ -257,20 +261,18 @@ def eval_model(args):
         print(f"[VCD] Config: cd_alpha={vcd_config.cd_alpha}, cd_beta={vcd_config.cd_beta}, "
               f"noise_step={vcd_config.noise_step}, gamma={vcd_config.gamma}")
 
-    # VCLS configuration (only used when --decode vcls)
-    # Lightweight + Efficient: Single forward pass, task-adaptive strength
-    vcls_config = None
-    if args.decode == 'vcls':
-        # Parse layer indices from comma-separated string
-        critical_layers = [int(x.strip()) for x in args.vcls_layers.split(',')]
-        vcls_config = VCLSConfig(
-            critical_layers=critical_layers,
-            base_strength=args.vcls_strength,
-            null_image_type=args.vcls_null_type,
-            conditional_steer=args.vcls_conditional,
-            task_type=args.vcls_task_type,
-        )
-        print_vcls_config(vcls_config)
+    # TODO: VCLS files not committed
+    # vcls_config = None
+    # if args.decode == 'vcls':
+    #     critical_layers = [int(x.strip()) for x in args.vcls_layers.split(',')]
+    #     vcls_config = VCLSConfig(
+    #         critical_layers=critical_layers,
+    #         base_strength=args.vcls_strength,
+    #         null_image_type=args.vcls_null_type,
+    #         conditional_steer=args.vcls_conditional,
+    #         task_type=args.vcls_task_type,
+    #     )
+    #     print_vcls_config(vcls_config)
 
     # FFN Weaken configuration (only used when --decode ffn_weaken)
     # Based on residual analysis: Layer 18 FFN is the key decision layer
@@ -297,6 +299,17 @@ def eval_model(args):
         print(f"[SeeMe] Config: K={args.seeme_k}, retain_ratio={args.seeme_retain_ratio}, "
               f"top_k={args.seeme_top_k}, select_n={args.seeme_select_n}, "
               f"attention_mode={args.seeme_attention_mode}")
+
+    # DCLA configuration (only used when --decode dcla)
+    # Dynamic Cross-Layer Aggregation
+    if args.decode == 'dcla':
+        model.dcla_params = {
+            "tau": args.dcla_tau,
+            "alpha": args.dcla_alpha,
+            "aggregator_alpha": args.dcla_aggregator_alpha,
+        }
+        print(f"[DCLA] Config: tau={args.dcla_tau}, alpha={args.dcla_alpha}, "
+              f"aggregator_alpha={args.dcla_aggregator_alpha}")
 
     # SPIN configuration (only used when --decode spin)
     # Selective Pruning of Image-attending Heads
@@ -332,7 +345,21 @@ def eval_model(args):
         else:
             print(f"[DoLa] Dynamic mode: candidate_layers={dola_config.candidate_premature_layers}")
 
-    data_bar = tqdm(zip(data_loader, questions), total=len(questions))
+    # ========== Performance Tracking Variables ==========
+    # Reference: STAR-Pro-LLaVA performance measurement
+    total_tokens_generated = 0
+    total_end_to_end_time = 0.0
+    performance_samples = 0
+    warmup_samples = 50  # First N samples for GPU warmup, not counted in statistics
+    baseline_memory = 0  # GPU memory baseline (model weights), set after warmup
+    total_inference_memory = 0.0  # Cumulative inference memory (peak - baseline)
+    max_inference_memory = 0.0  # Max inference memory across all samples
+
+    # Progress bar control
+    show_progress = os.environ.get('ENABLE_DEBUG', '0') == '1'
+    data_bar = tqdm(zip(data_loader, questions), total=len(questions), disable=not show_progress)
+    data_num = 0
+
     for (input_ids, image_tensors, image_sizes), line in data_bar:
         idx = line["question_id"]
         cur_prompt = line["text"]
@@ -394,19 +421,39 @@ def eval_model(args):
 
         # DAMO: No runtime apply needed - momentum decoding is built into the model
 
-        # Apply VCLS decoding if enabled
-        vcls_cleanup = None
-        if vcls_config is not None:
-            _, vcls_cleanup = apply_vcls_decode(
-                model=model,
-                input_ids=input_ids,
-                image_tensor=image_tensors,
-                vcls_config=vcls_config,
-                image_sizes=list(image_sizes),
-                question=cur_prompt,
-            )
+        # TODO: VCLS files not committed
+        # vcls_cleanup = None
+        # if vcls_config is not None:
+        #     _, vcls_cleanup = apply_vcls_decode(
+        #         model=model,
+        #         input_ids=input_ids,
+        #         image_tensor=image_tensors,
+        #         vcls_config=vcls_config,
+        #         image_sizes=list(image_sizes),
+        #         question=cur_prompt,
+        #     )
 
         with torch.inference_mode():
+            # ========== Warmup and Latency Tracking ==========
+            # Enable latency tracking after warmup period
+            if data_num == warmup_samples:
+                model.start_latency = True
+                # Clear CUDA cache to get accurate baseline (only model weights)
+                torch.cuda.synchronize()
+                torch.cuda.empty_cache()
+                torch.cuda.reset_peak_memory_stats()
+                # Record baseline memory - use memory_reserved() to match nvitop
+                baseline_memory = torch.cuda.memory_reserved()
+                print(f"\n[Perf] Warmup complete ({warmup_samples} samples). Starting performance measurement.")
+                print(f"[Perf] Baseline GPU memory: {baseline_memory / 1024**3:.2f} GB")
+
+            # Measure end-to-end time
+            start_time = time.time()
+
+            # Reset peak memory before each inference to measure per-sample peak
+            if data_num >= warmup_samples:
+                torch.cuda.reset_peak_memory_stats()
+
             # OPERA decoding (standalone implementation)
             if opera_config is not None:
                 # Compute key positions for OPERA
@@ -479,15 +526,50 @@ def eval_model(args):
                 if logits_processor is not None:
                     generate_kwargs['logits_processor'] = logits_processor
 
+                # Add SeeMe parameters if using seeme decoding
+                if args.decode == 'seeme':
+                    generate_kwargs['K'] = args.seeme_k
+                    generate_kwargs['retain_ratio'] = args.seeme_retain_ratio
+                    generate_kwargs['top_k'] = args.seeme_top_k
+                    generate_kwargs['select_n'] = args.seeme_select_n
+
                 output_ids, visual_token_num = model.generate(
                     input_ids,
                     images=image_tensors,
                     image_sizes=image_sizes,
                     **generate_kwargs)
 
+            # Record end-to-end time
+            end_time = time.time()
+            end_to_end_time = end_time - start_time
+
             if hasattr(model.model, 'visual_token_num'):
                 visual_token_num = model.model.visual_token_num
-            data_bar.set_postfix(vtn=f"{visual_token_num}")
+
+            # Track performance metrics after warmup
+            if data_num >= warmup_samples:
+                num_tokens = output_ids.shape[1]
+                total_tokens_generated += num_tokens
+                total_end_to_end_time += end_to_end_time
+                performance_samples += 1
+
+            # GPU memory usage - measure inference overhead (peak - baseline)
+            if data_num >= warmup_samples:
+                torch.cuda.synchronize()
+                peak_memory = torch.cuda.max_memory_reserved()
+                inference_memory = (peak_memory - baseline_memory) / 1024**3  # GB
+                total_inference_memory += inference_memory
+                max_inference_memory = max(max_inference_memory, inference_memory)
+                gpu_display = f"{peak_memory / 1024**3:.2f}GB"
+            else:
+                gpu_display = f"{torch.cuda.memory_reserved() / 1024**3:.2f}GB"
+
+            # Update progress bar with performance info
+            throughput_info = {"vtn": visual_token_num, "gpu": gpu_display}
+            if performance_samples > 0 and total_end_to_end_time > 0:
+                throughput_info["img/s"] = f"{performance_samples / total_end_to_end_time:.2f}"
+            data_bar.set_postfix(**throughput_info)
+            data_num += 1
 
         # Cleanup VISTA
         if vista_cleanup:
@@ -495,9 +577,9 @@ def eval_model(args):
         if vista_config is not None and vista_config.use_sla:
             remove_logits_flag(model)
 
-        # Cleanup VCLS
-        if vcls_cleanup is not None:
-            vcls_cleanup()
+        # TODO: VCLS files not committed
+        # if vcls_cleanup is not None:
+        #     vcls_cleanup()
 
         # DAMO: No cleanup needed - momentum decoding is built into the model
 
@@ -527,6 +609,54 @@ def eval_model(args):
         spin_cleanup()
         print("[SPIN] SPIN modifications removed from model")
 
+    # ========== Performance Metrics Summary ==========
+    print("\n" + "="*70)
+    print("Performance Metrics Summary")
+    print("="*70)
+
+    # Latency (measured inside model.forward())
+    print("\n[Latency Metrics]")
+    if performance_samples > 0 and hasattr(model, 'prefill_latency'):
+        avg_prefill = model.prefill_latency / performance_samples
+        avg_decode = model.decode_latency / performance_samples
+        avg_total = avg_prefill + avg_decode
+        print(f"  Prefill latency (avg): {avg_prefill:.2f} ms")
+        print(f"  Decode latency (avg): {avg_decode:.2f} ms")
+        print(f"  Total latency (avg): {avg_total:.2f} ms")
+        print(f"  End-to-end time (avg): {(total_end_to_end_time / performance_samples) * 1000:.2f} ms")
+    else:
+        print(f"  No latency data (need > {warmup_samples} samples for warmup)")
+
+    # GPU Memory (using memory_reserved to match nvitop)
+    print("\n[GPU Memory]")
+    print(f"  Baseline: {baseline_memory / 1024**3:.2f} GB")
+    print(f"  Peak: {torch.cuda.max_memory_reserved() / 1024**3:.2f} GB")
+    if performance_samples > 0:
+        avg_inference_memory = total_inference_memory / performance_samples
+        print(f"  Inference overhead (avg): {avg_inference_memory:.2f} GB")
+        print(f"  Inference overhead (max): {max_inference_memory:.2f} GB")
+
+    # Throughput
+    print("\n[Throughput]")
+    if performance_samples > 0 and total_end_to_end_time > 0:
+        tokens_per_sec = total_tokens_generated / total_end_to_end_time
+        images_per_sec = performance_samples / total_end_to_end_time
+        sec_per_image = total_end_to_end_time / performance_samples
+        print(f"  Tokens/second: {tokens_per_sec:.2f}")
+        print(f"  Images/second: {images_per_sec:.2f}")
+        print(f"  Seconds/image: {sec_per_image:.4f}")
+        print(f"  Total samples measured: {performance_samples}")
+    else:
+        print("  No throughput data collected")
+
+    # Decoding method info
+    print(f"\n[Config]")
+    print(f"  Decoding method: {args.decode}")
+    print(f"  Visual token num: {args.visual_token_num}")
+    print(f"  Max new tokens: {args.max_new_tokens}")
+
+    print("\n" + "="*70)
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--model-path", type=str, default="facebook/opt-350m")
@@ -549,8 +679,8 @@ if __name__ == "__main__":
                              "PAI requires 'eager'. If not set, defaults to 'eager' for PAI.")
     # Decoding strategy
     parser.add_argument("--decode", type=str, default="greedy",
-                        choices=["greedy", "sampling", "beam", "pai", "vista", "vti", "opera", "damo", "vcd", "ild", "vcls", "ffn_weaken", "seeme", "spin", "dola"],
-                        help="Decoding strategy: greedy, sampling, beam, pai, vista, vti, opera, damo, vcd, ild, vcls, ffn_weaken, seeme, spin, or dola")
+                        choices=["greedy", "sampling", "beam", "pai", "vista", "vti", "opera", "damo", "vcd", "ild", "vcls", "ffn_weaken", "seeme", "spin", "dola", "dcla"],
+                        help="Decoding strategy: greedy, sampling, beam, pai, vista, vti, opera, damo, vcd, ild, vcls, ffn_weaken, seeme, spin, dola, or dcla")
     # PAI-specific arguments (Official ECCV 2024 paper Section 5.1)
     parser.add_argument("--pai-use-attn", action="store_true", default=True,
                         help="PAI: Enable attention intervention")
@@ -687,6 +817,13 @@ if __name__ == "__main__":
     parser.add_argument("--seeme-attention-mode", type=str, default="text_image",
                         choices=["text_image", "cls", "last_token"],
                         help="SeeMe: Attention mode for selection (default: text_image)")
+    # DCLA - Dynamic Cross-Layer Aggregation
+    parser.add_argument("--dcla-tau", type=float, default=0.7,
+                        help="DCLA: Cosine similarity threshold for correction (default: 0.7)")
+    parser.add_argument("--dcla-alpha", type=float, default=0.89,
+                        help="DCLA: Mixing weight for current layer (default: 0.89)")
+    parser.add_argument("--dcla-aggregator-alpha", type=float, default=1.0,
+                        help="DCLA: Exponential weight for soft aggregator (default: 1.0)")
     # SPIN - Selective Pruning of Image-attending Heads
     parser.add_argument("--spin-routed-head", type=float, default=0.8,
                         help="SPIN: Fraction of heads to activate (default: 0.8)")
