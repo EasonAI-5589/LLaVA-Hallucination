@@ -30,7 +30,7 @@ NUM_DEMOS=50
 VTI_DATA_DIR=""
 VTI_VISUAL_PATH=""
 VTI_TEXTUAL_PATH=""
-DEFAULT_COCO_DIR="/mnt/kai_ckp/datasets/POPE"  # Default COCO directory for VTI
+DEFAULT_COCO_DIR="${COCO_IMAGE_DIR:-/mnt/world_foundational_model/gyc/LLaVA-Eval/pope}"  # Default COCO directory for VTI
 
 # DAMO parameters (Official ICLR 2025 hyperparameters - Table 6 LLaVA POPE)
 DAMO_ALPHA=0.7        # Soft weight exponential decay
@@ -75,6 +75,11 @@ DOLA_MATURE_LAYER=32               # Mature layer (last layer for 7B)
 DOLA_PREMATURE_LAYER=""            # Premature layer for static mode (empty = dynamic)
 DOLA_CANDIDATE_LAYERS="0,2,4,6,8,10,12,14"  # Candidate layers for dynamic mode
 DOLA_RELATIVE_TOP=0.1              # Relative top filter threshold
+
+# DCLA parameters (Dynamic Cross-Layer Aggregation)
+DCLA_TAU=0.7                       # Cosine similarity threshold for correction
+DCLA_ALPHA=0.89                    # Mixing weight for current layer
+DCLA_AGGREGATOR_ALPHA=1.0          # Exponential weight for soft aggregator
 
 # Parse arguments
 while [[ $# -gt 0 ]]; do
@@ -139,6 +144,10 @@ while [[ $# -gt 0 ]]; do
         --dola-premature-layer) DOLA_PREMATURE_LAYER="$2"; shift 2 ;;
         --dola-candidate-layers) DOLA_CANDIDATE_LAYERS="$2"; shift 2 ;;
         --dola-relative-top)    DOLA_RELATIVE_TOP="$2"; shift 2 ;;
+        # DCLA options (Dynamic Cross-Layer Aggregation)
+        --dcla-tau)             DCLA_TAU="$2"; shift 2 ;;
+        --dcla-alpha)           DCLA_ALPHA="$2"; shift 2 ;;
+        --dcla-aggregator-alpha) DCLA_AGGREGATOR_ALPHA="$2"; shift 2 ;;
         -h|--help)
             echo "Usage: $0 --decode <greedy|pai|vista|vti|damo|vcd> --dataset <gqa|coco|aokvqa>"
             echo ""
@@ -208,6 +217,11 @@ while [[ $# -gt 0 ]]; do
             echo "  --dola-premature-layer  Premature layer for static mode (default: dynamic)"
             echo "  --dola-candidate-layers Candidate layers for dynamic mode (default: 0,2,4,6,8,10,12,14)"
             echo "  --dola-relative-top     Relative top filter threshold (default: 0.1)"
+            echo ""
+            echo "DCLA options (Dynamic Cross-Layer Aggregation):"
+            echo "  --dcla-tau              Cosine similarity threshold for correction (default: 0.7)"
+            echo "  --dcla-alpha            Mixing weight for current layer (default: 0.89)"
+            echo "  --dcla-aggregator-alpha Exponential weight for soft aggregator (default: 1.0)"
             exit 0 ;;
         *) echo "Unknown option: $1"; exit 1 ;;
     esac
@@ -218,24 +232,25 @@ gpu_list="${CUDA_VISIBLE_DEVICES:-0,1,2,3,4,5,6,7}"
 IFS=',' read -ra GPULIST <<< "$gpu_list"
 CHUNKS=${#GPULIST[@]}
 
-# Paths
-CKPT_DIR="/mnt/kai_ckp/model"
-DATA_DIR="/mnt/kai_ckp/datasets/eval"
-IMAGE_BASE="/mnt/kai_ckp/datasets/POPE"
-CKPT="llava-v1.5-7b"
+# Paths (can be overridden by environment variables)
+CKPT_DIR="${CKPT_DIR:-/mnt/world_foundational_model/gyc/models}"
+DATA_DIR="${DATA_DIR:-/mnt/world_foundational_model/gyc/LLaVA-Eval}"
+COCO_IMAGE_DIR="${COCO_IMAGE_DIR:-/mnt/world_foundational_model/gyc/LLaVA-Eval/pope}"
+GQA_IMAGE_DIR="${GQA_IMAGE_DIR:-/mnt/world_foundational_model/gyc/LLaVA-Eval/gqa/images}"
+CKPT="${CKPT:-llava-v1.5-7b}"
 
 # Dataset configuration
 if [ "$DATASET" == "gqa" ]; then
     SPLIT="gqa_test"
-    IMAGE_FOLDER=/mnt/kai_ckp/datasets/GQA/images
+    IMAGE_FOLDER=${GQA_IMAGE_DIR}
     ANNO_DIR=${DATA_DIR}/pope/gqa
 elif [ "$DATASET" == "aokvqa" ]; then
     SPLIT="aokvqa_test"
-    IMAGE_FOLDER=${IMAGE_BASE}/val2014
+    IMAGE_FOLDER=${COCO_IMAGE_DIR}/val2014
     ANNO_DIR=${DATA_DIR}/pope/aokvqa
 elif [ "$DATASET" == "coco" ]; then
     SPLIT="coco_test"
-    IMAGE_FOLDER=${IMAGE_BASE}/val2014
+    IMAGE_FOLDER=${COCO_IMAGE_DIR}/val2014
     ANNO_DIR=${DATA_DIR}/pope/coco
 else
     echo "Unknown dataset: $DATASET (use coco, gqa, or aokvqa)"
@@ -268,6 +283,8 @@ elif [ "$DECODE" == "spin" ]; then
     PARAM="${PARAM}_rh${SPIN_ROUTED_HEAD}_sm${SPIN_SMALL_NUM_MASK}"
 elif [ "$DECODE" == "dola" ]; then
     PARAM="${PARAM}_rt${DOLA_RELATIVE_TOP}"
+elif [ "$DECODE" == "dcla" ]; then
+    PARAM="${PARAM}_t${DCLA_TAU}_a${DCLA_ALPHA}"
 fi
 
 # Set temperature (VCD uses 1.0 per official paper, others use 0)
@@ -288,6 +305,7 @@ echo "==> Dataset: $DATASET, Decode: $DECODE, Token: $TOKEN"
 [ "$DECODE" == "seeme" ] && echo "    SeeMe: K=${SEEME_K}, retain_ratio=${SEEME_RETAIN_RATIO}, top_k=${SEEME_TOP_K}, select_n=${SEEME_SELECT_N}, attention_mode=${SEEME_ATTENTION_MODE}"
 [ "$DECODE" == "spin" ] && echo "    SPIN: routed_head=${SPIN_ROUTED_HEAD}, small_num_mask=${SPIN_SMALL_NUM_MASK}, start_layer=${SPIN_START_LAYER}, end_layer=${SPIN_END_LAYER}"
 [ "$DECODE" == "dola" ] && echo "    DoLa: mature_layer=${DOLA_MATURE_LAYER}, candidate_layers=${DOLA_CANDIDATE_LAYERS}, relative_top=${DOLA_RELATIVE_TOP}"
+[ "$DECODE" == "dcla" ] && echo "    DCLA: tau=${DCLA_TAU}, alpha=${DCLA_ALPHA}, aggregator_alpha=${DCLA_AGGREGATOR_ALPHA}"
 
 # Set default VTI data dir to COCO if not specified
 if [ "$DECODE" == "vti" ] && [ -z "$VTI_DATA_DIR" ]; then
@@ -321,6 +339,8 @@ elif [ "$DECODE" == "spin" ]; then
 elif [ "$DECODE" == "dola" ]; then
     DECODE_ARGS="--dola-mature-layer ${DOLA_MATURE_LAYER} --dola-candidate-layers ${DOLA_CANDIDATE_LAYERS} --dola-relative-top ${DOLA_RELATIVE_TOP}"
     [ -n "$DOLA_PREMATURE_LAYER" ] && DECODE_ARGS="${DECODE_ARGS} --dola-premature-layer ${DOLA_PREMATURE_LAYER}"
+elif [ "$DECODE" == "dcla" ]; then
+    DECODE_ARGS="--dcla-tau ${DCLA_TAU} --dcla-alpha ${DCLA_ALPHA} --dcla-aggregator-alpha ${DCLA_AGGREGATOR_ALPHA}"
 fi
 
 # Run inference
