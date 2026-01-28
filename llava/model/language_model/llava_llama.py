@@ -401,6 +401,18 @@ class LlavaLlamaForCausalLM(LlamaForCausalLM, LlavaMetaForCausalLM):
         image_sizes: Optional[torch.Tensor] = None,
         **kwargs,
     ) -> Union[GenerateOutput, torch.LongTensor]:
+        # SeeMe parameters
+        K = kwargs.pop("K", None)
+        top_k = kwargs.pop("top_k", None)
+        select_n = kwargs.pop("select_n", None)
+        retain_ratio = kwargs.pop("retain_ratio", None)
+        if K is not None and retain_ratio is not None:
+            # Add parameter to model configuration
+            self.config.K = K
+            self.config.retain_ratio = retain_ratio
+            self.config.top_k = top_k
+            self.config.select_n = select_n
+
         position_ids = kwargs.pop("position_ids", None)
         attention_mask = kwargs.pop("attention_mask", None)
         if "inputs_embeds" in kwargs:

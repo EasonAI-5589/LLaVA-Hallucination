@@ -447,6 +447,13 @@ def eval_model(args):
                 if logits_processor is not None:
                     generate_kwargs['logits_processor'] = logits_processor
 
+                # Add SeeMe parameters if using seeme decoding
+                if args.decode == 'seeme':
+                    generate_kwargs['K'] = args.seeme_k
+                    generate_kwargs['retain_ratio'] = args.seeme_retain_ratio
+                    generate_kwargs['top_k'] = args.seeme_top_k
+                    generate_kwargs['select_n'] = args.seeme_select_n
+
                 output_ids, visual_token_num = model.generate(
                     input_ids,
                     images=image_tensors,
