@@ -287,6 +287,16 @@ def vcd_generate(
     generated_ids = input_ids.clone()
     unfinished_sequences = torch.ones(batch_size, dtype=torch.long, device=device)
 
+    # Latency tracking for VCD (uses CUDA events like model.forward)
+    track_latency = getattr(model, 'start_latency', False)
+    if track_latency:
+        prefill_event_start = torch.cuda.Event(enable_timing=True)
+        prefill_event_end = torch.cuda.Event(enable_timing=True)
+        decode_event_start = torch.cuda.Event(enable_timing=True)
+        decode_event_end = torch.cuda.Event(enable_timing=True)
+        vcd_prefill_latency = 0.0
+        vcd_decode_latency = 0.0
+
     # Get EOS token ID
     eos_token_id = model.config.eos_token_id
     if isinstance(eos_token_id, list):
@@ -298,6 +308,13 @@ def vcd_generate(
     for step in range(max_new_tokens):
         # Forward pass with original image
         with torch.no_grad():
+            # Start timing for this step (VCD does 2x forward per step)
+            if track_latency:
+                if step == 0:
+                    prefill_event_start.record()
+                else:
+                    decode_event_start.record()
+
             outputs = model(
                 input_ids=generated_ids,
                 images=images,
@@ -306,7 +323,7 @@ def vcd_generate(
             )
             logits = outputs.logits[:, -1, :]
 
-            # Forward pass with distorted image
+            # Forward pass with distorted image (contrastive)
             outputs_cd = model(
                 input_ids=generated_ids,
                 images=images_cd,
@@ -314,6 +331,17 @@ def vcd_generate(
                 use_cache=False,
             )
             logits_cd = outputs_cd.logits[:, -1, :]
+
+            # End timing for this step (includes both forward passes)
+            if track_latency:
+                if step == 0:
+                    prefill_event_end.record()
+                    torch.cuda.synchronize()
+                    vcd_prefill_latency = prefill_event_start.elapsed_time(prefill_event_end)
+                else:
+                    decode_event_end.record()
+                    torch.cuda.synchronize()
+                    vcd_decode_latency += decode_event_start.elapsed_time(decode_event_end)
 
         # Apply VCD formula: (1+α) * logit(v) - α * logit(v')
         alpha = vcd_config.cd_alpha
@@ -365,5 +393,10 @@ def vcd_generate(
 
         if unfinished_sequences.max() == 0:
             break
+
+    # Accumulate latency to model for reporting (use += for cumulative stats)
+    if track_latency:
+        model.prefill_latency += vcd_prefill_latency
+        model.decode_latency += vcd_decode_latency
 
     return generated_ids

@@ -226,7 +226,7 @@ def apply_dola_decode(
         DoLaLogitsProcessor instance
     """
     # Get number of layers
-    num_layers = len(model.model.model.layers)
+    num_layers = len(model.model.layers)
 
     return DoLaLogitsProcessor(model, dola_config, num_layers)
 
@@ -266,7 +266,7 @@ def dola_generate(
     batch_size = input_ids.shape[0]
 
     # Get number of layers
-    num_layers = len(model.model.model.layers)
+    num_layers = len(model.model.layers)
 
     # Determine which layers we need hidden states from
     mature_idx = dola_config.mature_layer
@@ -285,12 +285,29 @@ def dola_generate(
     # Get lm_head
     lm_head = model.lm_head
 
+    # Latency tracking for DoLa (uses CUDA events like model.forward)
+    track_latency = getattr(model, 'start_latency', False)
+    if track_latency:
+        prefill_event_start = torch.cuda.Event(enable_timing=True)
+        prefill_event_end = torch.cuda.Event(enable_timing=True)
+        decode_event_start = torch.cuda.Event(enable_timing=True)
+        decode_event_end = torch.cuda.Event(enable_timing=True)
+        dola_prefill_latency = 0.0
+        dola_decode_latency = 0.0
+
     # Prepare image inputs for first forward pass
     first_pass = True
 
-    for _ in range(max_new_tokens):
+    for step in range(max_new_tokens):
         # Forward pass with hidden states
         with torch.no_grad():
+            # Start timing for this step
+            if track_latency:
+                if first_pass:
+                    prefill_event_start.record()
+                else:
+                    decode_event_start.record()
+
             if first_pass and images is not None:
                 outputs = model.model(
                     input_ids=generated_ids,
@@ -300,6 +317,11 @@ def dola_generate(
                     return_dict=True,
                     use_cache=True,
                 )
+                # End prefill timing
+                if track_latency:
+                    prefill_event_end.record()
+                    torch.cuda.synchronize()
+                    dola_prefill_latency = prefill_event_start.elapsed_time(prefill_event_end)
                 first_pass = False
             else:
                 outputs = model.model(
@@ -309,6 +331,11 @@ def dola_generate(
                     use_cache=True,
                     past_key_values=outputs.past_key_values if not first_pass else None,
                 )
+                # End decode timing
+                if track_latency and not first_pass:
+                    decode_event_end.record()
+                    torch.cuda.synchronize()
+                    dola_decode_latency += decode_event_start.elapsed_time(decode_event_end)
                 if first_pass:
                     first_pass = False
 
@@ -397,5 +424,10 @@ def dola_generate(
                     break
             elif next_token.item() == eos_token_id:
                 break
+
+    # Accumulate latency to model for reporting (use += for cumulative stats)
+    if track_latency:
+        model.prefill_latency += dola_prefill_latency
+        model.decode_latency += dola_decode_latency
 
     return generated_ids, premature_layer_dist
