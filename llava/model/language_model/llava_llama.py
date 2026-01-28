@@ -38,6 +38,8 @@ from .modeling_llama_dcla import DCLALlamaModel
 from .modeling_llama_ffn_weaken import FFNWeakenLlamaModel
 # SeeMe: Import from local modified modeling_llama with two-stage visual token selection
 from .modeling_llama_seeme import SeeMeLlamaModel
+# DoLa: Import DoLa decoding mixin for layer contrasting
+from .modeling_llama_dola import DoLaDecodingMixin
 from ..llava_arch import LlavaMetaModel, LlavaMetaForCausalLM
 
 
@@ -220,6 +222,14 @@ class LlavaLlamaForCausalLM(LlamaForCausalLM, LlavaMetaForCausalLM):
         elif pruning_method == "seeme":
             print(f"Use SeeMe (Two-stage visual token selection and fusion)!")
             self.model = SeeMeLlavaLlamaModel(config)
+        elif pruning_method == "dola":
+            print(f"Use DoLa (Decoding by Contrasting Layers)!")
+            # DoLa uses standard model architecture with special decoding
+            self.model = LlavaLlamaModel(config)
+            self._use_dola = True
+            # Mix in DoLa decoding methods
+            self._relative_top_filter = DoLaDecodingMixin._relative_top_filter.__get__(self, type(self))
+            self.dola_greedy_decode = DoLaDecodingMixin.dola_greedy_decode.__get__(self, type(self))
         else:
             self.model = LlavaLlamaModel(config)
         
@@ -440,12 +450,32 @@ class LlavaLlamaForCausalLM(LlamaForCausalLM, LlavaMetaForCausalLM):
             inputs_embeds = self.get_model().embed_tokens(inputs)
             visual_token_num = 0
 
-        return super().generate(
-            position_ids=position_ids,
-            attention_mask=attention_mask,
-            inputs_embeds=inputs_embeds,
-            **kwargs
-        ), visual_token_num
+        # Check if using DoLa decoding
+        if hasattr(self, '_use_dola') and self._use_dola:
+            # DoLa uses custom greedy decoding with layer contrasting
+            # Extract max_new_tokens and prepare for dola_greedy_decode
+            max_new_tokens = kwargs.pop('max_new_tokens', 128)
+            max_length = inputs_embeds.shape[1] + max_new_tokens
+
+            output_ids = self.dola_greedy_decode(
+                input_ids=inputs,  # Will be ignored since we pass inputs_embeds
+                max_length=max_length,
+                pad_token_id=self.config.pad_token_id,
+                eos_token_id=self.config.eos_token_id,
+                inputs_embeds=inputs_embeds,
+                attention_mask=attention_mask,
+                position_ids=position_ids,
+                **kwargs
+            )
+            return output_ids, visual_token_num
+        else:
+            # Standard generation
+            return super().generate(
+                position_ids=position_ids,
+                attention_mask=attention_mask,
+                inputs_embeds=inputs_embeds,
+                **kwargs
+            ), visual_token_num
 
     def prepare_inputs_for_generation(self, input_ids, past_key_values=None,
                                       inputs_embeds=None, **kwargs):

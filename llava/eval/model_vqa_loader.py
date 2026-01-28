@@ -11,10 +11,10 @@ from llava.decode import VISTAConfig, obtain_vsv, add_vsv_layers, remove_vsv_lay
 from llava.decode import VTIConfig, compute_vti_directions, apply_vti_decode
 from llava.decode import OPERAConfig, compute_key_position, run_opera_generate
 # DAMO: No decode import needed - use pruning_method="damo" when loading model
+# DoLa: No decode import needed - use pruning_method="dola" when loading model (internal implementation)
 from llava.decode import VCDConfig, prepare_vcd_inputs, vcd_generate
 from llava.decode import FFNWeakenConfig, apply_ffn_weaken
 from llava.decode import SPINConfig, apply_spin, update_spin_indices
-from llava.decode import DoLaConfig, dola_generate
 from llava.conversation import conv_templates, SeparatorStyle
 from llava.model.builder import load_pretrained_model
 from llava.utils import disable_torch_init
@@ -113,6 +113,9 @@ def eval_model(args):
     elif args.decode == "seeme":
         pruning_method = "seeme"
         print(f"[SeeMe] Using two-stage visual token selection and fusion")
+    elif args.decode == "dola":
+        pruning_method = "dola"
+        print(f"[DoLa] Using Decoding by Contrasting Layers (ICLR 2024)")
 
     tokenizer, model, image_processor, context_len = load_pretrained_model(
         model_path, args.model_base, model_name,
@@ -293,24 +296,8 @@ def eval_model(args):
               f"small_num_mask={spin_config.small_num_mask}, "
               f"start_layer={spin_config.start_layer}, end_layer={spin_config.end_layer}")
 
-    # DoLa configuration (only used when --decode dola)
-    # Decoding by Contrasting Layers (ICLR 2024)
-    dola_config = None
-    if args.decode == 'dola':
-        candidate_layers = [int(x) for x in args.dola_candidate_layers.split(',')]
-        dola_config = DoLaConfig(
-            mature_layer=args.dola_mature_layer,
-            premature_layer=args.dola_premature_layer,
-            candidate_premature_layers=candidate_layers,
-            relative_top=args.dola_relative_top,
-            mode='static' if args.dola_premature_layer is not None else 'dynamic',
-        )
-        print(f"[DoLa] Config: mature_layer={dola_config.mature_layer}, "
-              f"mode={dola_config.mode}, relative_top={dola_config.relative_top}")
-        if dola_config.mode == 'static':
-            print(f"[DoLa] Static mode: premature_layer={dola_config.premature_layer}")
-        else:
-            print(f"[DoLa] Dynamic mode: candidate_layers={dola_config.candidate_premature_layers}")
+    # DoLa: No additional configuration needed
+    # DoLa is now built into the model with fixed hyperparameters (alpha=0.5, repetition_penalty=1.2, relative_top=0.1)
 
     data_bar = tqdm(zip(data_loader, questions), total=len(questions))
     for (input_ids, image_tensors, image_sizes), line in data_bar:
@@ -415,25 +402,8 @@ def eval_model(args):
                 # Extract only the generated tokens (skip input_ids which contain IMAGE_TOKEN_INDEX)
                 output_ids = output_ids[:, input_token_len:]
                 visual_token_num = args.visual_token_num
-            elif dola_config is not None:
-                # DoLa decoding (Decoding by Contrasting Layers)
-                input_token_len = input_ids.shape[1]
-
-                output_ids, premature_dist = dola_generate(
-                    model,
-                    input_ids,
-                    dola_config,
-                    images=image_tensors,
-                    image_sizes=image_sizes,
-                    max_new_tokens=args.max_new_tokens,
-                    temperature=args.temperature if args.temperature > 0 else 0.0,
-                    top_p=args.top_p if args.top_p else 1.0,
-                    do_sample=args.temperature > 0,
-                )
-                # Extract only the generated tokens
-                output_ids = output_ids[:, input_token_len:]
-                visual_token_num = args.visual_token_num
             else:
+                # DoLa uses standard generation (builtin to model when pruning_method="dola")
                 # Standard decoding (greedy, sampling, beam, pai, vista, vti)
                 # Build generate kwargs
                 generate_kwargs = {
