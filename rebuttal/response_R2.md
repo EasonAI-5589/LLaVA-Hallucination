@@ -17,7 +17,7 @@ To address the concern about generalization beyond 7B, we conducted new experime
 | DAMO | 87.3 | 84.6 | 80.5 | 84.12 |
 | VISTA | 87.5 | 84.4 | 80.3 | 84.05 |
 | PAI | **89.2** | **86.8** | 82.3 | 86.10 |
-| FADE (L22, α=0.7) | 89.0 | 86.7 | **82.4** | **86.12** |
+| **FADE** (L22, α=0.7) | 89.0 | 86.7 | **82.4** | **86.12** |
 
 Key observations:
 
