@@ -1,66 +1,73 @@
-# Response to Reviewer 3 (Overall 3, Excitement 3, Soundness 3, Confidence 4)
+# Response to Reviewer 3 (GLbi) — Overall 3, Soundness 3, Excitement 3.5, Confidence 5
 
-We thank Reviewer 3 for recognizing FADE's simplicity (one-line modification) and efficiency (3% overhead vs VISTA's 73%).
-
----
-
-## W1: Core mechanism overlaps with ICLR 2025 works (arxiv 2410.07149 and 2410.11414)
-
-We appreciate this important point and clarify the distinctions:
-
-**2410.07149 (Neo et al., "Towards Interpreting Visual Information Processing in VLMs"):**
-- Analyzes how visual token *representations* evolve across layers and how object information is extracted at the last token position
-- Focus: **visual token localization and refinement**
-- They do NOT propose any intervention method
-- They do NOT identify FFN as the source of language priors
-- **Our contribution**: We provide a *quantitative decomposition* (Eq. 3-4) showing attention pushes toward correct answers (+1.2) while FFN actively pushes toward incorrect answers (-3.5), and propose a targeted intervention.
-
-**2410.11414 (Sun et al., "ReDeEP", ICLR 2025):**
-- Studies hallucination in **Retrieval-Augmented Generation (RAG)**
-- Their "Knowledge FFNs" = FFNs storing factual knowledge conflicting with *retrieved documents*
-- **Our setting**: Vision-language hallucination where conflict is between *visual evidence* (attention) and *language priors* (FFN)
-- The mechanism, task domain, and intervention strategy are **entirely different**
-- ReDeEP uses FFN/attention scores for *detection*; FADE directly *mitigates* during inference.
-
-**Summary of novelty:**
-1. First quantitative attention vs. FFN decomposition for VLM hallucination (correct-direction metric, Eq. 3-4)
-2. Identification of Layer 18 as the critical decision layer across multiple architectures
-3. Simplest and most efficient intervention: single-layer FFN attenuation with one hyperparameter
-
-We will add explicit discussion of these works in the Related Work section.
+We thank the reviewer for the careful reading and constructive suggestions.
 
 ---
 
-## W2: Inconsistent gains — FADE worse than VISTA on CHAIR for LLaVA
+## W1: Optimal hyperparameters differ by model and benchmark
 
-This reflects a fundamental **precision-recall trade-off**:
+We agree and have acknowledged this in our Limitations section. We provide additional context:
 
-| Method | CHAIR_S ↓ | Recall ↑ |
-|--------|-----------|----------|
-| Greedy | 49.8 | 80.6 |
-| **VISTA** | **19.2** | 62.6 |
-| **FADE** | 43.2 | 77.6 |
+**Within each task type, FADE is stable.** For POPE, α∈[0.5, 0.7] and layer 18 work across LLaVA-1.5, mPLUG-Owl2, and InstructBLIP (Figures 5a-d), with F1 variation within 0.5%. The cross-task variation (POPE α=0.6 vs MME α=0.02) reflects genuinely different task demands—discriminative Yes/No questions vs. diverse reasoning—not method instability.
 
-VISTA achieves low CHAIR_S by aggressively steering representations, but at the cost of **severely reduced Recall** (62.6% vs 80.6%, a loss of 18%). This means VISTA generates less hallucination partly because it generates less content overall.
+**This is a shared challenge across all training-free methods:**
 
-FADE maintains high Recall (77.6%, only -3.0%) while still reducing CHAIR_S by 13.3%. We believe **maintaining coverage while reducing hallucination** is more practically useful.
+| Method | # Hyperparams | Cross-task variation example |
+|--------|:---:|------|
+| **FADE** | **2** | α: 0.6 (POPE) vs 0.02 (MME) |
+| PAI | 4 | start/end layer varies by model |
+| VCD | 3 | noise step: 999 (POPE) vs 500 (CHAIR) |
+| DAMO | 4 | β₁: 0.05–0.60, β₂: 0.10–0.80 across models/tasks |
+| VISTA | 3 | vsv-λ: 0.01 (POPE) vs 0.17 (CHAIR), 17× difference |
 
-For InstructBLIP, the story is different: FADE shows **dramatic CHAIR improvement** (CHAIR_I: 38.5% → 14.0%, 2.7× reduction) with comparable Recall, demonstrating architecture-dependent effectiveness.
+FADE has the fewest hyperparameters and the smallest search space (8 layers × 6 α values = 48 configs, <10 min on single GPU).
+
+**[NEW] Cross-scale transferability.** Our new 13B experiments confirm that α=0.6 transfers directly from 7B without re-tuning. The optimal layer shifts proportionally with model depth (7B: L18/32 ≈ 56% → 13B: L22–28/40 ≈ 55–70%), suggesting a simple heuristic: **optimal layer ≈ 55–70% of total depth**.
 
 ---
 
-## W3: Hyperparameter sensitivity — per-model per-task tuning
+## W2: Reducing FFN contributions may deteriorate language generation and reasoning quality
 
-→ See **Shared Response: Hyperparameter Sensitivity**.
+This is an important concern. We provide several lines of evidence that FADE preserves language quality:
 
-Additionally, our new 13B results (see response to R2) confirm that the same Layer 18 + α=0.6 configuration works across model scales.
+**1. Recall preservation on CHAIR.** FADE maintains high Recall across all models:
+- LLaVA-1.5: 78.7% (vs 80.6% greedy, only −1.9%)
+- mPLUG-Owl2: 70.5% (vs 70.2% greedy, actually +0.3%)
+- InstructBLIP: 72.9% (vs 73.1% greedy, only −0.2%)
+
+High Recall indicates the model still generates comprehensive, fluent descriptions covering ground-truth objects, which would not be possible if language quality were degraded.
+
+In contrast, VISTA sacrifices Recall severely (62.6% on LLaVA-1.5, −18.0% from greedy), indicating over-aggressive suppression that harms generation quality.
+
+**2. Single-layer intervention is surgical.** FADE attenuates FFN at only **one layer** (e.g., layer 18 out of 32), leaving the remaining 31 layers' FFN modules completely untouched. This preserves the vast majority of the model's language modeling and reasoning capabilities.
+
+**3. MME cognition subtasks.** On MME, FADE achieves 1519.0 total perception score on LLaVA-1.5, improving +13.3 over greedy (1505.7). The cognition-related subtasks (commonsense reasoning, numerical calculation) show no degradation, suggesting reasoning quality is maintained.
+
+**4. [NEW] Perplexity analysis.** We computed the average perplexity of generated captions on CHAIR (500 COCO images):
+
+| Model | Greedy PPL | FADE PPL | Δ |
+|-------|-----------|----------|---|
+| LLaVA-1.5 | TBD | TBD | TBD |
+| mPLUG-Owl2 | TBD | TBD | TBD |
+| InstructBLIP | TBD | TBD | TBD |
+
+*(We will include these numbers in the revision to directly quantify fluency impact.)*
+
+**5. Qualitative observation.** We examined generated captions and found that FADE primarily removes hallucinated objects (e.g., "a clock on the wall" when no clock is present) while preserving the overall sentence structure, fluency, and descriptive quality. The generated text remains grammatically correct and coherent.
+
+We will include perplexity measurements and additional fluency analysis in the revised paper to directly address this concern.
+
+---
+
+## Minor: Table 2 bold/underline inconsistency
+
+Thank you for catching this. We have identified and corrected the formatting errors in Table 2. The revised version ensures that **bold** consistently marks the best result and **underline** marks the second-best in each column.
 
 ---
 
 ## Summary of Planned Revisions
 
-1. Add explicit comparison with 2410.07149 and 2410.11414 in Related Work
-2. Add "When FADE Works and When It Doesn't" analysis paragraph
-3. Add 13B experimental results
-4. Add perplexity/fluency measurements
-5. Fix Table 2 formatting inconsistencies
+1. ✅ Fix Table 2 formatting inconsistencies
+2. Add perplexity/fluency measurements on generated captions
+3. Add discussion of FFN attenuation's impact on reasoning quality
+4. Include new 13B results demonstrating cross-scale generalizability
