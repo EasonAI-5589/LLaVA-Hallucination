@@ -79,11 +79,11 @@ In DAMO's ICLR 2025 review, reviewers raised the same sensitivity concern. Even 
 | Method | 7B Avg F1 | 13B Avg F1 | Δ vs Greedy (13B) |
 |--------|-----------|------------|-------------------|
 | Greedy | 85.87 | 85.70 | — |
-| VCD | 86.60 | 81.74 | −3.96% ❌ |
-| DAMO | 83.53 | 84.12 | −1.58% ❌ |
-| VISTA | 86.27 | 84.05 | −1.65% ❌ |
-| PAI | 86.00 | 86.10 | +0.40% ✅ |
-| **FADE** | **86.31** | **86.15** | **+0.45%** ✅ |
+| VCD | 86.60 | 81.74 | −3.96% |
+| DAMO | 83.53 | 84.12 | −1.58% |
+| VISTA | 86.27 | 84.05 | −1.65% |
+| PAI | 86.00 | 86.10 | +0.40% |
+| **FADE** | **86.31** | **86.15** | **+0.45%** |
 
 VCD, DAMO, and VISTA all **degrade below greedy** on 13B with their default/recommended hyperparameters, suggesting their parameters are even more scale-sensitive than FADE's.
 
