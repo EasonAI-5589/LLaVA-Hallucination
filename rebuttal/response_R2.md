@@ -39,9 +39,9 @@ In contrast, other methods exhibit more severe task dependency. VCD achieves str
 
 ---
 
-## W3: Per-task, per-model hyperparameter tuning required
+## W3: Task- and model-specific tuning
 
-We acknowledge this concern. However, **hyperparameter sensitivity is a shared challenge across all training-free methods**, and FADE has the lightest tuning burden.
+Hyperparameter sensitivity is a shared challenge across all training-free hallucination mitigation methods, not unique to FADE. Compared with existing approaches, FADE requires the fewest hyperparameters, is easy to tune, and delivers robust performance after tuning.
 
 **Comparison of hyperparameter complexity:**
 
