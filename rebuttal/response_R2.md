@@ -53,7 +53,7 @@ Hyperparameter sensitivity is a shared challenge across all training-free halluc
 | DAMO | 4 | α, β₁, β₂, τ | All 4 params differ per model AND per task |
 | VISTA | 3 | vsv-λ, SLA-α, SLA layers | vsv-λ: 0.01 (POPE) vs 0.17 (CHAIR), 17× difference |
 
-**DAMO's parameters vary drastically across models and tasks** (from their Appendix D):
+Taking DAMO as an example, its hyperparameters vary drastically across models and tasks (from their Appendix D):
 
 | | LLaVA-M | LLaVA-P | INF-M | INF-P | mPLUG-M | mPLUG-P |
 |---|---|---|---|---|---|---|
@@ -61,9 +61,7 @@ Hyperparameter sensitivity is a shared challenge across all training-free halluc
 | β₂ | 0.20 | 0.40 | 0.40 | 0.10 | 0.80 | 0.60 |
 | τ | −0.30 | −0.30 | −0.60 | −0.60 | −0.30 | −0.30 |
 
-In DAMO's ICLR 2025 review, reviewers raised the same sensitivity concern. Even after rebuttals, one reviewer stated: *"the method shows significant sensitivity to hyperparameters... I will maintain my initial rating."*
-
-Our new 13B experiments further demonstrate that FADE is less hyperparameter-sensitive and more robust across model scales. As shown in W1, VCD, DAMO, and VISTA all degrade below greedy on 13B with their default hyperparameters, while FADE maintains competitive performance — suggesting that other methods' hyperparameters are even more scale-sensitive than FADE's.
+In contrast, FADE only requires tuning α and layer index. The search space is compact (~8 candidate layers × ~6 α values = 48 configurations), and our new 13B experiments show that the optimal configuration transfers naturally across model scales: 7B → L18, α=0.6 (56% depth); 13B → L22, α=0.7 (55% depth). This makes FADE significantly easier to adapt to new models and tasks compared to methods like DAMO that require re-tuning 4 parameters per setting.
 
 **FADE's practical advantages:**
 
