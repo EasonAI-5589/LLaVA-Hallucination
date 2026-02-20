@@ -84,4 +84,4 @@ Multiple layers in the L20–L34 range outperform greedy (85.70), showing a broa
 
 The optimal strength α=0.7 is close to the 7B optimal (α=0.6), and the performance is stable across the entire range — all values from 0.3 to 0.8 outperform greedy. The final configuration **L22, α=0.7** achieves 86.12 Avg F1.
 
-This two-stage search requires only ~20 runs total and completes in under 30 minutes on 4 GPUs, demonstrating that FADE's hyperparameter tuning is straightforward and efficient in practice.
+This two-stage search requires only ~20 runs in total. Each run can be completed on a single GPU, making the entire search process straightforward and efficient in practice.
