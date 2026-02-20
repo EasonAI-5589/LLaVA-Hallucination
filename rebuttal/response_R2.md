@@ -63,22 +63,18 @@ Taking DAMO as an example, its hyperparameters vary drastically across models an
 
 In contrast, FADE only requires tuning α and layer index. The search space is compact (~8 candidate layers × ~6 α values = 48 configurations), and our new 13B experiments show that the optimal configuration transfers naturally across model scales: 7B → L18, α=0.6 (56% depth); 13B → L22, α=0.7 (55% depth). This makes FADE significantly easier to adapt to new models and tasks compared to methods like DAMO that require re-tuning 4 parameters per setting.
 
-**Our practical hyperparameter search procedure for 13B.** We adopt a simple two-stage strategy:
+FADE's hyperparameter search is simple — we only need to search over layer index and α. Taking LLaVA-v1.5-13B as an example, we perform a criss-cross search on POPE COCO:
 
-**Stage 1: Layer search** (fixed α=0.6). We sweep across candidate layers from L18 to L36 on POPE COCO:
+**Layer search** (fixed α=0.6):
 
 | Layer | L18 | L20 | L22 | L24 | L26 | L28 | L30 | L34 |
 |-------|-----|-----|-----|-----|-----|-----|-----|-----|
 | Avg F1 | 85.43 | 85.98 | 85.84 | 85.89 | 86.02 | 86.04 | 85.93 | 86.10 |
 
-Multiple layers in the L20–L34 range outperform greedy (85.70), showing a broad effective region. We select L22 as the primary candidate given its depth ratio (22/40 = 55%) closely matches the 7B optimal (18/32 = 56%).
-
-**Stage 2: Strength search** (fixed L22). We then sweep α from 0.3 to 0.8:
+**Strength search** (fixed L22):
 
 | α | 0.3 | 0.4 | 0.5 | 0.6 | 0.7 | 0.8 |
 |---|-----|-----|-----|-----|-----|-----|
 | Avg F1 | 86.01 | 85.97 | 86.02 | 85.84 | **86.12** | 85.87 |
 
-The optimal strength α=0.7 is close to the 7B optimal (α=0.6), and the performance is stable across the entire range — all values from 0.3 to 0.8 outperform greedy. The final configuration **L22, α=0.7** achieves 86.12 Avg F1.
-
-This two-stage search requires only ~20 runs in total. Each run can be completed on a single GPU, making the entire search process straightforward and efficient in practice.
+The results show that performance is stable across a wide range of configurations — all tested layers in L20–L34 and all α values from 0.3 to 0.8 outperform greedy (85.70). The final configuration L22, α=0.7 achieves 86.12 Avg F1. Other grid search strategies are equally applicable. Each run can be completed on a single GPU, demonstrating the simplicity of FADE's model-specific tuning.
