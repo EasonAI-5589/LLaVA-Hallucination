@@ -25,7 +25,7 @@ Key observations:
 
 2. **VCD, DAMO, and VISTA all degrade on 13B**, falling below greedy (85.70). Only FADE and PAI improve over greedy, suggesting that contrastive decoding and attention-based methods are less robust to scale changes.
 
-3. **The attenuation strength transfers across scales**: 7B → L18, α=0.6; 13B → L34, α=0.7. The strength α≈0.6–0.7 is consistent, supporting our analysis that a similar degree of FFN weakening is effective regardless of model scale.
+3. **The optimal configuration follows a consistent pattern across scales**: both 7B (L18, α=0.6) and 13B (L34, α=0.7) locate the optimal layer in the mid-to-late layers of the model, with α≈0.6–0.7. This provides a practical prior for tuning on new models: focus the search on mid-to-late layers with moderate attenuation strength.
 
 ---
 
