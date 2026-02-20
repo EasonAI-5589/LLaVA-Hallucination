@@ -31,11 +31,11 @@ Key observations:
 
 ## W2: Task-dependent effectiveness
 
-FADE remains competitive on discriminative benchmarks like POPE across both 7B and 13B scales. As shown in our new 13B results above, FADE achieves 86.12 Avg F1, the highest among all compared methods. On 7B, FADE similarly achieves the best Avg F1 across all three POPE settings (COCO, GQA, A-OKVQA). These results demonstrate that FADE consistently delivers competitive performance on binary classification tasks regardless of model scale.
+FADE remains highly competitive on discriminative benchmarks like POPE across both 7B and 13B scales. As shown in our new 13B results above, FADE consistently delivers competitive performance on binary classification tasks regardless of model scale.
 
 We acknowledge that the improvement on POPE is more moderate compared to open-ended generation benchmarks. On CHAIR, FADE achieves substantially larger gains — for example, InstructBLIP CHAIR_I drops from 38.5% to 14.0% (a 2.7× reduction), while maintaining high Recall (72.9% vs 73.1% greedy). This difference in improvement magnitude is consistent with our mechanistic analysis: FFN modules introduce language priors that can override visual evidence, and this effect is naturally more pronounced in open-ended generation where the model freely samples across long sequences, compared to binary Yes/No classification where the output space is inherently constrained.
 
-Importantly, FADE achieves competitive results on *both* task types, which distinguishes it from other methods that may perform well on one benchmark but degrade on another or at different model scales.
+In contrast, other methods exhibit more severe task dependency. VCD achieves strong results on 7B POPE but collapses on 13B (81.74 Avg F1). VISTA shows competitive 7B performance but produces outputs identical to greedy on 13B. FADE achieves competitive results on *both* task types and across model scales, demonstrating more robust and general applicability.
 
 ---
 
