@@ -4,7 +4,7 @@ We sincerely thank the reviewer for the thorough evaluation and constructive sug
 
 ---
 
-## W1: Only 7B models tested — unclear generalization to larger models
+## W1: Generalization to larger model scales
 
 **[NEW] We provide comprehensive LLaVA-v1.5-13B results.** We ran FADE and all comparison methods on the 13B model (40 layers) using POPE (COCO, 3 settings × 3000 = 9000 samples):
 
