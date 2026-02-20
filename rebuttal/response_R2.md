@@ -1,12 +1,12 @@
 # Response to Reviewer W5eQ
 
-We sincerely thank the reviewer for the thorough evaluation and constructive suggestions, which have motivated us to conduct extensive new experiments. In particular, the concern about model scale generalization (W1) led us to run comprehensive 13B experiments that significantly strengthen our paper. We address each concern below with new experimental evidence.
+We sincerely thank the reviewer for the thorough evaluation and constructive suggestions, which motivated us to conduct new 13B experiments that significantly strengthen our paper. We address each concern below.
 
 ---
 
 ## W1: Generalization to larger model scales
 
-The reviewer mentions that our experiments are only conducted on 7B models, making it unclear whether the method generalizes to larger scales. To address this, we conducted new experiments on **LLaVA-v1.5-13B** (40 layers) with all comparison methods on the POPE benchmark (COCO, 3 settings × 3000 = 9000 samples). The results are shown below:
+To address the concern about generalization beyond 7B, we conducted new experiments on **LLaVA-v1.5-13B** (40 layers) with all comparison methods on POPE (COCO, 3 settings × 3000 = 9000 samples):
 
 **Table: 13B POPE Results (COCO, LLaVA-v1.5-13B)**
 
@@ -23,47 +23,39 @@ Key observations:
 
 1. **FADE achieves the best overall performance on 13B**, with Avg F1 = 86.12, outperforming all baselines including PAI (86.10). This demonstrates that FADE's mechanism generalizes effectively to larger model scales.
 
-2. **VCD, DAMO, and VISTA all degrade on 13B**: VCD drops to 81.74, DAMO to 84.12, and VISTA to 84.05, all falling below greedy (85.70). Only FADE and PAI improve over greedy, suggesting that contrastive decoding and attention-based methods are less robust to model scale changes than FADE's targeted FFN weakening.
+2. **VCD, DAMO, and VISTA all degrade on 13B**, falling below greedy (85.70). Only FADE and PAI improve over greedy, suggesting that contrastive decoding and attention-based methods are less robust to scale changes.
 
-3. **The optimal configuration transfers proportionally across scales**: 7B → L18, α=0.6 (18/32 = 56% depth); 13B → L22, α=0.7 (22/40 = 55% depth). Both the depth ratio (~55%) and attenuation strength (α≈0.6–0.7) are remarkably consistent across model scales. This supports our mechanistic analysis that language priors concentrate at a predictable relative depth, and provides a practical heuristic for applying FADE to new models without exhaustive search.
+3. **The optimal configuration transfers proportionally across scales**: 7B → L18, α=0.6 (18/32 = 56% depth); 13B → L22, α=0.7 (22/40 = 55% depth). Both depth ratio (~55%) and strength (α≈0.6–0.7) are consistent, supporting our analysis that language priors concentrate at a predictable relative depth.
 
 ---
 
 ## W2: Task-dependent effectiveness
 
-FADE remains highly competitive on discriminative benchmarks like POPE across both 7B and 13B scales. As shown in our new 13B results above, FADE consistently delivers competitive performance on binary classification tasks regardless of model scale.
+FADE remains competitive on POPE across both 7B and 13B scales, consistently delivering strong performance on binary classification tasks regardless of model scale.
 
-We acknowledge that the improvement on POPE is more moderate compared to open-ended generation benchmarks. On CHAIR, FADE achieves substantially larger gains — for example, InstructBLIP CHAIR_I drops from 38.5% to 14.0% (a 2.7× reduction), while maintaining high Recall (72.9% vs 73.1% greedy). This difference in improvement magnitude is consistent with our mechanistic analysis: FFN modules introduce language priors that can override visual evidence, and this effect is naturally more pronounced in open-ended generation where the model freely samples across long sequences, compared to binary Yes/No classification where the output space is inherently constrained.
+The improvement on POPE is more moderate compared to open-ended generation. On CHAIR, FADE achieves substantially larger gains — e.g., InstructBLIP CHAIR_I: 38.5% → 14.0% (2.7× reduction), while maintaining Recall (72.9% vs 73.1% greedy). This is consistent with our mechanistic analysis: FFN language priors have more impact in open-ended generation where the model freely samples across long sequences, compared to binary Yes/No classification where the output space is constrained.
 
-In contrast, other methods exhibit more severe task dependency. VCD achieves strong results on 7B POPE but collapses on 13B (81.74 Avg F1). VISTA shows competitive 7B performance but produces outputs identical to greedy on 13B. FADE achieves competitive results on *both* task types and across model scales, demonstrating more robust and general applicability.
+Other methods exhibit more severe task dependency — VCD collapses on 13B (81.74), VISTA produces outputs identical to greedy on 13B. FADE achieves competitive results on *both* task types across model scales.
 
 ---
 
 ## W3: Task- and model-specific tuning
 
-Hyperparameter sensitivity is a shared challenge across all training-free hallucination mitigation methods, not unique to FADE. Compared with existing approaches, FADE requires the fewest hyperparameters, is easy to tune, and delivers robust performance after tuning.
+Hyperparameter sensitivity is a shared challenge across all training-free methods. FADE requires the fewest hyperparameters, is easy to tune, and delivers robust performance.
 
 **Comparison of hyperparameter complexity:**
 
-| Method | # Params | Key Parameters | Cross-task stability |
-|--------|:--------:|----------------|---------------------|
-| **FADE** | **2** | layer index, α | α∈[0.5,0.7] stable across POPE; layer follows depth ratio |
-| PAI | 4 | α, γ, CFG toggle, start/end layer | Start/end layer varies by model |
-| VCD | 3 | α, β, noise step | Noise step: 999 (POPE) vs 500 (CHAIR) |
-| DAMO | 4 | α, β₁, β₂, τ | All 4 params differ per model AND per task |
-| VISTA | 3 | vsv-λ, SLA-α, SLA layers | vsv-λ: 0.01 (POPE) vs 0.17 (CHAIR), 17× difference |
+| Method | # Params | Key Parameters |
+|--------|:--------:|----------------|
+| **FADE** | **2** | layer index, α |
+| VCD | 3 | α, β, noise step |
+| VISTA | 3 | vsv-λ, SLA-α, SLA layers |
+| PAI | 4 | α, γ, CFG toggle, start/end layer |
+| DAMO | 4 | α, β₁, β₂, τ |
 
-Taking DAMO as an example, its hyperparameters vary drastically across models and tasks (from their Appendix D):
+Taking DAMO as an example, its parameters vary drastically across models and tasks (Appendix D): β₁ ranges 0.05–0.60, β₂ ranges 0.10–0.80, τ ranges −0.30–−0.60. In contrast, FADE only requires tuning α and layer index, and the optimal configuration transfers naturally across scales (7B→13B).
 
-| | LLaVA-M | LLaVA-P | INF-M | INF-P | mPLUG-M | mPLUG-P |
-|---|---|---|---|---|---|---|
-| β₁ | 0.05 | 0.20 | 0.20 | 0.05 | 0.60 | 0.40 |
-| β₂ | 0.20 | 0.40 | 0.40 | 0.10 | 0.80 | 0.60 |
-| τ | −0.30 | −0.30 | −0.60 | −0.60 | −0.30 | −0.30 |
-
-In contrast, FADE only requires tuning α and layer index. The search space is compact (~8 candidate layers × ~6 α values = 48 configurations), and our new 13B experiments show that the optimal configuration transfers naturally across model scales: 7B → L18, α=0.6 (56% depth); 13B → L22, α=0.7 (55% depth). This makes FADE significantly easier to adapt to new models and tasks compared to methods like DAMO that require re-tuning 4 parameters per setting.
-
-FADE's hyperparameter search is simple — we only need to search over layer index and α. Taking LLaVA-v1.5-13B as an example, we perform a criss-cross search on POPE COCO:
+Taking LLaVA-v1.5-13B as an example, we perform a criss-cross search on POPE COCO:
 
 **Layer search** (fixed α=0.6):
 
@@ -77,4 +69,4 @@ FADE's hyperparameter search is simple — we only need to search over layer ind
 |---|-----|-----|-----|-----|-----|-----|
 | Avg F1 | 86.01 | 85.97 | 86.02 | 85.84 | **86.12** | 85.87 |
 
-The results show that performance is stable across a wide range of configurations — all tested layers in L20–L34 and all α values from 0.3 to 0.8 outperform greedy (85.70). The final configuration L22, α=0.7 achieves 86.12 Avg F1. Other grid search strategies are equally applicable. Each run can be completed on a single GPU, demonstrating the simplicity of FADE's model-specific tuning.
+All tested layers (L20–L34) and all α values (0.3–0.8) outperform greedy (85.70), showing broad robustness. Each run completes on a single GPU, demonstrating the simplicity of FADE's tuning.
