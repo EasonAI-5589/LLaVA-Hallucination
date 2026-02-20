@@ -21,15 +21,13 @@ The reviewer mentions that our experiments are only conducted on 7B models, maki
 
 Key observations:
 
-1. **FADE achieves the best overall performance on 13B**, with Avg F1 = 86.15, outperforming all baselines including PAI (86.10).
+1. **FADE achieves the best overall performance on 13B**, with Avg F1 = 86.15, outperforming all baselines including PAI (86.10). This demonstrates that FADE's mechanism generalizes effectively to larger model scales.
 
-2. **FADE generalizes consistently across model scales**: 7B → 86.31 Avg F1 (L18, α=0.6); 13B → 86.15 Avg F1 (L34, α=0.5). Both consistently outperform greedy decoding.
+2. **VCD, DAMO, and VISTA all degrade on 13B**: VCD drops to 81.74, DAMO to 84.12, and VISTA to 84.05, all falling below greedy (85.70). Only FADE and PAI improve over greedy, suggesting that contrastive decoding and attention-based methods are less robust to model scale changes than FADE's targeted FFN weakening.
 
-3. **The optimal layer shifts proportionally with model depth**: 7B → L18 (18/32 = 56% depth); 13B → L34 (34/40 = 85% depth). This supports our mechanistic analysis that language priors concentrate in specific FFN layers relative to model depth.
+3. **The optimal layer shifts proportionally with model depth**: 7B → L18 (18/32 = 56% depth); 13B → L34 (34/40 = 85% depth). This is consistent with our mechanistic analysis that language priors concentrate in specific FFN layers relative to model depth, and provides a practical heuristic for applying FADE to new model scales.
 
-4. **VCD, DAMO, and VISTA all degrade on 13B**: VCD drops to 81.74, DAMO to 84.12, and VISTA to 84.05, all below greedy (85.70). Only FADE and PAI improve over greedy, suggesting that contrastive decoding and attention-based methods are less robust to model scale changes than FADE's targeted FFN weakening.
-
-5. **Robustness across configurations**: Out of 43 (layer, α) configurations tested on 13B, **30+ beat the greedy baseline**, demonstrating that FADE is not sensitive to a single hyperparameter setting.
+4. **Consistent improvement magnitude across scales**: 7B achieves 86.31 Avg F1 (L18, α=0.6) and 13B achieves 86.15 Avg F1 (L34, α=0.5), both consistently outperforming their respective greedy baselines.
 
 ---
 
