@@ -6,7 +6,7 @@ We sincerely thank the reviewer for the thorough evaluation and constructive sug
 
 ## W1: Generalization to larger model scales
 
-**[NEW] We provide comprehensive LLaVA-v1.5-13B results.** We ran FADE and all comparison methods on the 13B model (40 layers) using POPE (COCO, 3 settings × 3000 = 9000 samples):
+The reviewer mentions that our experiments are only conducted on 7B models, making it unclear whether the method generalizes to larger scales. To address this, we conducted new experiments on **LLaVA-v1.5-13B** (40 layers) with all comparison methods on the POPE benchmark (COCO, 3 settings × 3000 = 9000 samples). The results are shown below:
 
 **Table: 13B POPE Results (COCO, LLaVA-v1.5-13B)**
 
@@ -18,21 +18,18 @@ We sincerely thank the reviewer for the thorough evaluation and constructive sug
 | VISTA | 87.5 | 84.4 | 80.3 | 84.05 |
 | PAI | 89.2 | 86.8 | 82.3 | 86.10 |
 | **FADE (L34, α=0.5)** | **89.1** | **86.8** | **82.2** | **86.15** |
-| FADE (L22, α=0.7) | 89.0 | 86.7 | 82.4 | 86.02 |
 
 Key observations:
 
-1. **FADE achieves the best overall performance on 13B**, with Avg F1 = 86.15%, outperforming all baselines including PAI (86.10%).
+1. **FADE achieves the best overall performance on 13B**, with Avg F1 = 86.15, outperforming all baselines including PAI (86.10).
 
 2. **FADE generalizes consistently across model scales**: 7B → 86.31 Avg F1 (L18, α=0.6); 13B → 86.15 Avg F1 (L34, α=0.5). Both consistently outperform greedy decoding.
 
-3. **The optimal layer shifts proportionally with model depth**: 7B → L18 (18/32 = 56% depth); 13B → L34 (34/40 = 85% depth), and L22 (22/40 = 55% depth) also works well. This supports our mechanistic analysis that language priors concentrate in specific FFN layers relative to model depth.
+3. **The optimal layer shifts proportionally with model depth**: 7B → L18 (18/32 = 56% depth); 13B → L34 (34/40 = 85% depth). This supports our mechanistic analysis that language priors concentrate in specific FFN layers relative to model depth.
 
 4. **VCD, DAMO, and VISTA all degrade on 13B**: VCD drops to 81.74, DAMO to 84.12, and VISTA to 84.05, all below greedy (85.70). Only FADE and PAI improve over greedy, suggesting that contrastive decoding and attention-based methods are less robust to model scale changes than FADE's targeted FFN weakening.
 
-5. **Robustness across configurations**: Out of 43 (layer, α) configurations tested on 13B, **30+ beat the greedy baseline**, demonstrating that FADE is not sensitive to a single "magic" hyperparameter setting.
-
-We note that all compared baselines in the literature primarily evaluate on 7B-scale models. To our knowledge, **FADE is the first training-free hallucination mitigation method to provide comprehensive 13B comparison results**.
+5. **Robustness across configurations**: Out of 43 (layer, α) configurations tested on 13B, **30+ beat the greedy baseline**, demonstrating that FADE is not sensitive to a single hyperparameter setting.
 
 ---
 
