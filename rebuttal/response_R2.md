@@ -24,11 +24,11 @@ Key observations:
 
 1. **FADE achieves the best overall performance on 13B**, with Avg F1 = 86.15%, outperforming all baselines including PAI (86.10%).
 
-2. **FADE generalizes consistently across model scales**: 7B → +0.44% over greedy (L18, α=0.6); 13B → +0.45% over greedy (L34, α=0.5). The improvement magnitude is remarkably consistent.
+2. **FADE generalizes consistently across model scales**: 7B → 86.31 Avg F1 (L18, α=0.6); 13B → 86.15 Avg F1 (L34, α=0.5). Both consistently outperform greedy decoding.
 
 3. **The optimal layer shifts proportionally with model depth**: 7B → L18 (18/32 = 56% depth); 13B → L34 (34/40 = 85% depth), and L22 (22/40 = 55% depth) also works well. This supports our mechanistic analysis that language priors concentrate in specific FFN layers relative to model depth.
 
-4. **VCD, DAMO, and VISTA all degrade on 13B**: VCD drops to 81.74% (−3.96%), DAMO to 84.12% (−1.58%), and VISTA to 84.05% (−1.65%). Only FADE and PAI improve over greedy, suggesting that contrastive decoding and attention-based methods are less robust to model scale changes than FADE's targeted FFN weakening.
+4. **VCD, DAMO, and VISTA all degrade on 13B**: VCD drops to 81.74, DAMO to 84.12, and VISTA to 84.05, all below greedy (85.70). Only FADE and PAI improve over greedy, suggesting that contrastive decoding and attention-based methods are less robust to model scale changes than FADE's targeted FFN weakening.
 
 5. **Robustness across configurations**: Out of 43 (layer, α) configurations tested on 13B, **30+ beat the greedy baseline**, demonstrating that FADE is not sensitive to a single "magic" hyperparameter setting.
 
@@ -76,14 +76,14 @@ In DAMO's ICLR 2025 review, reviewers raised the same sensitivity concern. Even 
 
 **[NEW] 13B results further reveal that other methods are less robust to scale changes:**
 
-| Method | 7B Avg F1 | 13B Avg F1 | Δ vs Greedy (13B) |
-|--------|-----------|------------|-------------------|
-| Greedy | 85.87 | 85.70 | — |
-| VCD | 86.60 | 81.74 | −3.96% |
-| DAMO | 83.53 | 84.12 | −1.58% |
-| VISTA | 86.27 | 84.05 | −1.65% |
-| PAI | 86.00 | 86.10 | +0.40% |
-| **FADE** | **86.31** | **86.15** | **+0.45%** |
+| Method | 7B Avg F1 | 13B Avg F1 |
+|--------|-----------|------------|
+| Greedy | 85.87 | 85.70 |
+| VCD | 86.60 | 81.74 |
+| DAMO | 83.53 | 84.12 |
+| VISTA | 86.27 | 84.05 |
+| PAI | 86.00 | 86.10 |
+| **FADE** | **86.31** | **86.15** |
 
 VCD, DAMO, and VISTA all **degrade below greedy** on 13B with their default/recommended hyperparameters, suggesting their parameters are even more scale-sensitive than FADE's.
 
