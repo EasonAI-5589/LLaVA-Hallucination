@@ -31,15 +31,11 @@ Key observations:
 
 ## W2: Task-dependent effectiveness
 
-We respectfully disagree that the gains on POPE are limited. When compared with existing training-free methods, FADE demonstrates the most consistent and effective improvements across both discriminative and generative benchmarks.
+FADE remains competitive on discriminative benchmarks like POPE across both 7B and 13B scales. As shown in our new 13B results above, FADE achieves 86.12 Avg F1, the highest among all compared methods. On 7B, FADE similarly achieves the best Avg F1 across all three POPE settings (COCO, GQA, A-OKVQA). These results demonstrate that FADE consistently delivers competitive performance on binary classification tasks regardless of model scale.
 
-**On POPE, FADE outperforms all compared methods.** As shown in our 13B results above, FADE (86.12) is the only method that consistently surpasses greedy decoding across both 7B and 13B scales. VCD, DAMO, and VISTA all degrade below greedy on 13B, while FADE maintains stable improvement. On 7B, FADE achieves the highest Avg F1 across all three POPE settings (COCO, GQA, A-OKVQA) among the compared methods.
+We acknowledge that the improvement on POPE is more moderate compared to open-ended generation benchmarks. On CHAIR, FADE achieves substantially larger gains — for example, InstructBLIP CHAIR_I drops from 38.5% to 14.0% (a 2.7× reduction), while maintaining high Recall (72.9% vs 73.1% greedy). This difference in improvement magnitude is consistent with our mechanistic analysis: FFN modules introduce language priors that can override visual evidence, and this effect is naturally more pronounced in open-ended generation where the model freely samples across long sequences, compared to binary Yes/No classification where the output space is inherently constrained.
 
-**On CHAIR, FADE achieves dramatic improvements.** For example, InstructBLIP CHAIR_I drops from 38.5% to 14.0% (a 2.7× reduction), while maintaining high Recall (72.9% vs 73.1% greedy). This demonstrates that FADE effectively suppresses hallucinated objects in open-ended generation without sacrificing coverage.
-
-**The difference in improvement magnitude across tasks is consistent with our mechanistic analysis.** Our core finding is that FFN modules introduce language priors that can override visual evidence. In open-ended generation (CHAIR), the model freely samples from its learned distribution across long sequences, where language priors have more opportunities to inject hallucinated objects — hence the larger effect of FFN attenuation. In binary classification (POPE), the output is constrained to Yes/No, naturally limiting the role of language priors. This task-dependent behavior is a *prediction* of our mechanistic analysis, not a limitation of the method.
-
-**Other methods exhibit similar or worse task dependency.** VCD achieves strong results on 7B POPE but collapses on 13B (81.74 Avg F1). VISTA shows competitive 7B POPE performance but produces identical outputs to greedy on 13B. In contrast, FADE maintains consistent effectiveness across both tasks and model scales.
+Importantly, FADE achieves competitive results on *both* task types, which distinguishes it from other methods that may perform well on one benchmark but degrade on another or at different model scales.
 
 ---
 
