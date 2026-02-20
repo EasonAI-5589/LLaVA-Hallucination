@@ -1,0 +1,828 @@
+==> Model: llava-v1.5-13b, Dataset: coco, Decode: vcd, GPUs: 4
+You are using a model of type llava to instantiate a model of type llava_llama. This is not supported for all configurations of models and can yield errors.
+You are using a model of type llava to instantiate a model of type llava_llama. This is not supported for all configurations of models and can yield errors.
+You are using a model of type llava to instantiate a model of type llava_llama. This is not supported for all configurations of models and can yield errors.
+You are using a model of type llava to instantiate a model of type llava_llama. This is not supported for all configurations of models and can yield errors.
+[INFO] Using eager attention implementation
+Loading checkpoint shards:   0%|          | 0/3 [00:00<?, ?it/s][INFO] Using eager attention implementation
+Loading checkpoint shards:   0%|          | 0/3 [00:00<?, ?it/s][INFO] Using eager attention implementation
+Loading checkpoint shards:   0%|          | 0/3 [00:00<?, ?it/s][INFO] Using eager attention implementation
+Loading checkpoint shards:   0%|          | 0/3 [00:00<?, ?it/s]Loading checkpoint shards:  33%|███▎      | 1/3 [00:23<00:46, 23.22s/it]Loading checkpoint shards:  33%|███▎      | 1/3 [00:23<00:46, 23.42s/it]Loading checkpoint shards:  33%|███▎      | 1/3 [00:25<00:51, 25.58s/it]Loading checkpoint shards:  33%|███▎      | 1/3 [00:23<00:46, 23.38s/it]Loading checkpoint shards:  67%|██████▋   | 2/3 [00:47<00:24, 24.14s/it]Loading checkpoint shards:  67%|██████▋   | 2/3 [00:50<00:25, 25.09s/it]Loading checkpoint shards:  67%|██████▋   | 2/3 [00:48<00:24, 24.21s/it]Loading checkpoint shards:  67%|██████▋   | 2/3 [00:48<00:24, 24.19s/it]Loading checkpoint shards: 100%|██████████| 3/3 [01:05<00:00, 20.61s/it]Loading checkpoint shards: 100%|██████████| 3/3 [01:05<00:00, 21.87s/it]
+Loading checkpoint shards: 100%|██████████| 3/3 [01:03<00:00, 20.17s/it]Loading checkpoint shards: 100%|██████████| 3/3 [01:03<00:00, 21.18s/it]
+Loading checkpoint shards: 100%|██████████| 3/3 [01:03<00:00, 20.19s/it]Loading checkpoint shards: 100%|██████████| 3/3 [01:03<00:00, 20.16s/it]Loading checkpoint shards: 100%|██████████| 3/3 [01:03<00:00, 21.17s/it]
+Loading checkpoint shards: 100%|██████████| 3/3 [01:03<00:00, 21.17s/it]
+[VCD] Config: cd_alpha=1.0, cd_beta=0.1, noise_step=999, gamma=0.1
+[VCD] Config: cd_alpha=1.0, cd_beta=0.1, noise_step=999, gamma=0.1
+[VCD] Config: cd_alpha=1.0, cd_beta=0.1, noise_step=999, gamma=0.1
+[VCD] Config: cd_alpha=1.0, cd_beta=0.1, noise_step=999, gamma=0.1
+
+[Perf] Warmup complete (50 samples). Starting performance measurement.
+[Perf] Baseline GPU memory: 25.67 GB
+
+======================================================================
+Performance Metrics Summary
+======================================================================
+
+[Latency Metrics]
+  Prefill latency (avg): 277.01 ms
+  Decode latency (avg): 6221.69 ms
+  Total latency (avg): 6498.70 ms
+  End-to-end time (avg): 6508.19 ms
+
+[GPU Memory]
+  Baseline: 25.67 GB
+  Peak: 26.37 GB
+  Inference overhead (avg): 0.68 GB
+  Inference overhead (max): 0.70 GB
+
+[Throughput]
+  Tokens/second: 3.40
+  Images/second: 0.15
+  Seconds/image: 6.5082
+  Total samples measured: 2200
+
+[Config]
+  Decoding method: vcd
+  Visual token num: 576
+  Max new tokens: 128
+
+======================================================================
+
+[Perf] Warmup complete (50 samples). Starting performance measurement.
+[Perf] Baseline GPU memory: 25.67 GB
+
+======================================================================
+Performance Metrics Summary
+======================================================================
+
+[Latency Metrics]
+  Prefill latency (avg): 280.41 ms
+  Decode latency (avg): 6358.77 ms
+  Total latency (avg): 6639.18 ms
+  End-to-end time (avg): 6648.82 ms
+
+[GPU Memory]
+  Baseline: 25.67 GB
+  Peak: 26.37 GB
+  Inference overhead (avg): 0.68 GB
+  Inference overhead (max): 0.70 GB
+
+[Throughput]
+  Tokens/second: 3.35
+  Images/second: 0.15
+  Seconds/image: 6.6488
+  Total samples measured: 2200
+
+[Config]
+  Decoding method: vcd
+  Visual token num: 576
+  Max new tokens: 128
+
+======================================================================
+
+[Perf] Warmup complete (50 samples). Starting performance measurement.
+[Perf] Baseline GPU memory: 25.67 GB
+
+======================================================================
+Performance Metrics Summary
+======================================================================
+
+[Latency Metrics]
+  Prefill latency (avg): 276.84 ms
+  Decode latency (avg): 6449.44 ms
+  Total latency (avg): 6726.29 ms
+  End-to-end time (avg): 6736.74 ms
+
+[GPU Memory]
+  Baseline: 25.67 GB
+  Peak: 26.37 GB
+  Inference overhead (avg): 0.69 GB
+  Inference overhead (max): 0.70 GB
+
+[Throughput]
+  Tokens/second: 3.40
+  Images/second: 0.15
+  Seconds/image: 6.7367
+  Total samples measured: 2200
+
+[Config]
+  Decoding method: vcd
+  Visual token num: 576
+  Max new tokens: 128
+
+======================================================================
+
+[Perf] Warmup complete (50 samples). Starting performance measurement.
+[Perf] Baseline GPU memory: 25.67 GB
+
+======================================================================
+Performance Metrics Summary
+======================================================================
+
+[Latency Metrics]
+  Prefill latency (avg): 279.52 ms
+  Decode latency (avg): 6437.36 ms
+  Total latency (avg): 6716.88 ms
+  End-to-end time (avg): 6726.35 ms
+
+[GPU Memory]
+  Baseline: 25.67 GB
+  Peak: 26.40 GB
+  Inference overhead (avg): 0.72 GB
+  Inference overhead (max): 0.73 GB
+
+[Throughput]
+  Tokens/second: 3.36
+  Images/second: 0.15
+  Seconds/image: 6.7263
+  Total samples measured: 2200
+
+[Config]
+  Decoding method: vcd
+  Visual token num: 576
+  Max new tokens: 128
+
+======================================================================
+Category: popular, # samples: 3000
+TP	FP	TN	FN	
+1442	589	911	58
+Accuracy: 0.7843333333333333
+Precision: 0.7099950763170851
+Recall: 0.9613333333333334
+F1 score: 0.8167657887284056
+Yes ratio: 0.677
+0.817, 0.784, 0.710, 0.961, 0.677
+====================================
+Category: random, # samples: 3000
+TP	FP	TN	FN	
+1440	440	1060	60
+Accuracy: 0.8333333333333334
+Precision: 0.7659574468085106
+Recall: 0.96
+F1 score: 0.8520710059171598
+Yes ratio: 0.6266666666666667
+0.852, 0.833, 0.766, 0.960, 0.627
+====================================
+Category: adversarial, # samples: 3000
+TP	FP	TN	FN	
+1440	737	763	60
+Accuracy: 0.7343333333333333
+Precision: 0.6614607257694074
+Recall: 0.96
+F1 score: 0.7832472124014142
+Yes ratio: 0.7256666666666667
+0.783, 0.734, 0.661, 0.960, 0.726
+====================================
+Average F1 score: 0.8173613356823265
+==> Done! Results: ./playground/data/eval/pope/answers/coco_test/llava-v1.5-13b/vcd_vtn576/merge.jsonl
+==> Model: llava-v1.5-13b, Dataset: coco, Decode: damo, GPUs: 4
+You are using a model of type llava to instantiate a model of type llava_llama. This is not supported for all configurations of models and can yield errors.
+You are using a model of type llava to instantiate a model of type llava_llama. This is not supported for all configurations of models and can yield errors.
+You are using a model of type llava to instantiate a model of type llava_llama. This is not supported for all configurations of models and can yield errors.
+You are using a model of type llava to instantiate a model of type llava_llama. This is not supported for all configurations of models and can yield errors.
+[INFO] Using eager attention implementation
+[DAMO] Using probability-space momentum decoding
+Use DAMO (probability-space momentum decoding)!
+Loading checkpoint shards:   0%|          | 0/3 [00:00<?, ?it/s][INFO] Using eager attention implementation
+[DAMO] Using probability-space momentum decoding
+Use DAMO (probability-space momentum decoding)!
+Loading checkpoint shards:   0%|          | 0/3 [00:00<?, ?it/s][INFO] Using eager attention implementation
+[DAMO] Using probability-space momentum decoding
+Use DAMO (probability-space momentum decoding)!
+Loading checkpoint shards:   0%|          | 0/3 [00:00<?, ?it/s][INFO] Using eager attention implementation
+[DAMO] Using probability-space momentum decoding
+Use DAMO (probability-space momentum decoding)!
+Loading checkpoint shards:   0%|          | 0/3 [00:00<?, ?it/s]Loading checkpoint shards:  33%|███▎      | 1/3 [00:06<00:13,  6.62s/it]Loading checkpoint shards:  33%|███▎      | 1/3 [00:06<00:12,  6.11s/it]Loading checkpoint shards:  33%|███▎      | 1/3 [00:06<00:12,  6.18s/it]Loading checkpoint shards:  33%|███▎      | 1/3 [00:06<00:12,  6.15s/it]Loading checkpoint shards:  67%|██████▋   | 2/3 [00:13<00:06,  6.50s/it]Loading checkpoint shards:  67%|██████▋   | 2/3 [00:12<00:06,  6.30s/it]Loading checkpoint shards:  67%|██████▋   | 2/3 [00:12<00:06,  6.29s/it]Loading checkpoint shards:  67%|██████▋   | 2/3 [00:12<00:06,  6.27s/it]Loading checkpoint shards: 100%|██████████| 3/3 [00:16<00:00,  5.27s/it]Loading checkpoint shards: 100%|██████████| 3/3 [00:16<00:00,  5.53s/it]
+Loading checkpoint shards: 100%|██████████| 3/3 [00:16<00:00,  5.29s/it]Loading checkpoint shards: 100%|██████████| 3/3 [00:16<00:00,  5.55s/it]
+Loading checkpoint shards: 100%|██████████| 3/3 [00:17<00:00,  5.42s/it]Loading checkpoint shards: 100%|██████████| 3/3 [00:17<00:00,  5.72s/it]
+Loading checkpoint shards: 100%|██████████| 3/3 [00:16<00:00,  5.28s/it]Loading checkpoint shards: 100%|██████████| 3/3 [00:16<00:00,  5.54s/it]
+[DAMO] Config: alpha=0.7, beta1=0.2, beta2=0.4, tau=-0.3, start_layer=16
+[DAMO] Config: alpha=0.7, beta1=0.2, beta2=0.4, tau=-0.3, start_layer=16
+[DAMO] Config: alpha=0.7, beta1=0.2, beta2=0.4, tau=-0.3, start_layer=16
+[DAMO] Config: alpha=0.7, beta1=0.2, beta2=0.4, tau=-0.3, start_layer=16
+
+[Perf] Warmup complete (50 samples). Starting performance measurement.
+[Perf] Baseline GPU memory: 25.67 GB
+
+======================================================================
+Performance Metrics Summary
+======================================================================
+
+[Latency Metrics]
+  Prefill latency (avg): 123.66 ms
+  Decode latency (avg): 52.26 ms
+  Total latency (avg): 175.92 ms
+  End-to-end time (avg): 1345.13 ms
+
+[GPU Memory]
+  Baseline: 25.67 GB
+  Peak: 27.23 GB
+  Inference overhead (avg): 1.56 GB
+  Inference overhead (max): 1.56 GB
+
+[Throughput]
+  Tokens/second: 18.35
+  Images/second: 0.74
+  Seconds/image: 1.3451
+  Total samples measured: 2200
+
+[Config]
+  Decoding method: damo
+  Visual token num: 576
+  Max new tokens: 128
+
+======================================================================
+
+[Perf] Warmup complete (50 samples). Starting performance measurement.
+[Perf] Baseline GPU memory: 25.67 GB
+
+======================================================================
+Performance Metrics Summary
+======================================================================
+
+[Latency Metrics]
+  Prefill latency (avg): 123.94 ms
+  Decode latency (avg): 52.48 ms
+  Total latency (avg): 176.43 ms
+  End-to-end time (avg): 1399.28 ms
+
+[GPU Memory]
+  Baseline: 25.67 GB
+  Peak: 27.23 GB
+  Inference overhead (avg): 1.56 GB
+  Inference overhead (max): 1.56 GB
+
+[Throughput]
+  Tokens/second: 18.26
+  Images/second: 0.71
+  Seconds/image: 1.3993
+  Total samples measured: 2200
+
+[Config]
+  Decoding method: damo
+  Visual token num: 576
+  Max new tokens: 128
+
+======================================================================
+
+[Perf] Warmup complete (50 samples). Starting performance measurement.
+[Perf] Baseline GPU memory: 25.67 GB
+
+======================================================================
+Performance Metrics Summary
+======================================================================
+
+[Latency Metrics]
+  Prefill latency (avg): 124.56 ms
+  Decode latency (avg): 54.25 ms
+  Total latency (avg): 178.81 ms
+  End-to-end time (avg): 1417.11 ms
+
+[GPU Memory]
+  Baseline: 25.67 GB
+  Peak: 27.23 GB
+  Inference overhead (avg): 1.56 GB
+  Inference overhead (max): 1.56 GB
+
+[Throughput]
+  Tokens/second: 17.67
+  Images/second: 0.71
+  Seconds/image: 1.4171
+  Total samples measured: 2200
+
+[Config]
+  Decoding method: damo
+  Visual token num: 576
+  Max new tokens: 128
+
+======================================================================
+
+[Perf] Warmup complete (50 samples). Starting performance measurement.
+[Perf] Baseline GPU memory: 25.67 GB
+
+======================================================================
+Performance Metrics Summary
+======================================================================
+
+[Latency Metrics]
+  Prefill latency (avg): 124.66 ms
+  Decode latency (avg): 54.29 ms
+  Total latency (avg): 178.95 ms
+  End-to-end time (avg): 1428.92 ms
+
+[GPU Memory]
+  Baseline: 25.67 GB
+  Peak: 27.23 GB
+  Inference overhead (avg): 1.56 GB
+  Inference overhead (max): 1.56 GB
+
+[Throughput]
+  Tokens/second: 17.68
+  Images/second: 0.70
+  Seconds/image: 1.4289
+  Total samples measured: 2200
+
+[Config]
+  Decoding method: damo
+  Visual token num: 576
+  Max new tokens: 128
+
+======================================================================
+Category: popular, # samples: 3000
+TP	FP	TN	FN	
+1419	437	1063	81
+Accuracy: 0.8273333333333334
+Precision: 0.7645474137931034
+Recall: 0.946
+F1 score: 0.8456495828367103
+Yes ratio: 0.6186666666666667
+0.846, 0.827, 0.765, 0.946, 0.619
+====================================
+Category: random, # samples: 3000
+TP	FP	TN	FN	
+1419	332	1168	81
+Accuracy: 0.8623333333333333
+Precision: 0.810394060536836
+Recall: 0.946
+F1 score: 0.8729621654875422
+Yes ratio: 0.5836666666666667
+0.873, 0.862, 0.810, 0.946, 0.584
+====================================
+Category: adversarial, # samples: 3000
+TP	FP	TN	FN	
+1419	606	894	81
+Accuracy: 0.771
+Precision: 0.7007407407407408
+Recall: 0.946
+F1 score: 0.8051063829787235
+Yes ratio: 0.675
+0.805, 0.771, 0.701, 0.946, 0.675
+====================================
+Average F1 score: 0.8412393771009921
+==> Done! Results: ./playground/data/eval/pope/answers/coco_test/llava-v1.5-13b/damo_vtn576/merge.jsonl
+==> Model: llava-v1.5-13b, Dataset: coco, Decode: pai, GPUs: 4
+You are using a model of type llava to instantiate a model of type llava_llama. This is not supported for all configurations of models and can yield errors.
+You are using a model of type llava to instantiate a model of type llava_llama. This is not supported for all configurations of models and can yield errors.
+You are using a model of type llava to instantiate a model of type llava_llama. This is not supported for all configurations of models and can yield errors.
+You are using a model of type llava to instantiate a model of type llava_llama. This is not supported for all configurations of models and can yield errors.
+[INFO] Using eager attention implementation
+Loading checkpoint shards:   0%|          | 0/3 [00:00<?, ?it/s][INFO] Using eager attention implementation
+Loading checkpoint shards:   0%|          | 0/3 [00:00<?, ?it/s][INFO] Using eager attention implementation
+Loading checkpoint shards:   0%|          | 0/3 [00:00<?, ?it/s][INFO] Using eager attention implementation
+Loading checkpoint shards:   0%|          | 0/3 [00:00<?, ?it/s]Loading checkpoint shards:  33%|███▎      | 1/3 [00:08<00:16,  8.43s/it]Loading checkpoint shards:  33%|███▎      | 1/3 [00:05<00:10,  5.41s/it]Loading checkpoint shards:  33%|███▎      | 1/3 [00:05<00:11,  5.72s/it]Loading checkpoint shards:  33%|███▎      | 1/3 [00:05<00:11,  5.76s/it]Loading checkpoint shards:  67%|██████▋   | 2/3 [00:11<00:05,  5.90s/it]Loading checkpoint shards:  67%|██████▋   | 2/3 [00:11<00:05,  5.94s/it]Loading checkpoint shards:  67%|██████▋   | 2/3 [00:14<00:07,  7.30s/it]Loading checkpoint shards:  67%|██████▋   | 2/3 [00:11<00:05,  5.92s/it]Loading checkpoint shards: 100%|██████████| 3/3 [00:15<00:00,  5.03s/it]Loading checkpoint shards: 100%|██████████| 3/3 [00:15<00:00,  5.23s/it]
+Loading checkpoint shards: 100%|██████████| 3/3 [00:18<00:00,  5.78s/it]Loading checkpoint shards: 100%|██████████| 3/3 [00:18<00:00,  6.31s/it]
+Loading checkpoint shards: 100%|██████████| 3/3 [00:15<00:00,  5.03s/it]Loading checkpoint shards: 100%|██████████| 3/3 [00:15<00:00,  5.25s/it]
+Loading checkpoint shards: 100%|██████████| 3/3 [00:15<00:00,  5.05s/it]Loading checkpoint shards: 100%|██████████| 3/3 [00:15<00:00,  5.26s/it]
+[PAI] Attention modification active: layer=2, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=3, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=4, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=5, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=6, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=7, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=8, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=9, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=10, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=11, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=12, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=13, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=14, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=15, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=16, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=17, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=18, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=19, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=20, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=21, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=22, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=23, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=24, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=25, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=26, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=27, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=28, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=29, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=30, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=31, img_range=[35:611], alpha=0.5
+
+[Perf] Warmup complete (50 samples). Starting performance measurement.
+[Perf] Baseline GPU memory: 25.72 GB
+
+======================================================================
+Performance Metrics Summary
+======================================================================
+
+[Latency Metrics]
+  Prefill latency (avg): 102.79 ms
+  Decode latency (avg): 27.55 ms
+  Total latency (avg): 130.33 ms
+  End-to-end time (avg): 1366.32 ms
+
+[GPU Memory]
+  Baseline: 25.72 GB
+  Peak: 27.01 GB
+  Inference overhead (avg): 1.29 GB
+  Inference overhead (max): 1.29 GB
+
+[Throughput]
+  Tokens/second: 18.27
+  Images/second: 0.73
+  Seconds/image: 1.3663
+  Total samples measured: 2200
+
+[Config]
+  Decoding method: pai
+  Visual token num: 576
+  Max new tokens: 128
+
+======================================================================
+[PAI] Attention modification active: layer=2, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=3, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=4, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=5, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=6, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=7, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=8, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=9, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=10, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=11, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=12, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=13, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=14, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=15, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=16, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=17, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=18, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=19, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=20, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=21, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=22, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=23, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=24, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=25, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=26, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=27, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=28, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=29, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=30, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=31, img_range=[35:611], alpha=0.5
+
+[Perf] Warmup complete (50 samples). Starting performance measurement.
+[Perf] Baseline GPU memory: 25.75 GB
+
+======================================================================
+Performance Metrics Summary
+======================================================================
+
+[Latency Metrics]
+  Prefill latency (avg): 103.72 ms
+  Decode latency (avg): 28.40 ms
+  Total latency (avg): 132.11 ms
+  End-to-end time (avg): 1429.65 ms
+
+[GPU Memory]
+  Baseline: 25.75 GB
+  Peak: 27.19 GB
+  Inference overhead (avg): 1.28 GB
+  Inference overhead (max): 1.44 GB
+
+[Throughput]
+  Tokens/second: 17.71
+  Images/second: 0.70
+  Seconds/image: 1.4296
+  Total samples measured: 2200
+
+[Config]
+  Decoding method: pai
+  Visual token num: 576
+  Max new tokens: 128
+
+======================================================================
+[PAI] Attention modification active: layer=2, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=3, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=4, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=5, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=6, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=7, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=8, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=9, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=10, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=11, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=12, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=13, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=14, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=15, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=16, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=17, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=18, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=19, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=20, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=21, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=22, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=23, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=24, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=25, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=26, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=27, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=28, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=29, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=30, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=31, img_range=[35:611], alpha=0.5
+
+[Perf] Warmup complete (50 samples). Starting performance measurement.
+[Perf] Baseline GPU memory: 25.75 GB
+
+======================================================================
+Performance Metrics Summary
+======================================================================
+
+[Latency Metrics]
+  Prefill latency (avg): 103.40 ms
+  Decode latency (avg): 28.22 ms
+  Total latency (avg): 131.62 ms
+  End-to-end time (avg): 1460.74 ms
+
+[GPU Memory]
+  Baseline: 25.75 GB
+  Peak: 27.21 GB
+  Inference overhead (avg): 1.35 GB
+  Inference overhead (max): 1.46 GB
+
+[Throughput]
+  Tokens/second: 17.84
+  Images/second: 0.68
+  Seconds/image: 1.4607
+  Total samples measured: 2200
+
+[Config]
+  Decoding method: pai
+  Visual token num: 576
+  Max new tokens: 128
+
+======================================================================
+[PAI] Attention modification active: layer=2, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=3, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=4, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=5, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=6, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=7, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=8, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=9, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=10, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=11, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=12, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=13, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=14, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=15, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=16, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=17, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=18, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=19, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=20, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=21, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=22, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=23, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=24, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=25, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=26, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=27, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=28, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=29, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=30, img_range=[35:611], alpha=0.5
+[PAI] Attention modification active: layer=31, img_range=[35:611], alpha=0.5
+
+[Perf] Warmup complete (50 samples). Starting performance measurement.
+[Perf] Baseline GPU memory: 25.75 GB
+
+======================================================================
+Performance Metrics Summary
+======================================================================
+
+[Latency Metrics]
+  Prefill latency (avg): 103.09 ms
+  Decode latency (avg): 27.82 ms
+  Total latency (avg): 130.91 ms
+  End-to-end time (avg): 1465.16 ms
+
+[GPU Memory]
+  Baseline: 25.75 GB
+  Peak: 27.19 GB
+  Inference overhead (avg): 1.40 GB
+  Inference overhead (max): 1.44 GB
+
+[Throughput]
+  Tokens/second: 18.12
+  Images/second: 0.68
+  Seconds/image: 1.4652
+  Total samples measured: 2200
+
+[Config]
+  Decoding method: pai
+  Visual token num: 576
+  Max new tokens: 128
+
+======================================================================
+Category: popular, # samples: 3000
+TP	FP	TN	FN	
+1402	330	1170	98
+Accuracy: 0.8573333333333333
+Precision: 0.8094688221709007
+Recall: 0.9346666666666666
+F1 score: 0.8675742574257426
+Yes ratio: 0.5773333333333334
+0.868, 0.857, 0.809, 0.935, 0.577
+====================================
+Category: random, # samples: 3000
+TP	FP	TN	FN	
+1402	242	1258	98
+Accuracy: 0.8866666666666667
+Precision: 0.8527980535279805
+Recall: 0.9346666666666666
+F1 score: 0.8918575063613232
+Yes ratio: 0.548
+0.892, 0.887, 0.853, 0.935, 0.548
+====================================
+Category: adversarial, # samples: 3000
+TP	FP	TN	FN	
+1402	503	997	98
+Accuracy: 0.7996666666666666
+Precision: 0.7359580052493438
+Recall: 0.9346666666666666
+F1 score: 0.8234948604992657
+Yes ratio: 0.635
+0.823, 0.800, 0.736, 0.935, 0.635
+====================================
+Average F1 score: 0.8609755414287772
+==> Done! Results: ./playground/data/eval/pope/answers/coco_test/llava-v1.5-13b/pai_vtn576/merge.jsonl
+==> Model: llava-v1.5-13b, Dataset: coco, Decode: vista, GPUs: 4
+You are using a model of type llava to instantiate a model of type llava_llama. This is not supported for all configurations of models and can yield errors.
+You are using a model of type llava to instantiate a model of type llava_llama. This is not supported for all configurations of models and can yield errors.
+You are using a model of type llava to instantiate a model of type llava_llama. This is not supported for all configurations of models and can yield errors.
+You are using a model of type llava to instantiate a model of type llava_llama. This is not supported for all configurations of models and can yield errors.
+[INFO] Using eager attention implementation
+Loading checkpoint shards:   0%|          | 0/3 [00:00<?, ?it/s][INFO] Using eager attention implementation
+Loading checkpoint shards:   0%|          | 0/3 [00:00<?, ?it/s][INFO] Using eager attention implementation
+Loading checkpoint shards:   0%|          | 0/3 [00:00<?, ?it/s][INFO] Using eager attention implementation
+Loading checkpoint shards:   0%|          | 0/3 [00:00<?, ?it/s]Loading checkpoint shards:  33%|███▎      | 1/3 [00:06<00:12,  6.47s/it]Loading checkpoint shards:  33%|███▎      | 1/3 [00:06<00:12,  6.21s/it]Loading checkpoint shards:  33%|███▎      | 1/3 [00:06<00:12,  6.21s/it]Loading checkpoint shards:  33%|███▎      | 1/3 [00:06<00:12,  6.21s/it]Loading checkpoint shards:  67%|██████▋   | 2/3 [00:12<00:06,  6.40s/it]Loading checkpoint shards:  67%|██████▋   | 2/3 [00:12<00:06,  6.30s/it]Loading checkpoint shards:  67%|██████▋   | 2/3 [00:12<00:06,  6.30s/it]Loading checkpoint shards:  67%|██████▋   | 2/3 [00:12<00:06,  6.30s/it]Loading checkpoint shards: 100%|██████████| 3/3 [00:16<00:00,  5.23s/it]Loading checkpoint shards: 100%|██████████| 3/3 [00:16<00:00,  5.51s/it]
+Loading checkpoint shards: 100%|██████████| 3/3 [00:16<00:00,  5.23s/it]Loading checkpoint shards: 100%|██████████| 3/3 [00:16<00:00,  5.51s/it]
+Loading checkpoint shards: 100%|██████████| 3/3 [00:16<00:00,  5.23s/it]Loading checkpoint shards: 100%|██████████| 3/3 [00:16<00:00,  5.51s/it]
+Loading checkpoint shards: 100%|██████████| 3/3 [00:16<00:00,  5.31s/it]Loading checkpoint shards: 100%|██████████| 3/3 [00:16<00:00,  5.61s/it]
+
+[Perf] Warmup complete (50 samples). Starting performance measurement.
+[Perf] Baseline GPU memory: 25.67 GB
+
+======================================================================
+Performance Metrics Summary
+======================================================================
+
+[Latency Metrics]
+  Prefill latency (avg): 101.96 ms
+  Decode latency (avg): 26.75 ms
+  Total latency (avg): 128.71 ms
+  End-to-end time (avg): 728.60 ms
+
+[GPU Memory]
+  Baseline: 25.67 GB
+  Peak: 26.95 GB
+  Inference overhead (avg): 1.28 GB
+  Inference overhead (max): 1.28 GB
+
+[Throughput]
+  Tokens/second: 33.61
+  Images/second: 1.37
+  Seconds/image: 0.7286
+  Total samples measured: 2200
+
+[Config]
+  Decoding method: vista
+  Visual token num: 576
+  Max new tokens: 128
+
+======================================================================
+
+[Perf] Warmup complete (50 samples). Starting performance measurement.
+[Perf] Baseline GPU memory: 25.67 GB
+
+======================================================================
+Performance Metrics Summary
+======================================================================
+
+[Latency Metrics]
+  Prefill latency (avg): 102.91 ms
+  Decode latency (avg): 27.11 ms
+  Total latency (avg): 130.02 ms
+  End-to-end time (avg): 745.53 ms
+
+[GPU Memory]
+  Baseline: 25.67 GB
+  Peak: 26.95 GB
+  Inference overhead (avg): 1.28 GB
+  Inference overhead (max): 1.28 GB
+
+[Throughput]
+  Tokens/second: 33.11
+  Images/second: 1.34
+  Seconds/image: 0.7455
+  Total samples measured: 2200
+
+[Config]
+  Decoding method: vista
+  Visual token num: 576
+  Max new tokens: 128
+
+======================================================================
+
+[Perf] Warmup complete (50 samples). Starting performance measurement.
+[Perf] Baseline GPU memory: 25.67 GB
+
+======================================================================
+Performance Metrics Summary
+======================================================================
+
+[Latency Metrics]
+  Prefill latency (avg): 102.74 ms
+  Decode latency (avg): 27.34 ms
+  Total latency (avg): 130.08 ms
+  End-to-end time (avg): 769.94 ms
+
+[GPU Memory]
+  Baseline: 25.67 GB
+  Peak: 26.95 GB
+  Inference overhead (avg): 1.28 GB
+  Inference overhead (max): 1.28 GB
+
+[Throughput]
+  Tokens/second: 32.61
+  Images/second: 1.30
+  Seconds/image: 0.7699
+  Total samples measured: 2200
+
+[Config]
+  Decoding method: vista
+  Visual token num: 576
+  Max new tokens: 128
+
+======================================================================
+
+[Perf] Warmup complete (50 samples). Starting performance measurement.
+[Perf] Baseline GPU memory: 25.67 GB
+
+======================================================================
+Performance Metrics Summary
+======================================================================
+
+[Latency Metrics]
+  Prefill latency (avg): 102.12 ms
+  Decode latency (avg): 27.17 ms
+  Total latency (avg): 129.29 ms
+  End-to-end time (avg): 774.69 ms
+
+[GPU Memory]
+  Baseline: 25.67 GB
+  Peak: 26.95 GB
+  Inference overhead (avg): 1.28 GB
+  Inference overhead (max): 1.28 GB
+
+[Throughput]
+  Tokens/second: 32.58
+  Images/second: 1.29
+  Seconds/image: 0.7747
+  Total samples measured: 2200
+
+[Config]
+  Decoding method: vista
+  Visual token num: 576
+  Max new tokens: 128
+
+======================================================================
+Category: popular, # samples: 3000
+TP	FP	TN	FN	
+1410	356	1144	90
+Accuracy: 0.8513333333333334
+Precision: 0.79841449603624
+Recall: 0.94
+F1 score: 0.863441518677281
+Yes ratio: 0.5886666666666667
+0.863, 0.851, 0.798, 0.940, 0.589
+====================================
+Category: random, # samples: 3000
+TP	FP	TN	FN	
+1410	260	1240	90
+Accuracy: 0.8833333333333333
+Precision: 0.844311377245509
+Recall: 0.94
+F1 score: 0.889589905362776
+Yes ratio: 0.5566666666666666
+0.890, 0.883, 0.844, 0.940, 0.557
+====================================
+Category: adversarial, # samples: 3000
+TP	FP	TN	FN	
+1410	538	962	90
+Accuracy: 0.7906666666666666
+Precision: 0.7238193018480493
+Recall: 0.94
+F1 score: 0.8178654292343387
+Yes ratio: 0.6493333333333333
+0.818, 0.791, 0.724, 0.940, 0.649
+====================================
+Average F1 score: 0.856965617758132
+==> Done! Results: ./playground/data/eval/pope/answers/coco_test/llava-v1.5-13b/vista_vtn576/merge.jsonl
