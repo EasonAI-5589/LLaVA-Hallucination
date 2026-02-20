@@ -16,8 +16,8 @@ The reviewer mentions that our experiments are only conducted on 7B models, maki
 | VCD | 85.2 | 81.7 | 78.3 | 81.74 |
 | DAMO | 87.3 | 84.6 | 80.5 | 84.12 |
 | VISTA | 87.5 | 84.4 | 80.3 | 84.05 |
-| PAI | 89.2 | 86.8 | 82.3 | 86.10 |
-| **FADE (L22, α=0.7)** | **89.0** | **86.7** | **82.4** | **86.12** |
+| PAI | **89.2** | **86.8** | 82.3 | 86.10 |
+| FADE (L22, α=0.7) | 89.0 | 86.7 | **82.4** | **86.12** |
 
 Key observations:
 
@@ -69,7 +69,7 @@ FADE's hyperparameter search is simple — we only need to search over layer ind
 
 | Layer | L18 | L20 | L22 | L24 | L26 | L28 | L30 | L34 |
 |-------|-----|-----|-----|-----|-----|-----|-----|-----|
-| Avg F1 | 85.43 | 85.98 | 85.84 | 85.89 | 86.02 | 86.04 | 85.93 | 86.10 |
+| Avg F1 | 85.43 | 85.98 | 85.84 | 85.89 | 86.02 | 86.04 | 85.93 | **86.10** |
 
 **Strength search** (fixed L22):
 
