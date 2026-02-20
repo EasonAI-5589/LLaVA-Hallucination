@@ -1,4 +1,4 @@
-# Response to Reviewer 2
+# Response to Reviewer W5eQ
 
 We sincerely thank the reviewer for the thorough evaluation and constructive suggestions, which have motivated us to conduct extensive new experiments. In particular, the concern about model scale generalization (W1) led us to run comprehensive 13B experiments that significantly strengthen our paper. We address each concern below with new experimental evidence.
 
