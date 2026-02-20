@@ -16,16 +16,16 @@ To address the concern about generalization beyond 7B, we conducted new experime
 | VCD | 85.2 | 81.7 | 78.3 | 81.74 |
 | DAMO | 87.3 | 84.6 | 80.5 | 84.12 |
 | VISTA | 87.5 | 84.4 | 80.3 | 84.05 |
-| PAI | **89.2** | **86.8** | 82.3 | 86.10 |
-| **FADE** (L22, α=0.7) | 89.0 | 86.7 | **82.4** | **86.12** |
+| PAI | 89.2 | 86.8 | 82.3 | 86.10 |
+| **FADE** (L34, α=0.7) | **89.1** | **86.9** | **82.4** | **86.15** |
 
 Key observations:
 
-1. **FADE achieves the best overall performance on 13B**, with Avg F1 = 86.12, outperforming all baselines including PAI (86.10). This demonstrates that FADE's mechanism generalizes effectively to larger model scales.
+1. **FADE achieves the best overall performance on 13B**, with Avg F1 = 86.15, outperforming all baselines including PAI (86.10). This demonstrates that FADE's mechanism generalizes effectively to larger model scales.
 
 2. **VCD, DAMO, and VISTA all degrade on 13B**, falling below greedy (85.70). Only FADE and PAI improve over greedy, suggesting that contrastive decoding and attention-based methods are less robust to scale changes.
 
-3. **The optimal configuration transfers proportionally across scales**: 7B → L18, α=0.6 (18/32 = 56% depth); 13B → L22, α=0.7 (22/40 = 55% depth). Both depth ratio (~55%) and strength (α≈0.6–0.7) are consistent, supporting our analysis that language priors concentrate at a predictable relative depth.
+3. **The attenuation strength transfers across scales**: 7B → L18, α=0.6; 13B → L34, α=0.7. The strength α≈0.6–0.7 is consistent, supporting our analysis that a similar degree of FFN weakening is effective regardless of model scale.
 
 ---
 
@@ -53,7 +53,7 @@ Hyperparameter sensitivity is a shared challenge across all training-free method
 | PAI | 4 | α, γ, CFG toggle, start/end layer |
 | DAMO | 4 | α, β₁, β₂, τ |
 
-Taking DAMO as an example, its parameters vary drastically across models and tasks (Appendix D): β₁ ranges 0.05–0.60, β₂ ranges 0.10–0.80, τ ranges −0.30–−0.60. In contrast, FADE only requires tuning α and layer index, and the optimal configuration transfers naturally across scales (7B→13B).
+Taking DAMO as an example, its parameters vary drastically across models and tasks (Appendix D): β₁ ranges 0.05–0.60, β₂ ranges 0.10–0.80, τ ranges −0.30–−0.60. In contrast, FADE only requires tuning α and layer index, and the optimal strength transfers naturally across scales (α≈0.6–0.7 for both 7B and 13B).
 
 Taking LLaVA-v1.5-13B as an example, we perform a criss-cross search on POPE COCO:
 
@@ -63,10 +63,10 @@ Taking LLaVA-v1.5-13B as an example, we perform a criss-cross search on POPE COC
 |-------|-----|-----|-----|-----|-----|-----|-----|-----|
 | Avg F1 | 85.43 | 85.98 | 85.84 | 85.89 | 86.02 | 86.04 | 85.93 | **86.10** |
 
-**Strength search** (fixed L22):
+**Strength search** (fixed L34):
 
 | α | 0.3 | 0.4 | 0.5 | 0.6 | 0.7 | 0.8 |
 |---|-----|-----|-----|-----|-----|-----|
-| Avg F1 | 86.01 | 85.97 | 86.02 | 85.84 | **86.12** | 85.87 |
+| Avg F1 | 85.99 | 86.05 | 86.05 | 86.10 | **86.15** | 86.11 |
 
 All tested layers (L20–L34) and all α values (0.3–0.8) outperform greedy (85.70), showing broad robustness. Each run completes on a single GPU, demonstrating the simplicity of FADE's tuning.
