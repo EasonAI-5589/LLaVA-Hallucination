@@ -67,12 +67,9 @@ In contrast, FADE only requires tuning α and layer index. The search space is c
 
 **Stage 1: Layer search** (fixed α=0.6). We sweep across candidate layers from L18 to L36 on POPE COCO:
 
-| Layer | Avg F1 | Layer | Avg F1 |
-|-------|--------|-------|--------|
-| L18 | 85.43 | L26 | 86.02 |
-| L20 | 85.98 | L28 | 86.04 |
-| L22 | 85.84 | L30 | 85.93 |
-| L24 | 85.89 | L34 | 86.10 |
+| Layer | L18 | L20 | L22 | L24 | L26 | L28 | L30 | L34 |
+|-------|-----|-----|-----|-----|-----|-----|-----|-----|
+| Avg F1 | 85.43 | 85.98 | 85.84 | 85.89 | 86.02 | 86.04 | 85.93 | 86.10 |
 
 Multiple layers in the L20–L34 range outperform greedy (85.70), showing a broad effective region. We select L22 as the primary candidate given its depth ratio (22/40 = 55%) closely matches the 7B optimal (18/32 = 56%).
 
