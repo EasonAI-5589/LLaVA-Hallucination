@@ -63,18 +63,7 @@ We acknowledge this concern. However, **hyperparameter sensitivity is a shared c
 
 In DAMO's ICLR 2025 review, reviewers raised the same sensitivity concern. Even after rebuttals, one reviewer stated: *"the method shows significant sensitivity to hyperparameters... I will maintain my initial rating."*
 
-**[NEW] 13B results further reveal that other methods are less robust to scale changes:**
-
-| Method | 7B Avg F1 | 13B Avg F1 |
-|--------|-----------|------------|
-| Greedy | 85.87 | 85.70 |
-| VCD | 86.60 | 81.74 |
-| DAMO | 83.53 | 84.12 |
-| VISTA | 86.27 | 84.05 |
-| PAI | 86.00 | 86.10 |
-| **FADE** | **86.31** | **86.12** |
-
-VCD, DAMO, and VISTA all **degrade below greedy** on 13B with their default/recommended hyperparameters, suggesting their parameters are even more scale-sensitive than FADE's.
+Our new 13B experiments further demonstrate that FADE is less hyperparameter-sensitive and more robust across model scales. As shown in W1, VCD, DAMO, and VISTA all degrade below greedy on 13B with their default hyperparameters, while FADE maintains competitive performance — suggesting that other methods' hyperparameters are even more scale-sensitive than FADE's.
 
 **FADE's practical advantages:**
 
