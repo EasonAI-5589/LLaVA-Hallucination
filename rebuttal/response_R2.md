@@ -1,6 +1,6 @@
-# Response to Reviewer 2 (Overall 2.5, Excitement 2.5, Soundness 2.5, Confidence 4)
+# Response to Reviewer 2
 
-We thank Reviewer 2 for the constructive feedback. We address each concern below with new experimental evidence.
+We sincerely thank the reviewer for the thorough evaluation and constructive suggestions, which have motivated us to conduct extensive new experiments. In particular, the concern about model scale generalization (W1) led us to run comprehensive 13B experiments that significantly strengthen our paper. We address each concern below with new experimental evidence.
 
 ---
 

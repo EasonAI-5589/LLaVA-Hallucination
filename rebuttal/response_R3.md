@@ -1,6 +1,6 @@
-# Response to Reviewer 3 (GLbi) — Overall 3, Soundness 3, Excitement 3.5, Confidence 5
+# Response to Reviewer GLbi
 
-We thank the reviewer for the careful reading and constructive suggestions.
+We sincerely thank the reviewer for the careful reading and thoughtful suggestions. The concerns about language quality and hyperparameter sensitivity have motivated valuable additional analysis. We address each point below.
 
 ---
 

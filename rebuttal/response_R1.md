@@ -1,6 +1,6 @@
-# Response to Reviewer 1 (9ivK) — Overall 3, Soundness 3, Confidence 4
+# Response to Reviewer 9ivK
 
-We thank the reviewer for the constructive feedback. We address each concern below.
+We sincerely thank the reviewer for the insightful and constructive feedback. The questions raised have helped us clarify the novelty of our approach and strengthen the experimental analysis. We address each concern below.
 
 ---
 
